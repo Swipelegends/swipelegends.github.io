@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='143';</script>
+<script>window.SL_WEB='144';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -201,6 +201,8 @@ function validatePack(p){
       if(n.names!==undefined&&!(n.names&&typeof n.names==='object'&&!Array.isArray(n.names)&&['first','last'].every(k=>n.names[k]===undefined||strList(n.names[k],500,16)))) e.push(`nazione ${n.id}: "names" non valido (first e last: elenchi di nomi, max 16 lettere)`);
     });
   }
+  if(p.rename!==undefined) for(const m of renameErrs(p.rename)) e.push(m);
+  if(p.compNames!==undefined&&!(p.compNames&&typeof p.compNames==="object"&&!Array.isArray(p.compNames)&&Object.values(p.compNames).every(v=>{ const a=Array.isArray(v)?v:[v]; return a.length>=1&&a.length<=2&&a.every(s=>typeof s==="string"&&s)&&a[0].length<=40&&(!a[1]||a[1].length<=14); }))) e.push("\"compNames\" = {id della competizione: \"Nome\" oppure [\"Nome\",\"Corto\"]}");
   if(p.leagues!==undefined){
     if(!Array.isArray(p.leagues)) e.push('"leagues" deve essere un elenco');
     else p.leagues.forEach((L,i)=>{
@@ -355,6 +357,7 @@ function applyPacks(){
     // svincolati (stesso nome = sostituito) e competizioni (stesso id = sostituita)
     for(const q of pk.freeAgents||[]){ const k=free.findIndex(x=>x.name===q.name); const c=copyPlayer(q); if(k>=0) free[k]=c; else free.push(c); }
     for(const c of pk.competitions||[]){ const k=comps.findIndex(x=>x.id===c.id); const cc=JSON.parse(JSON.stringify(c)); cc.pack=pk.id; if(k>=0) comps[k]=cc; else comps.push(cc); }
+    for(const [id,v] of Object.entries(pk.compNames||{})){ const c=comps.find(x=>x.id===id); if(!c){ log.push(`compNames: competizione "${id}" non trovata`); continue; } [c.name]=[].concat(v); if(Array.isArray(v)&&v[1]) c.short=v[1]; }   // solo il nome, senza riscrivere le regole
     // moduli: nuovi o al posto di quelli con lo stesso id
     for(const f of pk.formations||[]){ if(!FORMATIONS[f.id]) FORM_ORDER.push(f.id); FORMATIONS[f.id]={id:f.id,name:f.name||f.id,slots:f.slots.map(s=>s.slice())}; }
     for(const s of pk.styles||[]){ if(!STYLES[s.id]) STYLE_ORDER.push(s.id); STYLES[s.id]={id:s.id,name:s.name||s.id,desc:s.desc||'',k:{...(s.k||{})}}; }
@@ -363,6 +366,8 @@ function applyPacks(){
   }
   // stemmi come immagine (facoltativi): si caricano in anticipo, se non arrivano resta lo stemma disegnato
   for(const L of leagues) for(const t of L.teams) if(t.crest&&t.crest!=='none'&&!t.crestImg){ const im=new Image(); im.src=t.crest; t.crestImg=im; }
+  // giocatori rinominati (00c-rinomina.js): dopo tutti i pacchetti
+  { const log=[]; rnApply(PACKS,[...leagues.flatMap(L=>L.teams.map(t=>t.players||[])),free],leagues.flatMap(L=>L.teams),log); if(log.length) PACK_ERRORS.push({id:(PACKS.filter(p=>p.rename).pop()||{}).id,err:log}); }
   // squadre senza livello: dal livello del campionato (massima serie 72, poi 6 in meno per ogni gradino) ·
   // squadre senza rosa (o con meno di 11 giocatori convocabili): rosa completata dal gioco con nomi inventati
   const taken=new Set(); for(const L of leagues) for(const t of L.teams) for(const q of t.players||[]) taken.add(q.name);   // nomi inventati mai uguali tra due squadre (carriera: mercato tra tutte)
@@ -470,6 +475,7 @@ function reloadPacks(){
   for(const k of Object.keys(STYLES)) delete STYLES[k]; STYLE_ORDER=[];
   FIT_TYP=null;   // giocatore tipico per l'intesa con gli stili (11e-stili.js): si ricalcola sulle rose nuove
   registerUserPacks(); applyPacks(); loadTeamSel(); PACKS_VER++;
+  for(const k of Object.keys(instrMem)) delete instrMem[k]; loadInstrMem(); MKO=null;   // istruzioni e rose coi nomi di adesso (00c-rinomina.js)
   teamPage=0; kitSel=[0,null]; preLineup=null; preForms=null;
 }
 // Squadra scelta: si ricorda per id (così resta giusta anche se i pacchetti cambiano l'ordine delle squadre)
@@ -707,6 +713,55 @@ function compSummary(c){
   });
   if(c.champion) lines.push(`Titolo: ${name(c.champion)}`);
   return lines;
+}
+</script>
+<script>
+'use strict';
+// Swipe Legends · Giocatori rinominati dai pacchetti (13/12/2026): campo "rename" {"Nome nel gioco":"Nome nuovo" | ["Nome nuovo","Corto"]}
+// (parte del gioco: si carica dopo 00b e prima dei dati; formato in docs/MODDING.md)
+//
+// Cambia SOLO il nome: attributi, aspetto, carattere, contratti e tutto ciò che il gioco ricava dal nome restano quelli di prima
+// (rnKey dà il nome del gioco ai semi casuali). I salvataggi si scrivono SEMPRE coi nomi del gioco (rnOut) e si traducono quando
+// si leggono (rnIn): così le carriere già iniziate prendono i nomi nuovi, tornano come prima spegnendo il pacchetto, e una copia
+// dei salvataggi mandata a un altro torna ai nomi del gioco (restano solo quelli dentro le frasi delle notizie). Senza "rename" accesi non cambia niente.
+let RN={f:new Map(),b:new Map()};   // f: nome del gioco → nuovo, b: nuovo → nome del gioco
+const rnOn=()=>RN.f.size>0;
+const rnKey=n=>RN.b.get(n)||n;
+const rnShort=n=>{ const w=n.split(' '); return w.length<2?n.slice(0,14):w.slice(/^(di|de|del|della|delli|degli|dalla|dalle|dal|da|lo|la|le|el|van|von|dos|d')$/i.test(w[w.length-2])?-2:-1).join(' ').slice(0,14); };
+function renameErrs(r){   // controllo del pacchetto
+  if(!r||typeof r!=='object'||Array.isArray(r)) return ['"rename" deve essere un oggetto {"nome nel gioco":"nome nuovo"}'];
+  const L=Object.entries(r), ok=(s,m)=>typeof s==='string'&&s.trim()===s&&s.length>=1&&s.length<=m&&!/["\\]/.test(s), e=[];
+  if(L.length>6000) return ['"rename": al massimo 6000 nomi'];
+  for(const [o,v] of L){ const n=Array.isArray(v)?v[0]:v; if(!ok(n,24)||(Array.isArray(v)&&(v.length>2||(v[1]!==undefined&&!ok(v[1],14))))) e.push(`rename "${o}": nome nuovo di 1-24 caratteri (corto al massimo 14)`); if(e.length>20) break; }
+  return e;
+}
+// applyPacks, a rose finite: lists = elenchi di giocatori, teams = squadre (titolari, panchina, battitori e istruzioni sono per nome)
+function rnApply(packs,lists,teams,log){
+  const want=new Map(); for(const p of packs) for(const [o,v] of Object.entries(p.rename||{})) want.set(o,Array.isArray(v)?v:[v]);
+  RN={f:new Map(),b:new Map()}; if(!want.size) return;
+  const have=new Set(); for(const l of lists) for(const q of l) have.add(q.name);
+  const left=new Set([...have].filter(n=>!want.has(n)));   // chi tiene il suo nome
+  for(const [o,v] of want){ const n=v[0]; if(n===o) continue;
+    if(RN.b.has(n)||(left.has(n)&&have.has(o))){ left.add(o); log.push(`rename: "${n}" c'è già, "${o}" resta com'è`); continue; }   // due giocatori con lo stesso nome non si possono distinguere
+    RN.f.set(o,n); RN.b.set(n,o); }
+  for(const l of lists) for(const q of l){ const v=want.get(q.name); if(v&&(RN.f.has(q.name)||v[0]===q.name)){ q.name=v[0]; q.short=v[1]||rnShort(v[0]); } }
+  const m=n=>RN.f.get(n)||n, keys=o=>Object.fromEntries(Object.entries(o).map(([k,x])=>[m(k),x]));
+  for(const t of teams){ if(t.xi) t.xi=t.xi.map(m); if(t.bench) t.bench=t.bench.map(m); if(t.instr) t.instr=keys(t.instr); if(t.desig) t.desig=Object.fromEntries(Object.entries(t.desig).map(([k,n])=>[k,m(n)])); }
+}
+// testo JSON: si cambiano solo le stringhe intere uguali a un nome (chiavi e valori)
+const RN_STR=/"(?:[^"\\]|\\.)*"/g;
+function rnOut(s){ return !rnOn()||!s?s:s.replace(RN_STR,t=>{ const o=RN.b.get(t.slice(1,-1)); return o===undefined?t:'"'+o+'"'; }); }
+function rnIn(s){ return !rnOn()||!s?s:s.replace(RN_STR,t=>{ const k=t.slice(1,-1), n=RN.f.get(k); if(n!==undefined) return '"'+n+'"';
+  return RN.b.has(k)?'"'+(k.length>21?k.slice(0,21):k)+' jr"':t; }); }   // un ragazzo inventato che si chiama già come il nome nuovo di un altro
+// stagione appena letta: i nomi corti dei giocatori congelati tornano quelli della rosa di adesso
+function rnShorts(S){ const pq=S&&S.mk&&S.mk.pq; if(!pq) return; const by=rnByName();
+  for(const n of Object.keys(pq)){ const o=by.get(n); if(o){ if(o.short!==undefined) pq[n].short=o.short; else delete pq[n].short; } } }
+let RNB=null, RNBv=-1;
+function rnByName(){ if(!RNB||RNBv!==PACKS_VER){ RNB=new Map(); for(const t of TEAMS) for(const q of t.players||[]) RNB.set(q.name,q); for(const q of FREE_AGENTS||[]) RNB.set(q.name,q); RNBv=PACKS_VER; } return RNB; }
+// nomi di campionati e coppe scritti nei salvataggi: quelli dei pacchetti accesi adesso
+function rnTitles(S){
+  const L=S.league&&LEAGUES.find(l=>l.id===S.league); if(L) S.lname=L.name;
+  for(const C of [S,...(S.cups||[])]){ const id=C&&C.comp&&C.comp.id, c=id&&COMPETITIONS.find(x=>x.id===id); if(c){ C.comp.name=c.name; C.comp.short=c.short; C.cname=C.lname=c.name; } }
 }
 </script>
 <script>
@@ -4857,7 +4912,7 @@ const ATTR_ROLE={
 function nameSeed(s){ let h=2166136261; for(const c of s) h=Math.imul(h^c.codePointAt(0),16777619); return h>>>0; }
 // attributi completi di un giocatore della rosa: idx = posto nella rosa (i primi 11 sono i titolari)
 function attrsFor(q,level,idx){
-  const r=prng(nameSeed(q.name||'?')), role=roleGroup(q.role), T=ATTR_ROLE[role], tw=ROLE_TWEAK[q.role]||{};
+  const r=prng(nameSeed(rnKey(q.name||'?'))), role=roleGroup(q.role), T=ATTR_ROLE[role], tw=ROLE_TWEAK[q.role]||{};
   const given=q.attrs||{};
   // livello del giocatore: dal pacchetto (portiere: il suo valore da portiere) o dalla squadra (riserve un po' più basse)
   let ovr=(level||72)-(idx<11?0:5)+(r()-0.5)*6;
@@ -4904,7 +4959,7 @@ function kickErr(p,shot){
 let SEASON=2026;   // nella Carriera segue l'anno della stagione (carSetYear, 32f-carriera.js)
 const ageOf=q=>q&&q.born?SEASON-q.born:null;
 function careerFor(q,base){
-  const r=prng(nameSeed((q.name||'?')+'#')), ovr=overallOf(base,q.role);
+  const r=prng(nameSeed(rnKey(q.name||'?')+'#')), ovr=overallOf(base,q.role);
   const born=q.born||SEASON-Math.round(19+r()*14);
   const age=SEASON-born, g=r();
   const gain=age<=19?10+g*10:age<=21?7+g*8:age<=23?3+g*7:age<=26?g*4:0;   // margine di crescita secondo l'età
@@ -5402,7 +5457,7 @@ const charNames=q=>(q&&q.chars||[]).map(id=>CHARS[id]?CHARS[id].name:id);
 // carattere alla nascita del giocatore (b = attributi senza forma, age = età, pot = potenziale, hard = squadra "cattiva")
 function charsFor(q,b,age,pot,hard){
   if(Array.isArray(q.chars)) return q.chars.filter(id=>CHARS[id]).slice(0,CHAR_MAX);
-  const r=prng(nameSeed((q.name||'?')+'§')), g=roleGroup(q.role), ovr=overallOf(b,q.role), gk=q.role==='POR';
+  const r=prng(nameSeed(rnKey(q.name||'?')+'§')), g=roleGroup(q.role), ovr=overallOf(b,q.role), gk=q.role==='POR';
   const wing=['AS','AD','ALA','ES','ED','EST'].includes(q.role), att=g==='ATT', alt=(q.alt||[]).length;
   const P={
     'leader': 0.02+(age>=28?0.07:0)+(ovr>=80?0.05:0),
@@ -5547,11 +5602,11 @@ const INS={push:40, back:55, runs:2, runsCd:0.45, markAtt:30, wide:32, press:1.4
   drib:[0.3,2.2], longP:0.12, shortK:1.6, simShoot:0.6, cpuMarkP:[0.25,0.6], cpuShoot:84, cpuNoShoot:55, cpuDrib:86};
 let instr=[{},{}], preInstr=null;   // per squadra: {nome del giocatore: {pos, runs, …, mark: nome dell'avversario}}
 const instrMem={};
-function loadInstrMem(){ try{ Object.assign(instrMem,JSON.parse(localStorage.getItem('sl_instr')||'{}')); }catch(e){} }
+function loadInstrMem(){ try{ Object.assign(instrMem,JSON.parse(rnIn(localStorage.getItem('sl_instr')||'{}'))); }catch(e){} }
 function rememberInstr(){
   const T=TEAMS[teamSel[0]]; if(!T||edForm) return;
   const m={}; for(const [n,o] of Object.entries(instr[0]||{})){ const c={}; for(const k of INSTR_IDS) if(o[k]) c[k]=o[k]; if(Object.keys(c).length) m[n]=c; }
-  instrMem[T.id]=m; try{ localStorage.setItem('sl_instr',JSON.stringify(instrMem)); }catch(e){}
+  instrMem[T.id]=m; try{ localStorage.setItem('sl_instr',rnOut(JSON.stringify(instrMem))); }catch(e){}
 }
 // valore di un'istruzione per un giocatore in campo (0 = Normale) e uomo da marcare (in campo, altrimenti null)
 const insQ=(t,q)=>q&&instr[t]&&instr[t][q.name]||null;
@@ -6467,7 +6522,7 @@ function doSub(p,q,inj){
   const k=L.bench.indexOf(q);
   if(outQ){ L.out.add(outQ); if(k>=0) L.bench[k]=outQ; }   // chi esce va in panchina, segnato "uscito"
   L.xi[p.i]=q;
-  const {phase,...look}=lookFor(prng(nameSeed(q.name)),q,slotGroup(p.team,p.i));   // aspetto di chi entra (sempre lo stesso)
+  const {phase,...look}=lookFor(prng(nameSeed(rnKey(q.name))),q,slotGroup(p.team,p.i));   // aspetto di chi entra (sempre lo stesso)
   const ghost=state==='play'&&!simAll?{...p}:null;   // chi esce (copia per l'animazione) prima che il posto passi a chi entra
   Object.assign(p,look,{pl:q,at:atInSlot(q,p.i,p.team),energy:snFitQ(p.team,q)??100,injured:false,yellow:false,stun:0,downT:0,hurtT:0,press:0,target:null,runT:0,runTo:null,userRun:false,mistime:false});
   if(ctrlLock===p) ctrlLock=null;
@@ -8511,7 +8566,7 @@ function snapMatch(){
 }
 function saveMatch(){
   if(!canSaveNow()) return;
-  try{ const d=snapMatch(); localStorage.setItem(SAVEM.key,JSON.stringify(d)); savedInfo=d.info; }catch(e){}
+  try{ const d=snapMatch(); localStorage.setItem(SAVEM.key,rnOut(JSON.stringify(d))); savedInfo=d.info; }catch(e){}
 }
 function clearSave(){ savedInfo=null; try{ localStorage.removeItem(SAVEM.key); }catch(e){} }
 // squadre della partita salvata: per id (restano giuste anche se i pacchetti cambiano l'ordine), altrimenti per posizione
@@ -8528,7 +8583,7 @@ addEventListener('pagehide',()=>saveMatch());
 
 // ----- Riprendere la partita -----
 function resumeMatch(){
-  let d=null; try{ d=JSON.parse(localStorage.getItem(SAVEM.key)||'null'); }catch(e){}
+  let d=null; try{ d=JSON.parse(rnIn(localStorage.getItem(SAVEM.key)||'null')); }catch(e){}
   if(d&&d.season&&d.season.nt){ const S0=snLoad(d.season.slot,'career'); if(S0){ SN=S0; carEnter(); } }   // torneo delle nazionali: le squadre delle nazionali prima del controllo (32h)
   if(!d||d.v!==SAVEM.v||!saveTeams(d)){ if(d&&d.season&&d.season.nt) snLeave(); clearSave(); return false; }
   // partita della stagione: si ricarica la stagione (se è ancora a quella giornata), altrimenti si gioca come partita singola
@@ -10219,6 +10274,7 @@ function packCounts(p){
   add(pl,'giocatore','giocatori');
   add((p.freeAgents||[]).length,'svincolato','svincolati');
   add((p.competitions||[]).length,'competizione','competizioni');
+  if(p.rename) add(Object.keys(p.rename).length,'giocatore rinominato','giocatori rinominati');
   add((p.formations||[]).length,'modulo','moduli');
   add((p.styles||[]).length,'stile','stili');
   if(p.tuning) add(Object.keys(p.tuning).length,'gruppo di numeri di gioco','gruppi di numeri di gioco');
@@ -10469,7 +10525,7 @@ function edFormDone(){
 function edForgetMem(id){
   if(formMem[id]){ delete formMem[id]; saveFormMem(); }
   if(styleMem[id]){ delete styleMem[id]; try{ localStorage.setItem('sl_styles',JSON.stringify(styleMem)); }catch(e){} }
-  if(instrMem[id]){ delete instrMem[id]; try{ localStorage.setItem('sl_instr',JSON.stringify(instrMem)); }catch(e){} }
+  if(instrMem[id]){ delete instrMem[id]; try{ localStorage.setItem('sl_instr',rnOut(JSON.stringify(instrMem))); }catch(e){} }
 }
 
 // ----- salvare, ripristinare, eliminare -----
@@ -12998,8 +13054,8 @@ function snUnzip(z){
     o.push(cur); if(prev!=null&&n<CAP) tb[n++]=prev+cur[0]; prev=cur; }
   return o.join('');
 }
-function snSave(){ const S=snHostSN(); if(!S) return; try{ localStorage.setItem(snKey(S.slot,snKind(S)),snZip(JSON.stringify(S))); }catch(e){ try{ console.warn('Salvataggio non riuscito',e); }catch(_){} } }
-function snLoad(s,mode){ try{ const d=JSON.parse(snUnzip(localStorage.getItem(snKey(s,mode)))||'null');
+function snSave(){ const S=snHostSN(); if(!S) return; try{ localStorage.setItem(snKey(S.slot,snKind(S)),snZip(rnOut(JSON.stringify(S)))); }catch(e){ try{ console.warn('Salvataggio non riuscito',e); }catch(_){} } }
+function snLoad(s,mode){ try{ const d=JSON.parse(rnIn(snUnzip(localStorage.getItem(snKey(s,mode))))||'null'); if(d){ rnShorts(d); rnTitles(d); }
  const m=mode||snMode; return d&&d.v===(m==='cup'?CUPM.v:m==='career'?CAR.v:SEASONM.v)&&(m!=='career')===(d.kind!=='career')?d:null; }catch(e){ return null; } }
 function snDelete(s){ try{ localStorage.removeItem(snKey(s)); }catch(e){} }
 function snReadSlots(){
@@ -13091,7 +13147,7 @@ function snFormOpen(){
 function snFormDone(keep){   // keep: FATTO salva; la freccia annulla (anche modulo, stile e istruzioni tornano come prima)
   if(keep) snFmKeep(); else if(SNF&&SNF.mem){ const [fm,sm,im]=JSON.parse(SNF.mem), id=SN.team;
     if(fm) formMem[id]=fm; else delete formMem[id]; if(sm) styleMem[id]=sm; else delete styleMem[id]; if(im) instrMem[id]=im; else delete instrMem[id];
-    try{ localStorage.setItem('sl_forms',JSON.stringify(formMem)); localStorage.setItem('sl_styles',JSON.stringify(styleMem)); localStorage.setItem('sl_instr',JSON.stringify(instrMem)); }catch(e){} }
+    try{ localStorage.setItem('sl_forms',JSON.stringify(formMem)); localStorage.setItem('sl_styles',JSON.stringify(styleMem)); localStorage.setItem('sl_instr',rnOut(JSON.stringify(instrMem))); }catch(e){} }
   const f=SNF; snFormOn=false; preLineup=null; preForms=null; preStyles=null; preInstr=null; formSel=null; formSwap=null; formDetail=null;
   lineup=[null,null]; forms=[null,null]; instr=[{},{}];
   if(f){ teamSel=f.sel; kitSel=f.kit; neutralV=f.nv; } applyKits(); SNF=null;
@@ -13862,7 +13918,7 @@ function mkCt(n){
   const s=SN.mk.ct[n]; if(s) return s;
   const i=mkI(n); if(!i) return {w:0.2,u:SEASONM.year+1,c:0};
   if(!i.ct0){
-    const r=prng(nameSeed(n+'$')), o=mkOrigMap()[n], lvl=o?o.T.level:62, age=i.age, y0=SEASONM.year+1;
+    const r=prng(nameSeed(rnKey(n)+'$')), o=mkOrigMap()[n], lvl=o?o.T.level:62, age=i.age, y0=SEASONM.year+1;
     const span=age<=23?1+Math.floor(r()*4):age<=29?Math.floor(r()*5):age<=32?Math.floor(r()*3):Math.floor(r()*2);
     const w=i.q.wage!=null?i.q.wage:wcIniWage(o&&o.T.league,mkWageFor(i.ovr,lvl)*(0.8+0.4*r()),r());   // tetto agli stipendi (32m)
     const cl=i.q.clause!=null?i.q.clause:(r()<MK.clauseP?mkRound(mkBaseVal(i)*(1.6+1.4*r())):0);
@@ -17790,7 +17846,7 @@ function scK(n){
   if(t&&t!=='free'&&H.teams.includes(t)) return [1,k[1]];
   return k;
 }
-const scBias=(n,s)=>(nameSeed(n+s)%1000)/999*2-1;
+const scBias=(n,s)=>(nameSeed(rnKey(n)+s)%1000)/999*2-1;
 function scRange(v,k,w,n,s){
   if(k>=SC.done) return [v,v]; if(k<=0.001) return null;
   const wd=Math.max(1,Math.round(w*(1-k))), c=v+scBias(n,s)*wd*0.5, lo=Math.round(c-wd/2); return [lo,lo+wd];
