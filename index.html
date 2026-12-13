@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='149';</script>
+<script>window.SL_WEB='150';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -270,7 +270,7 @@ function registerPack(p){
 // Numeri di bilanciamento che una mod può cambiare (solo oggetti già esistenti, solo campi già esistenti, stesso tipo).
 // Restituito da una funzione perché gli oggetti sono dichiarati nei file successivi.
 function tunables(){
-  return {WCAP, DIFF, DURS, SPEEDS, SPD, SKILL, GKD, TIME, XG, ADV, INJ, GKR, LOB, STAND, DOUBLE, LOOSE, RUN, ATT, DEF, OFFSIDE, HEAD, HEIGHT, ATTR, DEFL, GKO, TRT, MENT, DESIG, STYLE_FX, CTR, REACT, IMP, PEN, WALL, FK, TAV, ET, SO, MTYPE, WHISTLE, REPLAY, SIM_GOALS, WX, CAL, REF, REF_P, CH, CHAR_EARN, CHAR_FORM, CARD, CHG, REW, INS, RED, REFM, CKS, OUTS, PASSH, SWP, TIGHT, CKD, FKS, QFK, SQUAD_GEN, HOMEB, SNSIM, SNINJ, SNCARD, FITR, SN_FORM, MK, CUPM, CAR, SCHED, CARC, NAT, PZ, SC, T6};
+  return {WCAP, DIFF, DURS, SPEEDS, SPD, SKILL, GKD, TIME, XG, ADV, INJ, GKR, LOB, STAND, DOUBLE, LOOSE, RUN, ATT, DEF, OFFSIDE, HEAD, HEIGHT, ATTR, DEFL, GKO, TRT, MENT, DESIG, STYLE_FX, CTR, REACT, IMP, PEN, WALL, FK, TAV, ET, SO, MTYPE, WHISTLE, REPLAY, SIM_GOALS, WX, CAL, REF, REF_P, CH, CHAR_EARN, CHAR_FORM, CARD, CHG, REW, INS, RED, REFM, CKS, OUTS, PASSH, SWP, TIGHT, CKD, FKS, QFK, SQUAD_GEN, HOMEB, SNSIM, SNINJ, SNCARD, FITR, SN_FORM, MK, CUPM, CAR, SCHED, CARC, NAT, PZ, SC, T6, OLG};
 }
 // copia i valori di src dentro dst SOLO dove dst ha già quel campo con lo stesso tipo (niente campi nuovi, niente codice)
 function mergeTuning(dst,src,path,log){
@@ -14507,7 +14507,7 @@ function snUnzip(z){
     o.push(cur); if(prev!=null&&n<CAP) tb[n++]=prev+cur[0]; prev=cur; }
   return o.join('');
 }
-function snSave(){ const S=snHostSN(); if(!S) return; try{ localStorage.setItem(snKey(S.slot,snKind(S)),snZip(rnOut(JSON.stringify(S)))); }catch(e){ try{ console.warn('Salvataggio non riuscito',e); }catch(_){} } }
+function snSave(){ const S=snHostSN(); if(!S) return; try{ localStorage.setItem(snKey(S.slot,snKind(S)),snZip(rnOut(JSON.stringify(S)))); }catch(e){ try{ mkSay('Attenzione: partita NON salvata, la memoria del telefono per il gioco è piena. Elimina un salvataggio che non usi (dopo averne fatto una copia da Salvataggi).','#ff8a8a'); }catch(_){} try{ console.warn('Salvataggio non riuscito',e); }catch(_){} } }
 function snLoad(s,mode){ try{ const d=JSON.parse(rnIn(snUnzip(localStorage.getItem(snKey(s,mode))))||'null'); if(d){ rnShorts(d); rnTitles(d); }
  const m=mode||snMode; return d&&d.v===(m==='cup'?CUPM.v:m==='career'?CAR.v:SEASONM.v)&&(m!=='career')===(d.kind!=='career')?d:null; }catch(e){ return null; } }
 function snDelete(s){ try{ localStorage.removeItem(snKey(s)); }catch(e){} }
@@ -14731,12 +14731,8 @@ function snSimMine(){
   snFinishRound(endE);
 }
 // chiude la giornata: le altre partite, poi squalifiche e infortuni che scalano, quelli nuovi, forma, stanchezza
-function snFinishRound(endE){
-  if(SN&&SN.cc){ carCupFinish(endE); return; }   // partita di coppa della carriera (32g-coppe-carriera.js)
-  const R=snRound(); if(!R) return;
-  for(const m of R.m) if(!m.r) snSimMatch(m,R);
-  const played=new Set(); for(const m of R.m){ played.add(m.h); played.add(m.a); }
-  for(const tid of SN.teams){ const D=SN.pl[tid]||{}; for(const n in D){ const r=D[n]; if(r.inj>0) r.inj--; if(r.sus>0&&played.has(tid)) r.sus--; } }
+// cartellini, squalifiche e infortuni delle partite appena giocate (snPend); torna i voti
+function snPendApply(){
   const last={};
   for(const e of snPend){
     const r=snRec(e.tid,e.name);
@@ -14746,6 +14742,15 @@ function snFinishRound(endE){
     if(e.inj){ const IJ=SN.kind==='cup'?CUPM.inj:SNINJ, len=e.inj===2?IJ.gMin+Math.floor(Math.random()*(IJ.gMax-IJ.gMin+1)):Math.random()<SNINJ.mild1?1:0; if(len) r.inj=Math.max(r.inj||0,len); }
   }
   snPend=[];
+  return last;
+}
+function snFinishRound(endE){
+  if(SN&&SN.cc){ carCupFinish(endE); return; }   // partita di coppa della carriera (32g-coppe-carriera.js)
+  const R=snRound(); if(!R) return;
+  for(const m of R.m) if(!m.r) snSimMatch(m,R);
+  const played=new Set(); for(const m of R.m){ played.add(m.h); played.add(m.a); }
+  for(const tid of SN.teams){ const D=SN.pl[tid]||{}; for(const n in D){ const r=D[n]; if(r.inj>0) r.inj--; if(r.sus>0&&played.has(tid)) r.sus--; } }
+  const last=snPendApply();
   for(const tid of SN.teams){ const T=snT(tid); for(const it of snInfo(T)){ const r=snRec(tid,it.q.name); r.f=snRollForm(it.ch,last[tid+'|'+it.q.name],tid===SN.team&&carOn()?t6FormBias(it.q.name):0); } }
   const D=SN.pl[SN.team]||{};
   for(const n in D) D[n].fit=endE[n]!=null?Math.min(100,Math.round(endE[n]+(SN.kind==='cup'?CUPM.fitRec:FITR.rec)+(carOn()?t6Rec():0))):100;   // carriera: allenamento (32j)
@@ -14842,6 +14847,7 @@ function drawSeason(){
   if(SN.kind==='cup'){ if(snView==='hub') return drawCupHub(); if(snView==='final') return drawCupFinal(); if(snView==='bk') return drawCupBracket(); if(snView==='grp') return drawCupGroups(); if(snView==='draw') return drawCupDraw(); }
   if(SN.kind==='career'){ if(snView==='estate') return drawCarEstate(); if(snView==='storia') return drawCarStoria(); if(snView==='lh') return drawLeagueHist(); if(snView==='ph') return drawCarPlayer(); if(snView==='prim') return drawCarPrim(); if(snView==='soc') return drawCarSoc(); if(snView==='sack') return drawCarSack();
     if(snView==='po') return drawCarPo(); if(snView==='aft') return drawAfCup(); if(snView==='trn') return drawT6Train(); if(snView==='amic') return drawT6Friendly(); if(snView==='trag') return drawT6Ach(); }   // (32j)   // (32f-carriera.js)
+  if(snView==='ol'){ if(SN.kind==='career') return drawOl(); snView='hub'; }   // altri campionati (32q)
   if(snView==='hub') return drawSnHub();
   if(snView==='table') return drawSnTablePage();
   if(snView==='cal'||snView==='round') return drawSnCal();
@@ -15009,10 +15015,13 @@ function snTableRows(rows,from,x,y,w,rh,fs,compact,tap){
     v.forEach((s,j)=>text(String(s),x+w*cols[j][1],yy,fs,j===v.length-1?col:'rgba(230,236,248,.9)',{weight:j===v.length-1?900:700}));
   });
 }
-function snPageHead(title){ const top=subHeader(title); return top; }
+function snPageHead(title){
+  const top=subHeader(title); if(OLU.bar) return olHead(top);   // altri campionati (32q)
+  if(['table','cal','stars'].includes(snView)&&SN&&SN.kind==='career'&&olHas()){ const u=Math.min(W/844,H/390), bh=Math.round(clamp(30*u,26,46)), w=140*u+20; snBtn({x:W-16-w,y:16+(Math.round(clamp(42*u,38,72))-bh)/2,w,h:bh},'Altri campionati ›','k:ol'); }
+  return top; }
 function drawSnTablePage(){
   const top=snPageHead('Classifica'), u=Math.min(W/844,H/390), pad=16, tab=snTable(), n=tab.length;
-  if(n>20){   // campionati lunghi (es. 24 squadre): due colonne, così le righe restano grandi
+  if(n>20||(OLU.bar&&n>12)){   // campionati lunghi (es. 24 squadre): due colonne, così le righe restano grandi
     const per=Math.ceil(n/2), h=H-top-pad-6, w=(W-pad*2-12)/2, fs=Math.round(clamp(Math.min(12*u,h/(per+1.5)/1.45),8,18)), rh=Math.min(fs*1.9,h/(per+1.2));
     for(let c=0;c<2;c++){ const x=pad+c*(w+12); snPanel(x,top-4,w,Math.min(h+2,rh*(per+1.2)+8)); snTableRows(tab.slice(c*per,c*per+per),c*per,x+8,top+rh*0.4,w-16,rh,fs,false,true); }
     snTableNotes(pad,fs); return;
@@ -15029,7 +15038,7 @@ function snTableNotes(pad,fs){
   if(L.relegate||L.promote) text(`${L.promote?'verde: promozione · ':''}${L.relegate?'rosso: retrocessione':''}`,W-pad,H-8,Math.round(fs*0.8),SNC.dim,{weight:700,align:'right'});
 }
 function drawSnCal(){
-  if(snView==='cal'&&SN.kind==='career'&&carCalDraw()) return;   // carriera: turno di coppa nel Calendario (32g)
+  if(snView==='cal'&&!SN.olv&&SN.kind==='career'&&carCalDraw()) return;   // carriera: turno di coppa nel Calendario (32g)
   const isRound=snView==='round', ri=isRound?snLastRound:clamp(snPage,0,SN.rounds.length-1); if(!isRound) snPage=ri;
   const R=SN.rounds[ri]; if(!R){ snView='hub'; return; }
   const cupL=SN.kind==='cup';
@@ -15045,7 +15054,7 @@ function drawSnCal(){
     const y=top+rh*(k+0.9), mine=m.h===SN.team||m.a===SN.team, H0=snT(m.h), A0=snT(m.a);
     if(mine){ ctx.fillStyle='rgba(255,201,60,.13)'; rrect(ctx,x,y-rh*0.45,w,rh*0.9,6); ctx.fill(); }
     const cx=x+w*0.3;
-    const cg=m.dt&&!m.r?Math.max(24,fs*2.5):24;
+    const cg=m.dt&&!m.r?Math.max(24,fs*3.1):24;
     if(H0){ fitText(H0.name,x+4,y,w*0.3-rh*0.5-cg-6,fs,'#ffffff',800); drawCrestT(H0,cx-rh*0.35-cg,y,rh*0.7); }
     if(A0){ drawCrestT(A0,cx+rh*0.35+cg,y,rh*0.7); fitText(A0.name,cx+rh*0.8+cg+6,y,w*0.24,fs,'#ffffff',800); }
     text(m.r?`${m.r[0]} - ${m.r[1]}`:`${m.dt?DAYS[new Date(m.dt+'T12:00:00Z').getUTCDay()]+' ':''}${snHour(m.hr)}`,cx,y,Math.round(fs*(m.r?1.15:0.95)),m.r?'#ffffff':SNC.dim,{weight:900});
@@ -15053,7 +15062,8 @@ function drawSnCal(){
     if(m.r&&((m.sc&&m.sc.length)||ex)){ const s=(ex?ex+(m.sc.length?' · ':''):'')+m.sc.map(s=>`${s[1]} ${s[2]}`).join(', '); fitText(s,x+w*0.6,y,w*0.4-6,Math.round(fs*0.82),ex?SNC.me:SNC.dim,700); }
   });
   const by=H-pad-bh;
-  if(isRound) snBtn({x:W/2-120*u-40,y:by,w:240*u+80,h:bh},SN.done&&!SN.cc?'Fine della stagione':'Continua','cont',{main:true});
+  if(isRound&&olHas()){ const w1=200*u+60; snBtn({x:W/2-w1-6,y:by,w:w1,h:bh},'Altri campionati ›','k:ol'); snBtn({x:W/2+6,y:by,w:w1,h:bh},SN.done?'Fine della stagione':'Continua','cont',{main:true}); }   // carriera (32q)
+  else if(isRound) snBtn({x:W/2-120*u-40,y:by,w:240*u+80,h:bh},SN.done&&!SN.cc?'Fine della stagione':'Continua','cont',{main:true});
   else { snBtn({x:W/2-150*u-70,y:by,w:100*u+30,h:bh},'◀ Precedente','prev'); snBtn({x:W/2+50*u+40,y:by,w:100*u+30,h:bh},'Successiva ▶','next');
     snBtn({x:W/2-50*u-30,y:by,w:100*u+60,h:bh},'Questa giornata','now'); }
 }
@@ -15107,13 +15117,14 @@ function openSnTeam(tid,from){ mkEnsure(); SNT={tid,from:from||'table'}; MKU.tpa
 function drawSnTeam(){
   const tid=SNT.tid, T=snT(tid); if(!T){ snView='table'; return; }
   const top=snPageHead(T.name), u=Math.min(W/844,H/390), pad=16, fs=Math.round(clamp(12*u,10,18)), y=top-8, h=H-y-pad, lw=Math.round((W-pad*2-10)*0.3);
-  const cupT=SN.kind==='cup', tab=snTable(), ri=tab.findIndex(r=>r.id===tid), r=tab[ri]||{}, mk=SN.mk;
+  const cupT=SN.kind==='cup', tab=cupT?snTable():olTabOf(tid), ri=tab.findIndex(r=>r.id===tid), r=tab[ri]||{}, mk=SN.mk;
   snPanel(pad,y,lw,h);
   const cs=Math.min(64*u+8,h*0.24); drawCrestT(T,pad+lw/2,y+10+cs/2,cs);
   if(cupT) fitText(cupStatus(tid),pad+10,y+cs+10+fs*1.1,lw-20,Math.round(fs*1.05),tid===SN.team?SNC.me:'#ffffff',900,true);
   else if(ri<0){ const lw0=SN.world?Object.entries(SN.world.lg).find(e=>e[1].includes(tid)):null; fitText(lw0?(LEAGUES.find(l=>l.id===lw0[0])||{name:""}).name:"",pad+10,y+cs+10+fs*1.1,lw-20,Math.round(fs*1.05),"#ffffff",900,true); }   // squadra di un altro campionato (carriera)
   else text(`${ri+1}º · ${r.pts||0} punti`,pad+lw/2,y+cs+10+fs*1.1,Math.round(fs*1.15),tid===SN.team?SNC.me:'#ffffff',{weight:900});
   const L=[['Partite',`${r.g||0} · ${r.w||0}V ${r.d||0}N ${r.l||0}P`],['Gol',`${r.gf||0} fatti · ${r.ga||0} subiti`],['Livello',String(T.level||'–')],['Modulo',teamFormDef(T).name||'–'],['Stile',teamStyleDef(T).name||'–']];
+  if(!cupT&&ri>=0&&!SN.teams.includes(tid)){ const X=carLgOf(tid); if(X) L.unshift(['Campionato',X.name+(X.group?' '+X.group:'')]); }
   if(mk){ const m=mkMoney(tid); L.push(['Budget',mkM(m.tb)],['Ingaggi',`${mkM(mkBill(tid))} di ${mkM(m.wb)}${wcLeague(tid)?' (tetto)':''}`],['Rosa',`${(mk.ros[tid]||[]).length} · prestiti ${mkLoanIn(tid)} dentro, ${mkLoanOut(tid)} fuori`]); }
   const ly=y+cs+10+fs*2.7, rh=Math.min(fs*1.65,(y+h-ly-fs*0.4)/L.length);
   L.forEach(([a,b],k)=>{ const yy=ly+k*rh; text(a,pad+12,yy,Math.round(fs*0.85),SNC.dim,{weight:800,align:'left'}); fitText(b,pad+lw*0.36,yy,lw*0.62,Math.round(fs*0.9),'#ffffff',800); });
@@ -15186,6 +15197,7 @@ function seasonTap(x,y){
     if(['mk','mkp','mko','mkc','bil'].includes(snView)){ mkBack(); return; }   // mercato (32d-mercato.js)
     if(snView==='cnew'){ snView='slots'; snReadSlots(); return; }   // coppa nuova → salvataggi
     if(snView==='slots'||snView==='hub'||snView==='final'||snView==='draw'){ if(snView==='draw'&&SN){ SN.drawPend=null; snSave(); snView='hub'; return; } snLeave(); menuScreen='main'; return; }
+    if(snView==='ol'){ snView=OLU.from; snPage=snView==='cal'?Math.min(SN.round,SN.rounds.length-1):0; return; }   // altri campionati (32q)
     if(snView==='round'){ snOpenHub(); return; }
     if(snView==='team'){ snView=SNT.from||'table'; snPage=0; return; }
     if(snView==='ph'){ snView='mkp'; return; }
@@ -15202,6 +15214,7 @@ function seasonTap(x,y){
   if(SN&&SN.kind==='career'&&poTap(b)) return;   // playoff (32k)
   if(SN&&SN.kind==='career'&&afTap(b)) return;   // coppa di fine stagione (32n)
   if(SN&&SN.kind==='career'&&t6Tap(b)) return;   // allenamento, amichevoli, traguardi (32j)
+  if(SN&&SN.kind==='career'&&olTap(b)) return;   // altri campionati (32q)
   if(b.id.startsWith('k:')){ carTap(b); return; }   // carriera (32f-carriera.js)
   if(SN&&SN.kind==='career'&&b.id==='c:tie'&&snView==='cbk'){ snView='cal'; snCalCup={ci:SN.csel||0,ri:b.day}; return; }   // sfida del tabellone: il suo turno nel Calendario
   if(SN&&SN.kind==='career'&&(b.id==='c:tie'||(b.id==='team'&&!snWorld().includes(b.tid)))) return;   // tabellone delle coppe della carriera: squadre estere senza pagina
@@ -17239,7 +17252,7 @@ function carExit(){
   carSetYear(CAR.y0);
   if(CAR_LV){ for(const id in CAR_LV){ const T=snT(id); if(T) T.level=CAR_LV[id]; } CAR_LV=null; snCache={}; }
 }
-function carEnter(){ if(!carOn()){ carExit(); return; } carSetYear(SN.year); carWorldGrow(); carApplyLevels(); if(!SN.car.prim) carPrimInit(); natEnter(); t6Start(); carCupsRefresh(); }
+function carEnter(){ if(!carOn()){ carExit(); return; } carSetYear(SN.year); carWorldGrow(); carApplyLevels(); if(!SN.car.prim) carPrimInit(); natEnter(); t6Start(); carCupsRefresh(); olEnsure(); }
 // campionato di una squadra nel mondo della carriera (dopo promozioni e retrocessioni; fuori dalla carriera quello del pacchetto)
 function carLgOf(tid){ const H=carHost(), W=H&&H.kind==='career'&&H.world; if(W) for(const id in W.lg) if(W.lg[id].includes(tid)) return LEAGUES.find(l=>l.id===id)||null; return leagueOf(snT(tid))||null; }
 const carNatTeams=()=>{ const N=SN.world.nation; return Object.entries(SN.world.lg).filter(([id])=>((LEAGUES.find(l=>l.id===id)||{}).nation)===N).flatMap(e=>e[1]); };   // squadre della tua nazione
@@ -17286,6 +17299,7 @@ function carAfterCreate(){
   carCupsNew();   // coppe della prima stagione (32g-coppe-carriera.js)
   natSeasonNew();   // nazionali (32h-nazionali.js)
   t6Start();   // sfide della prima stagione (32j)
+  olEnsure();   // calendari degli altri campionati (32q)
 }
 function carStrength(tid){ const o=(SN.mk.ros[tid]||[]).map(n=>(mkI(n)||{}).ovr||0).sort((a,b)=>b-a).slice(0,14); return o.length?o.reduce((a,b)=>a+b,0)/o.length:60; }
 function carAllNames(){ const out=[]; for(const tid of snWorld()) for(const n of SN.mk.ros[tid]||[]) out.push(n); return out.concat(SN.mk.free); }
@@ -17315,6 +17329,7 @@ function carRollRetire(){
 const carRetiring=n=>carOn()&&SN.car.retY===SN.year&&SN.car.ret.includes(n);
 function carAfterRound(){   // da snFinishRound
   if(!carOn()) return;
+  olTick();   // gli altri campionati fino a oggi (32q)
   if(SN.round>=Math.floor(SN.rounds.length/2)&&SN.car.retY!==SN.year) carRollRetire();
   carBoardRound();   // società: fiducia, ultimatum, giudizio di fine stagione
   pzTick(); scTick();   // parametri zero e osservatori (32i-osservatori.js)
@@ -17756,6 +17771,7 @@ function carNewSeason(){
   mkNews(`Inizia la stagione ${carYear(S.year)}. ${mkOpenTxt()}`);
   carCupsNew();   // coppe della stagione nuova (32g-coppe-carriera.js)
   natSeasonNew();   // nazionali: soste, qualificazioni o amichevoli (32h-nazionali.js)
+  olEnsure();   // calendari degli altri campionati (32q)
   snLastRound=-1;
 }
 // tasto "Prossima stagione" dalla fine stagione
@@ -19927,6 +19943,7 @@ const poPro=P=>(LEAGUES.find(l=>l.id===P.lid)||{}).promote||0;
 const poNm=id=>(snT(id)||{name:id}).name;
 // classifica simulata di un campionato per la stagione in corso (una sola volta: la usano playoff e promozioni)
 function carSimTab(lid){
+  { const F=olFinal(lid); if(F) return F; }   // campionato giocato giornata per giornata (32q)
   const C=SN.car; if(!C.simT||C.simT.y!==SN.year) C.simT={y:SN.year,t:{}};
   const T=C.simT.t[lid];
   if(T){ for(const r of T.rows){ carSimPts[r.id]=r.pts; carSimRows[r.id]=r; } return T.rows.map(r=>r.id); }
@@ -20256,10 +20273,15 @@ function lhRecord(tabs,rep){
     } else {
       const R=ids.map(id=>carSimRows[id]||{id,pts:carSimPts[id]||0,gf:0,ga:0,w:0,d:0,l:0});
       t=R.map(r=>[r.id,(ids.length-1)*2,r.w||0,r.d||0,r.l||0,r.gf||0,r.ga||0,r.pts||0]);
-      const rows={}; for(const r of R) rows[r.id]=r; st=lhFakeStats(ids,rows);
+      const V=olView(lid);
+      if(V){   // giocato davvero (32q): numeri veri dei giocatori
+        const all=snAllPlayers(V), row=(p,k)=>[p.q.short||p.q.name,p.tid,p.r[k]||0], A=snAwards(V);
+        st={top:all.filter(p=>p.r.g).sort((x,y)=>y.r.g-x.r.g||(y.r.a||0)-(x.r.a||0)).slice(0,LH.top).map(p=>row(p,'g')), ast:all.filter(p=>p.r.a).sort((x,y)=>y.r.a-x.r.a||(y.r.g||0)-(x.r.g||0)).slice(0,LH.top).map(p=>row(p,'a'))};
+        if(A.best) best=[A.best.name,A.best.tid,Math.round(A.best.avg*100)]; if(A.gk) gk=[A.gk.name,A.gk.tid,Math.round(A.gk.avg*100)];
+      } else { const rows={}; for(const r of R) rows[r.id]=r; st=lhFakeStats(ids,rows); }
     }
     const up=(rep.promo||[]).filter(p=>lgOf[p.id]===lid).map(p=>[p.id,p.po?1:0]), dn=(rep.rele||[]).filter(p=>lgOf[p.id]===lid).map(p=>p.id);
-    const E={y:Y,name:L.name+(L.group?` · girone ${L.group}`:``),lv:L.level||1,t,up,dn,top:st.top,ast:st.ast,best,gk,est:mine?0:1};
+    const E={y:Y,name:L.name+(L.group?` · girone ${L.group}`:``),lv:L.level||1,t,up,dn,top:st.top,ast:st.ast,best,gk,est:mine||olGet(lid)?0:1};
     const A=C.lh[lid]||(C.lh[lid]=[]); const k=A.findIndex(e=>e.y===Y); if(k>=0) A[k]=E; else A.push(E);
     if(A.length>LH.keep) A.shift();
   }
@@ -20729,6 +20751,115 @@ function drawAppInfo(){
   if(appNew){ const h=Math.round(clamp(34*u,32,54)), w=Math.round(Math.min(W*0.3,250*u)); appBtn={x:16,y:16,w,h}; menuButton(appBtn,'Versione nuova: aggiorna',true); }
 }
 function appTap(x,y){ if(appBtn&&inRect(x,y,appBtn)){ sfxUI(); location.reload(); return true; } return false; }
+</script>
+<script>
+'use strict';
+// Swipe Legends · ALTRI CAMPIONATI della Carriera giocati davvero, giornata per giornata (richiesta utente 13/12/2026)
+// Prima gli altri campionati si simulavano solo a fine stagione, come sola classifica (carSimLeague). Ora ognuno ha il suo
+// calendario (stesse regole del tuo: snRoundRobin + snSchedule con le date, le soste e i turni infrasettimanali del suo campionato)
+// e dopo ogni tua giornata (olTick da carAfterRound) si giocano tutte le sue giornate fino a quella data, con lo stesso motore delle
+// partite simulate del tuo campionato (snSimMatch: marcatori, assist, voti, cartellini, infortuni). Numeri dei giocatori in SN.pl,
+// come per il tuo campionato: si vedono nella pagina della squadra e nella scheda. La classifica finale decide promozioni,
+// retrocessioni, playoff e coppe (carSimTab) e va nella Storia dei campionati (lhRecord).
+// Salvataggio (piccolo): SN.car.ol={y, lg:{campionato:{s:seme, k:giornate giocate, r:['2100…' gol per giornata], sc:{giornata:[marcatori per partita]}}}}:
+// il calendario si rifà uguale dal seme; i marcatori delle partite si tengono solo per le ultime OLG.keep giornate.
+// Schermata: snView='ol' (drawOl): frecce Nazione e Campionato, linguette Risultati / Classifica / Marcatori; le pagine sono quelle
+// della stagione disegnate con un altro campionato al posto del tuo (olView). Ci si arriva dai Risultati della giornata e da
+// Classifica, Calendario e Marcatori (tasto "Altri campionati ›").
+
+const OLG={keep:3};
+const OLU={lg:null, tab:'res', page:0, from:'round', bar:false};
+const olCal={};   // calendari ricostruiti (non salvati)
+
+const olSt=()=>{ const H=carHost(), C=H&&H.kind==='career'&&H.car; return C&&C.ol&&C.ol.y===H.year?C.ol:null; };
+const olGet=lid=>{ const O=olSt(); return O&&O.lg[lid]||null; };
+function olRounds(lid){
+  const H=carHost(), O=olGet(lid), key=`${H.year}|${lid}|${O.s}`, c=olCal[lid]; if(c&&c.key===key) return c.R;
+  const r=prng(O.s), first=snRoundRobin(H.world.lg[lid],r), R=first.map(m=>({m:m.map(([h,a])=>({h,a}))}));
+  first.forEach(m=>R.push({m:m.map(([h,a])=>({h:a,a:h}))}));
+  snSchedule(R,H.year,r,LEAGUES.find(l=>l.id===lid));
+  for(let i=0;i<O.k;i++) R[i].m.forEach((m,k)=>{ const s=O.r[i]; m.r=[parseInt(s[k*2],36),parseInt(s[k*2+1],36)]; m.sc=(O.sc[i]||[])[k]||[]; });
+  olCal[lid]={key,R}; return R;
+}
+// crea i calendari che mancano (stagione nuova, carriera di prima, campionati aggiunti dai pacchetti) e recupera le giornate passate
+function olEnsure(){
+  const H=SN; if(!carOn()||SN.cc||!H.world) return; const C=H.car;
+  if(!C.ol||C.ol.y!==H.year) C.ol={y:H.year,lg:{}};
+  const old=C.simT&&C.simT.y===H.year?C.simT.t:{}; let add=false;
+  for(const lid in H.world.lg){ if(lid===H.league||C.ol.lg[lid]||H.world.lg[lid].length<2||old[lid]) continue;   // old: stagione già finita e decisa con la simulazione di prima
+    let h=H.seed|0; for(const c of lid) h=(h*31+c.charCodeAt(0))|0;
+    C.ol.lg[lid]={s:(h^H.year)&0xffffff,k:0,r:[],sc:{}}; add=true; }
+  if(add) olTick();
+}
+// gioca le giornate degli altri campionati fino alla data dell'ultima giornata giocata da te (a stagione finita: tutte)
+function olTick(){
+  const O=olSt(); if(!O) return; const R=SN.rounds[SN.round-1], lim=SN.done?'9999':R?carIsoD(carDt(R.date)+864e5):'';
+  if(lim) for(const lid in O.lg) olPlay(lid,lim);
+}
+function olPlay(lid,lim){
+  const O=olGet(lid), R=olRounds(lid); if(!O) return;
+  while(O.k<R.length&&R[O.k].date<=lim){
+    const Q=R[O.k], mine=snPend; snPend=[]; let s='';
+    for(const m of Q.m){ if(!m.cd) m.cd={ref:'normal'}; snSimMatch(m,Q); delete m.cd; m.r=m.r.map(g=>Math.min(35,g)); s+=m.r[0].toString(36)+m.r[1].toString(36); }
+    for(const m of Q.m) for(const t of [m.h,m.a]){ const D=SN.pl[t]||{}; for(const n in D){ const x=D[n]; if(x.inj>0) x.inj--; if(x.sus>0) x.sus--; } }
+    const last=snPendApply(); snPend=mine;
+    for(const m of Q.m) for(const t of [m.h,m.a]){ const D=SN.pl[t]||{};   // forma della settimana; record piccoli nel salvataggio
+      for(const n in D){ const x=D[n], i=mkI(n); if(i) x.f=snRollForm(i.ch,last[t+'|'+n]); if(x.f==='normale') delete x.f; if(x.fit===100) delete x.fit; if(x.rs) x.rs=Math.round(x.rs*10)/10; for(const k of ['inj','sus']) if(!x[k]) delete x[k]; } }
+    O.r[O.k]=s; O.sc[O.k]=Q.m.map(m=>m.sc); delete O.sc[O.k-OLG.keep]; if(R[O.k-OLG.keep]) R[O.k-OLG.keep].m.forEach(m=>{ m.sc=[]; });
+    O.k++;
+  }
+}
+// la "stagione" di un altro campionato: la tua carriera vista con le sue squadre, giornate e risultati
+function olView(lid){
+  const H=carHost(), O=olGet(lid); if(!O) return null; const L=LEAGUES.find(l=>l.id===lid)||{};
+  const V=Object.create(H); V.teams=H.world.lg[lid]; V.rounds=olRounds(lid); V.round=O.k; V.done=O.k>=V.rounds.length; V.league=lid; V.lname=L.name; V.olv=1; return V;
+}
+// classifica del campionato di una squadra (il tuo o un altro)
+function olTabOf(tid){ if(SN.kind!=='career'||SN.teams.includes(tid)) return snTable(); const O=olSt(); for(const lid in (O?O.lg:{})) if(SN.world.lg[lid].includes(tid)) return snTable(olView(lid)); return snTable(); }
+// classifica finale per promozioni, playoff e coppe (carSimTab, 32k)
+function olFinal(lid){
+  if(!olGet(lid)) return null; olPlay(lid,'9999');
+  const T=snTable(olView(lid)); for(const r of T){ r.gd=r.gf-r.ga; carSimPts[r.id]=r.pts; carSimRows[r.id]=r; } return T.map(r=>r.id);
+}
+
+// ---------- schermata ----------
+function olLeagues(){ const H=carHost(), O=olSt(), L=id=>LEAGUES.find(l=>l.id===id)||{}, nat=L(H.league).nation;
+  return [H.league,...Object.keys(O?O.lg:{})].filter(id=>L(id).id).sort((a,b)=>((L(a).nation===nat?0:1)-(L(b).nation===nat?0:1))||String(L(a).nation).localeCompare(String(L(b).nation))||((L(a).level||1)-(L(b).level||1))||String(L(a).group||'').localeCompare(String(L(b).group||''))); }
+const olHas=()=>carOn()&&!SN.cc&&!SN.olv&&olLeagues().length>1;
+const olLast=lid=>{ const H=carHost(), k=lid===H.league?H.round:(olGet(lid)||{k:0}).k; return Math.max(0,k-1); };
+function olSet(lid){ OLU.lg=lid; OLU.page=olLast(lid); }
+function olOpen(from){ const ls=olLeagues(); OLU.from=from; OLU.tab=from==='table'?'table':from==='stars'?'stars':'res';
+  const me=ls.indexOf(SN.league); olSet(ls.includes(OLU.lg)&&OLU.lg!==SN.league?OLU.lg:ls[me+1]||ls[me-1]||ls[0]); snView='ol'; }
+function drawOl(){
+  const H=SN, ls=olLeagues(); if(!ls.includes(OLU.lg)) olSet(ls[0]);
+  const V=OLU.lg===H.league?Object.assign(Object.create(H),{olv:1}):olView(OLU.lg); OLU.bar=true; SN=V;
+  try{ snPage=OLU.page; if(OLU.tab==='table') drawSnTablePage(); else if(OLU.tab==='stars') drawSnStars(); else { drawSnCal(); OLU.page=snPage; } }
+  finally{ SN=H; OLU.bar=false; }
+}
+// riga dei selettori sotto il titolo (chiamata da snPageHead): nazione, campionato, linguette
+function olHead(top){
+  const u=Math.min(W/844,H/390), pad=16, bh=Math.round(clamp(27*u,24,42)), y=top-6, fs=Math.round(clamp(11*u,9,16)), g=6, L=LEAGUES.find(l=>l.id===OLU.lg)||{}, N=nationById(L.nation);
+  const ls=olLeagues(), nats=[...new Set(ls.map(id=>LEAGUES.find(l=>l.id===id).nation))], same=ls.filter(id=>LEAGUES.find(l=>l.id===id).nation===L.nation);
+  const tw=Math.min(98*u+10,W*0.13), w3=tw*3+g*2, w1=(W-pad*2-w3-g*2)*0.42, w2=(W-pad*2-w3-g*2)*0.58;
+  const sel=(x,w,txt,id,on,flag)=>{ snPanel(x,y,w,bh); const in0=on?bh+4:8;
+    if(on){ snBtn({x,y,w:bh,h:bh},'◀',id+'-'); snBtn({x:x+w-bh,y,w:bh,h:bh},'▶',id+'+'); }
+    const f=flag?bh*0.5:0; if(f) drawFlagAt(flagOf(N),x+in0,y+(bh-f)/2,f); fitText(txt,x+in0+f*1.8,y+bh/2,w-in0*2-f*1.8,fs,'#ffffff',900,true); };
+  sel(pad,w1,N?N.name:'','k:olN',nats.length>1,true);
+  sel(pad+w1+g,w2,`${L.name||''}${L.group?' · girone '+L.group:''}`,'k:olL',same.length>1,false);
+  [['res','Risultati'],['table','Classifica'],['stars','Marcatori']].forEach(([id,t],k)=>snBtn({x:W-pad-w3+k*(tw+g),y,w:tw,h:bh},t,'k:olT'+id,{on:OLU.tab===id}));
+  return y+bh+Math.round(fs*(OLU.tab==='res'?1.7:1.1));
+}
+function olTap(b){
+  if(b.id==='k:ol'){ olOpen(snView); return true; }
+  if(snView==='ol'&&['prev','next','now'].includes(b.id)){ const n=OLU.lg===SN.league?SN.rounds.length:olRounds(OLU.lg).length; OLU.page=b.id==='now'?olLast(OLU.lg):clamp(OLU.page+(b.id==='next'?1:-1),0,n-1); return true; }
+  if(!b.id.startsWith('k:ol')) return false;
+  const ls=olLeagues(), L=id=>LEAGUES.find(l=>l.id===id), c=b.id[4], d=b.id.endsWith('+')?1:-1;
+  if(c==='T'){ OLU.tab=b.id.slice(5); return true; }
+  const me=L(OLU.lg), nats=[...new Set(ls.map(id=>L(id).nation))];
+  if(c==='N'){ const n=nats[(nats.indexOf(me.nation)+d+nats.length)%nats.length]; olSet(ls.find(id=>L(id).nation===n)); }
+  if(c==='L'){ const s=ls.filter(id=>L(id).nation===me.nation); olSet(s[(s.indexOf(OLU.lg)+d+s.length)%s.length]); }
+  return true;
+}
 </script>
 <script>
 'use strict';
