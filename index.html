@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='151';</script>
+<script>window.SL_WEB='152';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -766,6 +766,92 @@ function rnTitles(S){
   const L=S.league&&LEAGUES.find(l=>l.id===S.league); if(L) S.lname=L.name;
   for(const C of [S,...(S.cups||[])]){ const id=C&&C.comp&&C.comp.id, c=id&&COMPETITIONS.find(x=>x.id===id); if(c){ C.comp.name=c.name; C.comp.short=c.short; C.cname=C.lname=c.name; } }
 }
+</script>
+<script>
+'use strict';
+// Swipe Legends · MEMORIA dei salvataggi di Carriera, Stagione e Coppa (13/12/2026)
+// Prima stavano in localStorage (circa 5 MB in tutto sull'iPhone: due carriere lunghe); ora in IndexedDB, molto più grande.
+// Il resto (partita a metà, impostazioni, pacchetti) resta in localStorage: è piccolo e si scrive al volo anche mentre l'app si chiude.
+// All'avvio (stInit da 33-avvio.js) si leggono tutti i salvataggi in stMem; da lì il gioco legge subito (stGet) e scrive subito
+// (stSet), mentre la copia su IndexedDB parte nello stesso momento (stFlush, sempre l'ultima versione, una scrittura per volta).
+// Passaggio dei salvataggi vecchi: copiati in IndexedDB, riletti, confrontati uguali lettera per lettera, e solo allora tolti da
+// localStorage. Se IndexedDB non c'è si continua con localStorage come prima (stMode 'ls'); se c'era e non si apre ('err', segno
+// sl_store) il gioco NON mostra posti vuoti e non scrive niente: lo dice e riprova al tocco.
+const STO={db:'swipe_legends_saves', store:'kv', flag:'sl_store', wait:6000, retry:[200,800,2500]};
+const STK=/^sl_(career|season|cup)_\d+$/;
+let stMode='wait', stMem={}, stDb=null, stDirty=new Set(), stBusy=false, stBad=false, stMsg=null;
+
+const stLs=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const stReady=()=>stMode==='idb'||stMode==='ls';
+function stGet(k){ return STK.test(k)&&stMode!=='ls'?(k in stMem?stMem[k]:null):stLs(k); }
+function stSet(k,v){   // come localStorage.setItem: se non si può scrivere dà errore
+  if(!STK.test(k)||stMode==='ls'){ localStorage.setItem(k,v); return; }
+  if(stMode!=='idb') throw new Error('salvataggi non pronti');
+  stMem[k]=v; stDirty.add(k); stFlush();
+}
+function stDel(k){ if(!STK.test(k)||stMode==='ls'){ localStorage.removeItem(k); return; } if(stMode!=='idb') return; delete stMem[k]; stDirty.add(k); stFlush(); }
+
+const stLimit=(p,ms)=>new Promise((res,rej)=>{ const t=setTimeout(()=>rej(new Error('tempo scaduto')),ms); p.then(v=>{ clearTimeout(t); res(v); },e=>{ clearTimeout(t); rej(e); }); });
+function stOpen(){
+  if(stDb) return Promise.resolve(stDb);
+  return new Promise((res,rej)=>{ const r=indexedDB.open(STO.db,1);
+    r.onupgradeneeded=()=>{ if(!r.result.objectStoreNames.contains(STO.store)) r.result.createObjectStore(STO.store); };
+    r.onsuccess=()=>{ const d=r.result; d.onclose=()=>{ if(stDb===d) stDb=null; }; d.onversionchange=()=>{ d.close(); if(stDb===d) stDb=null; }; stDb=d; res(d); };
+    r.onerror=()=>rej(r.error); r.onblocked=()=>rej(new Error('memoria occupata')); });
+}
+function stTx(mode,fn){
+  return stOpen().then(d=>new Promise((res,rej)=>{
+    let tx; try{ tx=d.transaction(STO.store,mode,{durability:'strict'}); }catch(e){ stDb=null; rej(e); return; }   // collegamento perso (succede su iOS): si riapre al tentativo dopo
+    const out={v:null}; tx.oncomplete=()=>res(out.v); tx.onerror=()=>rej(tx.error); tx.onabort=()=>rej(tx.error||new Error('scrittura annullata'));
+    fn(tx.objectStore(STO.store),out);
+  })).catch(e=>{ try{ stDb&&stDb.close(); }catch(_){} stDb=null; throw e; });
+}
+const stReadAll=()=>stTx('readonly',(s,out)=>{ out.v={}; s.openCursor().onsuccess=e=>{ const c=e.target.result; if(c){ out.v[c.key]=c.value; c.continue(); } }; });
+const stWrite=vals=>stTx('readwrite',s=>{ for(const k in vals) if(vals[k]==null) s.delete(k); else s.put(vals[k],k); });
+
+async function stInit(){
+  stMode='wait';
+  try{
+    const all=await stLimit(stReadAll(),STO.wait), old={}; let n=0;
+    try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(STK.test(k)){ old[k]=localStorage.getItem(k); n++; } } }catch(e){}
+    if(n){   // salvataggi ancora nel posto vecchio
+      const put={}; for(const k in old) if(all[k]!==old[k]){ put[k]=old[k]; if(all[k]!=null) put['prima_'+k]=all[k]; }   // (se c'erano tutti e due e diversi, l'altro resta da parte)
+      if(Object.keys(put).length){ await stLimit(stWrite(put),STO.wait*3); Object.assign(all,await stLimit(stReadAll(),STO.wait*2)); }
+      for(const k in old) if(all[k]!==old[k]) throw new Error('copia non uguale: '+k);
+      try{ localStorage.setItem(STO.flag,'2'); }catch(e){ for(const k in old) if(stLs(STO.flag)!=='2'){ localStorage.removeItem(k); localStorage.setItem(STO.flag,'2'); } }   // memoria piena: si fa posto con uno già copiato
+      for(const k in old) localStorage.removeItem(k);
+    } else if(Object.keys(all).length) try{ localStorage.setItem(STO.flag,'2'); }catch(e){}
+    stMem={}; for(const k in all) if(STK.test(k)) stMem[k]=all[k];
+    stMode='idb';
+  }catch(e){
+    try{ console.warn('Memoria grande non disponibile',e); }catch(_){}
+    stMode=stLs(STO.flag)==='2'?'err':'ls';
+  }
+  return stMode;
+}
+// scrive le ultime versioni; se non riesce riprova, poi avvisa (e riprova ancora al salvataggio dopo)
+async function stFlush(){
+  if(stBusy) return; stBusy=true; let k0=0;
+  while(stDirty.size){
+    const ks=[...stDirty], put={}; stDirty.clear(); for(const k of ks){ put[k]=k in stMem?stMem[k]:null; if(put[k]!=null) try{ if(stLs(STO.flag)!=='2') localStorage.setItem(STO.flag,'2'); }catch(e){} }
+    try{ await stWrite(put); k0=0; stBad=false; }
+    catch(e){ for(const k of ks) stDirty.add(k);
+      if(k0>=STO.retry.length){ stBad=true; stWarn(); break; }
+      await new Promise(r=>setTimeout(r,STO.retry[k0++])); }
+  }
+  stBusy=false;
+}
+function stWarn(){ try{ mkSay('Attenzione: partita NON salvata, la memoria del telefono per il gioco è piena o non risponde. Fai una copia da Salvataggi, poi chiudi e riapri il gioco.','#ff8a8a'); }catch(e){} }
+// prima di aprire Carriera, Stagione, Coppa e Salvataggi: false se i salvataggi non sono ancora letti
+function stGate(){
+  if(stReady()) return true;
+  if(stMode==='err'){ stMsg={txt:'Non riesco a leggere i salvataggi: non sono persi. Riprovo; se continua, chiudi il gioco e riaprilo.',col:'#ff9b9b',t:tNow}; stInit(); }
+  else stMsg={txt:'Sto leggendo i salvataggi: riprova tra un momento',col:'#ffd24a',t:tNow};
+  return false;
+}
+function drawStMsg(){ if(!stMsg) return; if(tNow-stMsg.t>6000||(stReady()&&tNow-stMsg.t>1200)){ stMsg=null; return; }
+  const u=Math.min(W/844,H/390), fs=Math.round(clamp(12*u,10,18)), h=fs*2.4, w=Math.min(W-32,fs*52), x=(W-w)/2, y=H-h-10;
+  ctx.fillStyle='rgba(8,14,30,.95)'; rrect(ctx,x,y,w,h,h/2); ctx.fill(); fitText(stMsg.txt,x+14,y+h/2,w-28,fs,stMsg.col,800,true); }
 </script>
 <script>
 'use strict';
@@ -10621,6 +10707,7 @@ addEventListener('pagehide',()=>saveMatch());
 // ----- Riprendere la partita -----
 function resumeMatch(){
   let d=null; try{ d=JSON.parse(rnIn(localStorage.getItem(SAVEM.key)||'null')); }catch(e){}
+  if(d&&d.season&&!stGate()) return false;   // i salvataggi non sono ancora letti (00d-memoria.js)
   if(d&&d.season&&d.season.nt){ const S0=snLoad(d.season.slot,'career'); if(S0){ SN=S0; carEnter(); } }   // torneo delle nazionali: le squadre delle nazionali prima del controllo (32h)
   if(!d||d.v!==SAVEM.v||!saveTeams(d)){ if(d&&d.season&&d.season.nt) snLeave(); clearSave(); return false; }
   // partita della stagione: si ricarica la stagione (se è ancora a quella giornata), altrimenti si gioca come partita singola
@@ -15015,7 +15102,7 @@ function infoTap(x,y){
 // squalifiche e infortuni che durano più giornate, forma che cambia ogni settimana, stanchezza che si porta da una partita
 // all'altra (solo la tua squadra: la CPU fa turnover da sola), bonus leggero per chi gioca in casa (HOMEB, richiesta utente).
 // Le partite delle altre squadre si simulano (snSimMatch: gol dal livello delle due squadre, marcatori, cartellini, infortuni).
-// Tre salvataggi (localStorage sl_season_0..2), salvati dopo ogni giornata. Funziona con qualsiasi campionato dei pacchetti.
+// Tre salvataggi (sl_season_0..2, memoria in 00d-memoria.js), salvati dopo ogni giornata. Funziona con qualsiasi campionato dei pacchetti.
 // Ora, meteo e arbitro di ogni partita li decide il calendario (condForFixture, 07b-meteo.js); il pareggio resta pareggio.
 
 const SEASONM={slots:3, key:'sl_season_', v:1, year:2026, start:[7,23], hours:[[12.5,0.1],[15,0.3],[18,0.3],[20.75,0.3]], last:20.75};
@@ -15100,10 +15187,10 @@ function snUnzip(z){
     o.push(cur); if(prev!=null&&n<CAP) tb[n++]=prev+cur[0]; prev=cur; }
   return o.join('');
 }
-function snSave(){ const S=snHostSN(); if(!S) return; try{ localStorage.setItem(snKey(S.slot,snKind(S)),snZip(rnOut(JSON.stringify(S)))); }catch(e){ try{ mkSay('Attenzione: partita NON salvata, la memoria del telefono per il gioco è piena. Elimina un salvataggio che non usi (dopo averne fatto una copia da Salvataggi).','#ff8a8a'); }catch(_){} try{ console.warn('Salvataggio non riuscito',e); }catch(_){} } }
-function snLoad(s,mode){ try{ const d=JSON.parse(rnIn(snUnzip(localStorage.getItem(snKey(s,mode))))||'null'); if(d){ rnShorts(d); rnTitles(d); }
+function snSave(){ const S=snHostSN(); if(!S) return; try{ stSet(snKey(S.slot,snKind(S)),snZip(rnOut(JSON.stringify(S)))); }catch(e){ stWarn(); try{ console.warn('Salvataggio non riuscito',e); }catch(_){} } }   // (memoria: 00d-memoria.js)
+function snLoad(s,mode){ try{ const d=JSON.parse(rnIn(snUnzip(stGet(snKey(s,mode))))||'null'); if(d){ rnShorts(d); rnTitles(d); }
  const m=mode||snMode; return d&&d.v===(m==='cup'?CUPM.v:m==='career'?CAR.v:SEASONM.v)&&(m!=='career')===(d.kind!=='career')?d:null; }catch(e){ return null; } }
-function snDelete(s){ try{ localStorage.removeItem(snKey(s)); }catch(e){} }
+function snDelete(s){ try{ stDel(snKey(s)); }catch(e){} }
 function snReadSlots(){
   snSlotInfo=[];
   for(let s=0;s<SEASONM.slots;s++){ const d=snLoad(s); snSlotInfo.push(d?{d,pos:d.kind==='cup'?0:snPos(d,d.team)}:null); }
@@ -15396,7 +15483,7 @@ const snHour=h=>`${Math.floor(h)}:${String(Math.round((h%1)*60)).padStart(2,'0')
 const snYear=()=>`${SEASONM.year}-${String(SEASONM.year+1).slice(2)}`;
 
 // ---------- entrare e uscire ----------
-function openSeason(){ snMode='season'; snReadSlots(); snView='slots'; snAsk=null; menuScreen='season'; if(!snPrevSel) snPrevSel=[...teamSel]; }
+function openSeason(){ if(!stGate()) return; snMode='season'; snReadSlots(); snView='slots'; snAsk=null; menuScreen='season'; if(!snPrevSel) snPrevSel=[...teamSel]; }
 // si torna al menu principale: tutto come per la partita singola
 function snLeave(){
   gameMode='quick'; drawRule='ask'; homeSide=0; fixture=null; teamsFor='quick'; SN=null; neutralV=false; aggPrev=null;
@@ -17496,7 +17583,7 @@ const cupExtraTxt=m=>m.p?`d.t.s., ${m.p[0]}-${m.p[1]} ai rigori`:m.et?'dopo i su
 function cupPath(){ const out=[]; for(const R of SN.rounds) for(const m of R.m) if((m.h===SN.team||m.a===SN.team)&&m.r) out.push({R,m}); return out; }
 
 // ---------- schermate ----------
-function openCup(){ snMode='cup'; snReadSlots(); snView='slots'; snAsk=null; menuScreen='season'; if(!snPrevSel) snPrevSel=[...teamSel]; }
+function openCup(){ if(!stGate()) return; snMode='cup'; snReadSlots(); snView='slots'; snAsk=null; menuScreen='season'; if(!snPrevSel) snPrevSel=[...teamSel]; }
 function openCupNew(slot){
   snMode='cup'; menuScreen='season'; snView='cnew'; if(slot!=null) snNewSlot=slot;
   const L=cupList(); CUPN.ci=clamp(CUPN.ci,0,Math.max(0,L.length-1)); CUPN.page=0; CUPN.tid=null; CUPN.ids=null;
@@ -17867,7 +17954,7 @@ function carWorldGrow(){
   SN.car.n0=carAllNames().length; mk.ver++; MKO=null;
   if(SN.car.prim) carPrimInit();   // Primavera delle squadre nuove (le altre ne hanno già una)
 }
-function openCareer(){ carExit(); snMode='career'; snReadSlots(); snView='slots'; snAsk=null; menuScreen='season'; if(!snPrevSel) snPrevSel=[...teamSel]; }
+function openCareer(){ if(!stGate()) return; carExit(); snMode='career'; snReadSlots(); snView='slots'; snAsk=null; menuScreen='season'; if(!snPrevSel) snPrevSel=[...teamSel]; }
 
 // ---------- inizio della carriera (da snCreate) ----------
 function carInitSN(){
@@ -21125,7 +21212,7 @@ const SV={head:'SWIPE-LEGENDS-1:', tail:':FINE', v:1, maxFile:40e6,
   prefs:['sl_settings','sl_adapt','sl_matchopts','sl_teams','sl_forms','sl_styles','sl_instr','sl_train','sl_camview','sl_camview_fk','sl_formovr'],
   modes:[['career','Carriera','#ffd24a'],['season','Stagione','#4f8dff'],['cup','Coppa','#b46bff']]};
 let svRows=[], svImp=null, svMsg=null, svBtns=[], svAsk=false, svDl=null;   // svImp: copia letta, in attesa di conferma {date, rows}
-const svGet=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const svGet=stGet;   // (00d-memoria.js)
 const svSay=(txt,bad)=>{ svMsg={txt,col:bad?'#ff9b9b':'#9ff0b0',t:tNow}; };
 
 // ---------- che cosa c'è in un salvataggio, in parole ----------
@@ -21147,6 +21234,7 @@ function svMakeRows(get){
   return rows;
 }
 function openSaves(){
+  if(!stGate()) return;
   menuScreen='saves'; svImp=null; svMsg=null; svAsk=false; svRows=svMakeRows(svGet);
   // nella pagina Claude i file si scaricano solo chiedendolo alla pagina (altrove claude non c'è)
   if(!svDl&&window.claude&&typeof claude.use==='function') try{ claude.use('downloads').then(d=>{ svDl=d; },()=>{}); }catch(e){}
@@ -21235,8 +21323,8 @@ function svApply(){
   for(const k of Object.keys(put)) old[k]=svGet(k);
   // la partita a metà di un posto che viene sostituito non vale più
   if(!put[SAVEM.key]){ const r=svRows.find(x=>x.t==='match'); if(r&&r.season&&go.some(w=>w.t==='save'&&w.m===svMode(r.season)&&w.to===r.season.slot)){ old[SAVEM.key]=r.raw; put[SAVEM.key]=null; } }
-  try{ for(const k of Object.keys(put)) if(put[k]==null) localStorage.removeItem(k); else localStorage.setItem(k,put[k]); }catch(e){ ok=false; }
-  if(!ok){ for(const k of Object.keys(old)) try{ localStorage.removeItem(k); }catch(e){} for(const k of Object.keys(old)) if(old[k]!=null) try{ localStorage.setItem(k,old[k]); }catch(e){}
+  try{ for(const k of Object.keys(put)) if(put[k]==null) stDel(k); else stSet(k,put[k]); }catch(e){ ok=false; }
+  if(!ok){ for(const k of Object.keys(old)) try{ stDel(k); }catch(e){} for(const k of Object.keys(old)) if(old[k]!=null) try{ stSet(k,old[k]); }catch(e){}
     svAsk=false; svSay('Memoria piena: non ho cambiato niente. Importa meno cose o elimina un salvataggio',true); return; }
   if(go.some(w=>w.t==='prefs')) svPrefs();
   if(go.some(w=>w.t==='packs'||w.t==='prefs')) reloadPacks();
@@ -21464,6 +21552,7 @@ function olTap(b){
 loadUserPacks();
 applyPacks();
 loadTeamSel(); loadFormMem(); loadStyleMem(); loadInstrMem();   // squadre scelte l'ultima volta (salvate per id)
+stInit();   // salvataggi di Carriera, Stagione e Coppa (00d-memoria.js)
 loadSaveInfo();   // partita lasciata a metà: pulsante "Riprendi" nel menu (21c-salvataggio.js)
 // ================= Loop =================
 resize();
@@ -21507,7 +21596,7 @@ function frame(now){
 }
 function draw(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  if(state==='menu'){ drawMenu(); drawInfoOverlay(); return; }   // (tasto "i": 32b-allenamento.js)
+  if(state==='menu'){ drawMenu(); drawInfoOverlay(); drawStMsg(); return; }   // (tasto "i": 32b-allenamento.js)
   if(state==='viewer'){ drawWorld(); drawHUD(); drawViewerUI(); return; }   // replay salvato
   if(state==='highlights'){ drawWorld(); drawHLUI(); return; }   // highlights di fine partita (32-replay-salvati.js)
   if(rewind){ drawWorld(); drawRewindUI(); return; }   // "Rivedi l'azione"
