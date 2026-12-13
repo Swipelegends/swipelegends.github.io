@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='147';</script>
+<script>window.SL_WEB='148';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -11297,16 +11297,25 @@ function drawEditor(){
   if(ED.msg&&tNow-ED.msg.t<5000){ ctx.globalAlpha=Math.min(1,(5000-(tNow-ED.msg.t))/600); fitText(ED.msg.txt,60,H-12-fs*0.6,W-120,fs,ED.msg.col,800,true); ctx.globalAlpha=1; }
 }
 // --- campionati e squadre ---
+// Barra con due scelte come nel Calcio d'inizio: ◀ nazione ▶ e ◀ campionato ▶ (solo quelli di quella nazione).
+// ls = campionati tra cui scegliere, L = quello mostrato, set(L) = cambia campionato
+function edLgBar(ls,L,bx,by,bw,bh,set){
+  const key=x=>x.nation||'', nats=[...NATIONS.map(n=>n.id),''].filter(id=>ls.some(x=>key(x)===id)); for(const x of ls) if(!nats.includes(key(x))) nats.push(key(x));
+  const inN=id=>nationLeagues(id||undefined).filter(x=>ls.includes(x)), mine=inN(key(L)).length?inN(key(L)):[L], N=nationOf(L);
+  const g=8, w1=Math.round((bw-g)*0.38), w2=bw-g-w1, pill=(x,w)=>{ ctx.fillStyle='rgba(10,20,45,.85)'; rrect(ctx,x,by,w,bh,bh*0.3); ctx.fill(); };
+  const arrows=(x,w,list,cur,go)=>{ if(list.length<2) return; const st=d=>()=>go(list[(Math.max(0,list.indexOf(cur))+d+list.length)%list.length]);
+    edArrow(x+4,by+4,bh-8,bh-8,-1,st(-1)); edArrow(x+w-bh+4,by+4,bh-8,bh-8,1,st(1)); };
+  const fh=bh*0.42, fs=Math.round(bh*0.38), x2=bx+w1+g;
+  pill(bx,w1); drawFlagAt(flagOf(N),bx+bh*1.15,by+bh/2-fh/2,fh); fitText(N?N.name:'—',bx+bh*1.15+fh*1.7,by+bh/2,w1-bh*2.2-fh*1.7,fs,'#ffffff',900);
+  arrows(bx,w1,nats,key(L),id=>{ const a=inN(id); set(a.find(x=>x.teams.length)||a[0]||ls.find(x=>key(x)===id)); });
+  pill(x2,w2); fitText(`${L.name} · ${L.level||1}° livello${L.group?' · girone '+L.group:''}`,x2+bh*1.1,by+bh/2,w2-bh*2.2,fs,'#ffffff',900,true);
+  arrows(x2,w2,mine,L,set);
+}
 function edDrawTeams(u,fs){
   const top=edTopTabs(u), pad=16;
   const L=LEAGUES.find(x=>x.id===ED.L)||LEAGUES[0]; ED.L=L.id;
-  const N=nationOf(L), bh=Math.round(clamp(34*u,30,56)), bw=Math.min(W-pad*2,Math.round(520*u)), bx=W/2-bw/2, by=top-6;
-  ctx.fillStyle='rgba(10,20,45,.85)'; rrect(ctx,bx,by,bw,bh,bh*0.3); ctx.fill();
-  const lab=`${L.name}${N?' · '+N.name:''} · ${L.level||1}° livello${L.group?' · girone '+L.group:''}`;
-  const fh=bh*0.42; drawFlagAt(flagOf(N),bx+bh*1.25,by+bh/2-fh/2,fh);
-  fitText(lab,bx+bh*1.25+fh*1.7,by+bh/2,bw-bh*2.5-fh*1.7,Math.round(bh*0.38),'#ffffff',900);
-  const step=d=>()=>{ const i=LEAGUES.indexOf(L); ED.L=LEAGUES[(i+d+LEAGUES.length)%LEAGUES.length].id; ED.page=0; };
-  edArrow(bx+4,by+4,bh-8,bh-8,-1,step(-1)); edArrow(bx+bw-bh+4,by+4,bh-8,bh-8,1,step(1));
+  const bh=Math.round(clamp(34*u,30,56)), bw=Math.min(W-pad*2,Math.round(700*u)), bx=W/2-bw/2, by=top-6;
+  edLgBar(LEAGUES,L,bx,by,bw,bh,x=>{ ED.L=x.id; ED.page=0; });
   // griglia: squadre del campionato + "nuova squadra"
   const items=L.teams.map(t=>({t})).concat([{add:true}]);
   const cols=W>=700?6:5, rowsN=3, per=cols*rowsN, pages=Math.max(1,Math.ceil(items.length/per)); ED.page=clamp(ED.page,0,pages-1);
@@ -11798,13 +11807,9 @@ function edDrawPick(u,fs){
   const C=ED.C, lega=C.tpl==='lega', top=subHeader(''), pad=16;
   const ls=LEAGUES.filter(L=>L.teams.length&&!(lega&&L.id===C.id));
   const L=ls.find(x=>x.id===ED.pkL)||ls[0]; if(!L){ ED.view='comp'; return; } ED.pkL=L.id;
-  const N=nationOf(L), bh=Math.round(clamp(34*u,30,56)), whole=!lega&&C.entrants.some(x=>x.league===L.id);
-  const tw=lega?0:Math.round(clamp(190*u,150,300)), bw=Math.min(W-pad*2-tw-10,Math.round(470*u)), bx=W/2-(bw+tw+(tw?10:0))/2, by=16;
-  ctx.fillStyle='rgba(10,20,45,.85)'; rrect(ctx,bx,by,bw,bh,bh*0.3); ctx.fill();
-  const fh=bh*0.42; drawFlagAt(flagOf(N),bx+bh*1.25,by+bh/2-fh/2,fh);
-  fitText(`${L.name}${N?' · '+N.name:''}`,bx+bh*1.25+fh*1.7,by+bh/2,bw-bh*2.5-fh*1.7,Math.round(bh*0.38),'#ffffff',900);
-  const step=d=>()=>{ const i=ls.indexOf(L); ED.pkL=ls[(i+d+ls.length)%ls.length].id; ED.page=0; };
-  if(ls.length>1){ edArrow(bx+4,by+4,bh-8,bh-8,-1,step(-1)); edArrow(bx+bw-bh+4,by+4,bh-8,bh-8,1,step(1)); }
+  const bh=Math.round(clamp(34*u,30,56)), whole=!lega&&C.entrants.some(x=>x.league===L.id);
+  const tw=lega?0:Math.round(clamp(190*u,150,300)), bw=Math.min(W-140-tw-10,Math.round(620*u)), bx=W/2-(bw+tw+(tw?10:0))/2, by=16;
+  edLgBar(ls,L,bx,by,bw,bh,x=>{ ED.pkL=x.id; ED.page=0; });
   if(!lega) edButton({x:bx+bw+10,y:by,w:tw,h:bh},whole?'✓ Tutto il campionato':'Tutto il campionato',whole,()=>edChange(()=>{
     if(whole) C.entrants=C.entrants.filter(x=>x.league!==L.id);
     else { const ids=new Set(L.teams.map(t=>t.id)); C.entrants=C.entrants.filter(x=>!(x.team&&ids.has(x.team))); C.entrants.push({league:L.id}); } }));
