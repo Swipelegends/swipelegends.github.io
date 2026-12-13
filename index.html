@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='145';</script>
+<script>window.SL_WEB='146';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -3914,7 +3914,7 @@ function text(str,x,y,size,color,o={}){
 
 // ================= Schermo / camera =================
 let W,H,DPR,S,camU=FH/2,camV=FW/2,SX0,SY0;
-// ---- misure vere del canvas e tocchi (14/12/2026, segnalazione utente: dall'icona su iPhone i tasti in alto non rispondevano) ----
+// ---- misure vere del canvas e tocchi (13/12/2026, segnalazione utente: dall'icona su iPhone i tasti in alto non rispondevano) ----
 // Difetto di iOS (WebKit 261053): nelle app aperte dalla schermata Home, in orizzontale, i tocchi vicini al bordo alto si perdono.
 // topPad (impostazione "Spazio in alto") lascia libera quella fascia: il canvas comincia più in basso, quindi TUTTI i tasti si abbassano.
 const TOPPADS=[{name:"No",v:0},{name:"Piccolo",v:16},{name:"Medio",v:32},{name:"Grande",v:50}];
@@ -6780,6 +6780,7 @@ function launch(p,tx,ty,sp,loft,theta=0,intended=null){
     if(e){ const c=Math.cos(e), s=Math.sin(e), rx=tx-p.x, ry=ty-p.y; tx=p.x+rx*c-ry*s; ty=p.y+rx*s+ry*c; }
     sp*=1+(shot?ATTR.shotPow:ATTR.passPow)*ak(p,shot?'sho':'pas');
   }
+  if(p.i===0&&ball&&(ball.inHands||(setPiece&&setPiece.taker===p&&setPiece.type==='goalkick'))) for(const q of players) if(q!==p&&q!==intended&&dist(q,p)<GKR.block) q.kickCd=Math.max(q.kickCd||0,GKR.blockT);   // rilancio del portiere: chi gli sta addosso non la tocca (neanche un compagno che non la aspetta)
   let ang=Math.atan2(ty-p.y,tx-p.x)+theta;
   let bx=p.x+Math.cos(ang)*(p.r+BR+1), by=p.y+Math.sin(ang)*(p.r+BR+1);
   // angolo: la palla parte dalla bandierina, non da davanti a chi batte
@@ -6847,7 +6848,11 @@ function passTo(p,q,tx,ty){
 // Rilancio con le mani: preciso ma corto (max GKR.throwMax), palla bassa e tesa. Rinvio lungo: calcio alto e lontano
 // (almeno GKR.puntMin; se il punto è più vicino la palla va comunque lontano in quella direzione), meno preciso.
 // Se non fai niente il tuo portiere rinvia da solo dopo GKR.auto secondi.
-const GKR={throwMax:190, puntMin:200, puntErr:0.07, auto:3.2};   // auto in secondi di gioco (~4,5 s veri a velocità Normale)
+// Rilancio pulito (13/12/2026, segnalazione utente: "gli attaccanti si piazzano a un millimetro e segnano di testa"): con la palla
+// in mano al portiere gli avversari escono dall'area (out = quanto fuori) e chi gli sta addosso entro near si scosta; appena la palla
+// parte chi è entro block non può toccarla per blockT s; il portiere sceglie un compagno senza avversari entro free e con la strada
+// libera (lane), altrimenti rinvia lungo (long = quante volte lo fa comunque; più con lo stile palla lunga). wait = quanto aspetta la CPU.
+const GKR={throwMax:190, puntMin:200, puntErr:0.07, auto:3.2, out:14, near:34, push:70, block:55, blockT:0.55, free:60, lane:24, long:0.35, wait:2.4};   // auto in secondi di gioco (~4,5 s veri a velocità Normale)
 function gkThrow(p,q,tx,ty){
   const dx=tx-p.x, dy=ty-p.y, d=hyp(dx,dy)||1, dd=Math.min(d,GKR.throwMax);
   launch(p,p.x+dx/d*dd,p.y+dy/d*dd,clamp(dd*1.15+70,130,260),true,0,dd<d?null:q);
@@ -6858,6 +6863,22 @@ function gkPunt(p,q,tx,ty){
   const a=Math.atan2(dy,dx)+rnd(-GKR.puntErr,GKR.puntErr);
   const ex=clamp(p.x+Math.cos(a)*dd,12,FW-12), ey=clamp(p.y+Math.sin(a)*dd,12,FH-12);
   launch(p,ex,ey,clamp(dd*1.0+60,230,340),true,0,q);
+}
+// il portiere avversario ha la palla in mano: non si pressa (vedi ai in 17-ia.js)
+const gkHeld=()=>ball&&ball.owner&&ball.owner.i===0&&ball.inHands&&!setPiece?ball.owner:null;
+// Rilancio deciso dal gioco (CPU, il tuo portiere se non fai niente, rinvii dal fondo): corto a un compagno davvero libero, altrimenti lungo
+function gkRelease(p){
+  const dir=fwdDir(p.team), op=players.filter(o=>o.team!==p.team), gk=setPiece&&setPiece.taker===p; let sh=null, ss=-1e9, lg=null, ls=-1e9;
+  for(const q of players){
+    if(q.team!==p.team||q===p||q.i===0||q.stun>0||(!gk&&isOffside(q))) continue;
+    const tx=clamp(q.x+q.vx*0.35,12,FW-12), ty=clamp(q.y+q.vy*0.35,12,FH-12), d=hyp(tx-p.x,ty-p.y);
+    let near=1e9, lane=1e9; for(const o of op){ near=Math.min(near,hyp(o.x-tx,o.y-ty)); lane=Math.min(lane,segDist(o,p,{x:tx,y:ty})); }
+    if(d>=40&&d<=170&&near>=GKR.free&&lane>=GKR.lane){ const s=(ty-p.y)*dir*0.4+Math.min(near,90)*0.6+rnd(0,25); if(s>ss){ ss=s; sh={q,tx,ty}; } }
+    if(d>170&&d<360&&(ty-p.y)*dir>120){ const s=Math.min(near,60)+(ty-p.y)*dir*0.12+(isUpP(q)?15:0)+rnd(0,30); if(s>ls){ ls=s; lg={q,tx,ty}; } }
+  }
+  if(sh&&(!lg||Math.random()>=clamp(GKR.long+0.35*(sty[p.team].pass||0),0.08,0.9))){ passTo(p,sh.q,sh.tx,sh.ty); return true; }
+  if(lg){ gkPunt(p,lg.q,lg.tx,lg.ty+dir*10); return true; }
+  gkPunt(p,null,p.x<FW/2?FW*0.25:FW*0.75,p.y+dir*300); return true;   // nessuno da servire: lontano, verso la fascia
 }
 // Passaggio a pallonetto (tieni premuto sul compagno): sempre alto, anche da vicino, così scavalca chi sta in mezzo.
 // Volo di almeno LOB.minT secondi (punto più alto ~22, sopra la testa dei giocatori), più lungo se il compagno è lontano.
@@ -7073,6 +7094,7 @@ function tackleWin(p,kind){
 // Passaggio dell'IA. Se un compagno sta facendo un inserimento, la palla va DAVANTI a lui (filtrante).
 // onlyRunners: considera solo chi si sta inserendo ed è più avanti di almeno 40 (passaggio "furbo").
 function aiPass(p,onlyRunners){
+  if(p.i===0&&!onlyRunners&&!so) return gkRelease(p);   // portiere: rilancio pulito (14-azioni.js)
   const dir=fwdDir(p.team), S=sty[p.team], pl=S.pass||0, wd=S.width||0; let best=null, bs=-1e9, bt=null;
   // stile: passaggi corti (possesso) o lunghi e in avanti (palla lunga), verso le fasce o al centro, in avanti in contropiede
   // palla lunga: dalla propria metà (anche il portiere) spesso lancio alto verso l'attaccante più avanzato
@@ -7232,7 +7254,7 @@ function gkAI(p,dt){
     // palla ai piedi (uscito fuori area, o presa senza mani): la allontana subito, anche il tuo
     if(GKO.on&&!ball.inHands&&!setPiece&&p.hold>GKO.clearT){ if(!aiPass(p)) launch(p,clamp(p.x+(p.x<FW/2?-60:60),20,FW-20),ownY(p.team)+fwdDir(p.team)*300,300,true); return; }
     // la CPU rilancia sempre; il tuo portiere rilancia da solo solo se ha la palla in mano
-    if((aiControlled(p)||ball.inHands)&&p.hold>(aiControlled(p)?0.9:GKR.auto)&&!setPiece&&!(TR&&p.team===0)) aiPass(p);   // il tuo: rinvia da solo dopo GKR.auto s (non in allenamento)
+    if((aiControlled(p)||ball.inHands)&&p.hold>(aiControlled(p)?(p.hold<GKR.wait&&players.some(o=>o.team!==p.team&&dist(o,p)<GKR.block+10)?1e9:0.9):GKR.auto)&&!setPiece&&!(TR&&p.team===0)) aiPass(p);   // il tuo: rinvia da solo dopo GKR.auto s (non in allenamento)
     return;
   }
   const dGoal=Math.abs(ball.y-gy), dir=fwdDir(p.team);
@@ -7396,6 +7418,9 @@ function ai(p,dt){
   if(ball.owner===p){ if(aiControlled(p)) cpuCarrier(p,dt); else p.dx=p.dy=0; return; }
   if(!ball.owner&&ball.intended===p){ moveTo(p,ball.tx,ball.ty,1); return; }
   const pt=possTeam();
+  const gh=gkHeld(); if(gh&&gh.team!==p.team){   // il portiere avversario ha la palla in mano: non si pressa, si esce dall'area e si torna al proprio posto
+    const f=formationPos(p), m=GKR.out; if(inBoxM(gh.team,f.x,f.y,m)) f.y=ownY(gh.team)+fwdDir(gh.team)*(BOX_D+m+2);
+    moveTo(p,f.x,f.y,1); return; }
   if(fkSch&&fkPlayAI(p)) return;   // battuta a due: gli attaccanti aspettano il cross sul filo (12c-punizioni.js)
   if(pt===p.team){ attackMove(p,dt); return; }   // in attacco: posizione o inserimento senza palla
   if(isHelper(p)){ helperMove(p,dt); return; }   // raddoppio in difesa
@@ -8107,6 +8132,7 @@ function step(dt){
     if(d>0&&d<md){ const k=(md-d)/2, nx=dx/d, ny=dy/d; a.x-=nx*k; a.y-=ny*k; b.x+=nx*k; b.y+=ny*k; }
   }
   if(setPiece) enforceSetPiece();
+  { const g=gkHeld(); if(g) for(const p of players) if(p.team!==g.team){ const d=dist(p,g); if(d<GKR.near){ const k=GKR.push*dt/(d||1); p.x=clamp(p.x+(p.x-g.x)*k,5,FW-5); p.y=clamp(p.y+(p.y-g.y)*k+(d<1?fwdDir(g.team)*GKR.push*dt:0),4,FH-4); } } }   // addosso al portiere con la palla in mano non si sta (14-azioni.js, GKR)
 
   const inMouth=()=>Math.abs(ball.x-FW/2)<GW/2-BR&&ball.z<BAR;
   if(ball.owner){
@@ -15982,6 +16008,7 @@ function carPromotions(rep){
   const W=SN.world, lgs=Object.keys(W.lg).map(id=>LEAGUES.find(l=>l.id===id)).filter(Boolean), tabs={}, moves=[];
   for(const L of lgs){ tabs[L.id]=L.id===SN.league?snTable(SN).map(r=>r.id):carSimTab(L.id); if(L.id!==SN.league) rep.champs.push({lg:L.name+(L.group?' '+L.group:''),tid:tabs[L.id][0]}); }
   SN.car.hist[SN.car.hist.length-1].other=rep.champs.map(c=>[c.lg,c.tid]);
+  rep.lid=SN.league;   // il campionato appena giocato: l'Estate racconta solo quello e i vicini (carNear)
   SN.car.tabs=tabs;   // classifiche finali di tutti i campionati (premi)
   const lv=L=>L.level||1;
   for(const NN of [...new Set(lgs.map(L=>L.nation))]){   // ogni nazione per conto suo
@@ -15997,7 +16024,7 @@ function carPromotions(rep){
     const n=Math.min(down.length,ups.length); if(!n) continue;
     for(let i=0;i<n;i++){ const d=down[i], u=ups[i];
       moves.push({id:u.id,from:u.from,to:d.from},{id:d.id,from:d.from,to:u.from});
-      rep.promo.push({id:u.id,to:d.from,po:u.po}); rep.rele.push({id:d.id,to:u.from}); }
+      rep.promo.push({id:u.id,from:u.from,to:d.from,po:u.po}); rep.rele.push({id:d.id,from:d.from,to:u.from}); }
   } }
   const myL=LEAGUES.find(l=>l.id===SN.league)||{};
   lhRecord(tabs,rep);   // storia dei campionati (32l), prima che le squadre cambino campionato
@@ -16352,6 +16379,8 @@ function carDrawLines(x,y,w,h,blocks,fs){
     yy+=fs*0.45;
   }
 }
+// campionati da raccontare nell'Estate (richiesta utente 13/12/2026): il tuo, quelli del livello subito sopra e subito sotto della stessa nazione
+function carNear(lid){ const M=LEAGUES.find(l=>l.id===lid); if(!M) return null; const lv=L=>L.level||1; return LEAGUES.filter(L=>L.id===lid||(L.nation===M.nation&&Math.abs(lv(L)-lv(M))===1)); }
 const carNm=n=>{ const q=mkQ(n); return q?(q.short||q.name):n; };
 function drawCarEstate(){
   const E=SN.car.est||{mine:{ret:[],youth:[],gone:[],grow:[],signed:[],out:[]},ret:[],promo:[],rele:[]}, M=E.mine;
@@ -16375,13 +16404,13 @@ function drawCarEstate(){
   if(M.signed.length) L.push(['Ingaggiati per completare la rosa',M.signed.map(g=>g.n).join(' · '),'#ffffff']);
   snPanel(pad,y0,lw,h); carDrawLines(pad,y0,lw,h,L,fs);
   const R=[], nm=id=>(snT(id)||{name:id}).name, lgN=id=>(LEAGUES.find(l=>l.id===id)||{name:''}).name;
-  const last=SN.car.hist[SN.car.hist.length-1];
-  if(last) R.push(['Stagione appena finita',`Campione: ${nm(last.champ)}${last.other&&last.other.length?' · '+last.other.map(([l,t])=>`${l}: ${nm(t)}`).join(' · '):''}`,'#ffc93c']);
+  const last=SN.car.hist[SN.car.hist.length-1], NR=carNear(E.lid), nrId=p=>!NR||!p.from||NR.some(L=>L.id===p.from), nrNm=n=>!NR||NR.some(L=>n===L.name||n===L.name+(L.group?' '+L.group:'')||n.startsWith(L.name+' (')), PR=E.promo.filter(nrId), RL=E.rele.filter(nrId), PO=(E.po||[]).filter(([n])=>nrNm(n)), OT=last?(last.other||[]).filter(([n])=>nrNm(n)):[];
+  if(last) R.push(['Stagione appena finita',`Campione: ${nm(last.champ)}${OT.length?' · '+OT.map(([l,t])=>`${l}: ${nm(t)}`).join(' · '):''}`,'#ffc93c']);
   if(last&&last.cups&&last.cups.length) R.push(['Coppe',last.cups.map(([n,t])=>`${n}: ${t?nm(t):'–'}`).join(' · ')+(last.mycups&&last.mycups.length?` · la tua squadra: ${last.mycups.map(([n,r])=>`${n} ${r==='Vinta'?'vinta!':r.toLowerCase()}`).join(', ')}`:''),'#c9a7ff']);
-  if(E.promo.length) R.push(['Promosse',E.promo.map(p=>`${nm(p.id)}${p.po?' (playoff)':''} → ${lgN(p.to)}`).join(' · '),'#7ee081']);
-  if(E.rele.length) R.push(['Retrocesse',E.rele.map(p=>`${nm(p.id)} → ${lgN(p.to)}`).join(' · '),'#ff8a8a']);
+  if(PR.length) R.push(['Promosse',PR.map(p=>`${nm(p.id)}${p.po?' (playoff)':''} → ${lgN(p.to)}`).join(' · '),'#7ee081']);
+  if(RL.length) R.push(['Retrocesse',RL.map(p=>`${nm(p.id)} → ${lgN(p.to)}`).join(' · '),'#ff8a8a']);
   // playoff e playout in breve (la finale e chi sale o retrocede): le righe intere, con i playoff a gironi della Lega C, non stavano più
-  if((E.po||[]).length) R.push(['Playoff e playout',E.po.map(([ln,s])=>{ const p=s.split(' · '), fin=p.filter(x=>/^(Finale|Playout)/.test(x)).pop(); return `${ln.replace(' (playoff dei gironi)','')}: ${fin?fin+' · ':''}${p[p.length-1]}`; }).join(' · '),'#9fd3ff']);
+  if(PO.length) R.push(['Playoff e playout',PO.map(([ln,s])=>{ const p=s.split(' · '), fin=p.filter(x=>/^(Finale|Playout)/.test(x)).pop(); return `${ln.replace(' (playoff dei gironi)','')}: ${fin?fin+' · ':''}${p[p.length-1]}`; }).join(' · '),'#9fd3ff']);
   if(E.off) R.push(['Promozioni e retrocessioni',E.off,SNC.dim]);
   if(E.free&&E.free.n) R.push(['Svincolati nuovi',`${E.free.n} giocatori in cerca di squadra${E.free.young?`, di cui ${E.free.young} giovani da 18–20 anni`:''}: li trovi nel mercato.`,'#ffffff']);
   R.push(['Si ritirano (i più noti)',E.ret.length?E.ret.slice(0,10).map(r=>`${r.n} (${nm(r.tid)}, ${r.age})`).join(' · '):'nessuno','#ffffff']);
