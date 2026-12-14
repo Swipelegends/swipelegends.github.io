@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='157';</script>
+<script>window.SL_WEB='158';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -560,6 +560,7 @@ function compErrs(c){
   if(c.noReserve!==undefined&&typeof c.noReserve!=='boolean') e.push('"noReserve" deve essere true o false (true = le seconde squadre non partecipano)');
   if(c.after!==undefined&&typeof c.after!=='boolean') e.push('"after" deve essere true o false (true = nella Carriera si gioca a fine stagione, con le classifiche di quella stagione)');
   if(c.prize!==undefined&&!(typeof c.prize==='number'&&c.prize>=0&&c.prize<=2000)) e.push('"prize" = premio in milioni a chi vince (da 0 a 2000)');
+  if(c.dates!==undefined&&!(Array.isArray(c.dates)&&c.dates.length&&c.dates.every(d=>Array.isArray(d)&&d.length===2&&Number.isInteger(d[0])&&d[0]>=1&&d[0]<=12&&Number.isInteger(d[1])&&d[1]>=1&&d[1]<=31))) e.push('"dates" = elenco di [mese, giorno], uno per ogni data della coppa (es. [[8,25],[10,27]])');
   if(c.start!==undefined&&!(Array.isArray(c.start)&&c.start.length===2&&Number.isInteger(c.start[0])&&c.start[0]>=1&&c.start[0]<=12&&Number.isInteger(c.start[1])&&c.start[1]>=1&&c.start[1]<=31)) e.push('"start" = [mese, giorno] da cui comincia nella Carriera (es. [9, 15])');
   if(c.days!==undefined&&!(Array.isArray(c.days)&&c.days.length>=1&&c.days.length<=7&&c.days.every(d=>Number.isInteger(d)&&d>=0&&d<=6))) e.push('"days" = giorni della settimana delle partite (0 domenica … 6 sabato), es. [2,3]');
   if(c.drawRule!==undefined&&!DRAW_RULES.includes(c.drawRule)) e.push(`"drawRule" deve essere ${DRAW_RULES.join(', ')}`);
@@ -1003,6 +1004,13 @@ registerPack({
   {id:'ad',level:60,conf:'uefa',name:'Andorra',flag:['#10069f','#fedf00','#d50032']},
   {id:'qa',level:70,conf:'afc',name:'Qatar',flag:['#f4f4f4','#8a1538','#8a1538']},
   {id:'ae',level:68,conf:'afc',name:'Emirati Arabi',flag:['#00732f','#f4f4f4','#111111'],flagDir:'h'},
+  {id:'za',level:70,conf:'caf',name:'Sudafrica',flag:['#007749','#ffb81c','#111111'],flagDir:'h'},
+  {id:'ug',level:63,conf:'caf',name:'Uganda',flag:['#111111','#fcdc04','#d90000'],flagDir:'h'},
+  {id:'mw',level:58,conf:'caf',name:'Malawi',flag:['#111111','#ce1126','#339e35'],flagDir:'h'},
+  {id:'mg',level:60,conf:'caf',name:'Madagascar',flag:['#f4f4f4','#fc3d32','#007e3a']},
+  {id:'lb',level:60,conf:'afc',name:'Libano',flag:['#ed1c24','#f4f4f4','#ed1c24'],flagDir:'h'},
+  {id:'sy',level:62,conf:'afc',name:'Siria',flag:['#007a3d','#f4f4f4','#111111'],flagDir:'h'},
+  {id:'ps',level:62,conf:'afc',name:'Palestina',flag:['#111111','#f4f4f4','#007a3d'],flagDir:'h'},
   {id:'af',level:60,conf:'afc',name:'Afghanistan',flag:['#111111','#be0000','#007a36']},
   {id:'bb',level:56,conf:'concacaf',name:'Barbados',flag:['#00267f','#ffc726','#00267f']},
   {id:'bd',level:54,conf:'afc',name:'Bangladesh',flag:['#006a4e','#f42a41','#006a4e']},
@@ -1235,7 +1243,7 @@ registerPack({
     ],
   },{
     // LIGA TEUTONICA (Germania, 1° livello): 18 squadre, 34 giornate da fine agosto a fine maggio, pausa d'inverno dal 21 dicembre al 7 gennaio,
-    // 9 in panchina. Retrocedono le ultime 2 e la 16ª fa lo spareggio (relegPlayoff): spenti finché non c'è il campionato sotto. Rose in dati/rose-de.js.
+    // 9 in panchina. Retrocedono le ultime 2; la 16ª fa lo spareggio andata e ritorno con la 3ª della Liga Teutonica 2 (relegPlayoff). Rose in dati/rose-de.js.
     id:'de-a', name:'LIGA TEUTONICA', nation:'de', level:1, bench:9, promote:0, relegate:2, relegPlayoff:1, season:[[8,28],[5,24]], winterBreak:[[12,21],[1,7]], europe:[4,2,1], prizePool:120,
     teams:[
       {id:'bavaresi', name:'Bavaresi', abbr:'BVR', sym:'🥨', home:['plain','#dc052d','#f4f4f4','#dc052d','#dc052d','#0066b2'], away:['plain','#f4f4f4','#dc052d','#f4f4f4','#f4f4f4','#dc052d'], third:['plain','#1b1b22','#dc052d','#1b1b22','#1b1b22','#dc052d']},
@@ -1310,6 +1318,31 @@ registerPack({
       {id:'sgombri', name:'Sgombri', abbr:'SGB', sym:'🐠', home:['plain','#f7f7f7','#111111','#111111','#f7f7f7','#111111'], away:['plain','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], third:['plain','#1b1b22','#ffcd00','#1b1b22','#1b1b22','#ffcd00']},
       {id:'sugarelli', name:'Sugarelli', abbr:'SGR', sym:'🎣', home:['plain','#f7f7f7','#0b57a4','#0b57a4','#f7f7f7','#0b57a4'], away:['plain','#0b57a4','#f4f4f4','#0b57a4','#0b57a4','#f4f4f4'], third:['plain','#1b1b22','#ffcd00','#1b1b22','#1b1b22','#ffcd00']},
     ],
+  },{
+    // LIGA TEUTONICA 2 (Germania, 2° livello): 18 squadre, 34 giornate da inizio agosto a fine maggio, pausa d'inverno fino a metà gennaio. Salgono le prime 2,
+    // la 3ª fa lo spareggio con la 16ª della massima serie. Retrocedono le ultime 2 e la 16ª fa lo spareggio: spenti finché non c'è il campionato sotto.
+    // Rose in dati/rose-de-b.js.
+    id:'de-b', name:'LIGA TEUTONICA 2', nation:'de', level:2, bench:9, promote:2, relegate:2, relegPlayoff:1, season:[[8,7],[5,24]], winterBreak:[[12,21],[1,14]], prizePool:50,
+    teams:[
+      {id:'maggiolini', name:'Maggiolini', abbr:'MGG', sym:'🪲', home:['plain','#57a639','#f4f4f4','#f4f4f4','#57a639','#f4f4f4'], away:['plain','#f4f4f4','#57a639','#f4f4f4','#f4f4f4','#57a639'], third:['plain','#1b1b22','#57a639','#1b1b22','#1b1b22','#57a639']},
+      {id:'panpepati', name:'Panpepati', abbr:'PPT', sym:'🍪', home:['plain','#8f1a33','#111111','#111111','#8f1a33','#f4f4f4'], away:['plain','#f4f4f4','#8f1a33','#f4f4f4','#f4f4f4','#8f1a33'], third:['plain','#1b1b22','#8f1a33','#1b1b22','#1b1b22','#8f1a33']},
+      {id:'pirati', name:'Pirati', abbr:'PIR', sym:'🏴‍☠️', home:['plain','#5a3422','#f4f4f4','#5a3422','#5a3422','#e2001a'], away:['plain','#f4f4f4','#5a3422','#f4f4f4','#f4f4f4','#5a3422'], third:['plain','#1b1b22','#5a3422','#1b1b22','#1b1b22','#5a3422']},
+      {id:'ventagli', name:'Ventagli', abbr:'VNT', sym:'🪭', home:['plain','#0a4f9e','#f4f4f4','#f4f4f4','#0a4f9e','#f4f4f4'], away:['plain','#f4f4f4','#0a4f9e','#f4f4f4','#f4f4f4','#0a4f9e'], third:['plain','#1b1b22','#0a4f9e','#1b1b22','#1b1b22','#0a4f9e']},
+      {id:'barbarossa', name:'Barbarossa', abbr:'BBR', sym:'🧔', home:['plain','#d3121f','#f4f4f4','#d3121f','#d3121f','#f4f4f4'], away:['plain','#f4f4f4','#d3121f','#f4f4f4','#f4f4f4','#d3121f'], third:['plain','#1b1b22','#d3121f','#1b1b22','#1b1b22','#d3121f']},
+      {id:'velieri', name:'Velieri', abbr:'VEL', sym:'⛵', home:['plain','#0b4fa0','#f4f4f4','#f4f4f4','#d8121f','#f4f4f4'], away:['plain','#f4f4f4','#0b4fa0','#f4f4f4','#f4f4f4','#0b4fa0'], third:['plain','#1b1b22','#0b4fa0','#1b1b22','#1b1b22','#0b4fa0']},
+      {id:'castellani', name:'Castellani', abbr:'CST', sym:'🏰', home:['plain','#e2001a','#0b3f87','#0b3f87','#e2001a','#0b3f87'], away:['plain','#f4f4f4','#e2001a','#f4f4f4','#f4f4f4','#e2001a'], third:['plain','#1b1b22','#e2001a','#1b1b22','#1b1b22','#e2001a']},
+      {id:'orsi', name:'Orsi', abbr:'ORS', sym:'🐻', home:['stripes','#0057b0','#f4f4f4','#0057b0','#0057b0','#f4f4f4'], away:['plain','#f4f4f4','#0057b0','#f4f4f4','#f4f4f4','#0057b0'], third:['plain','#1b1b22','#0057b0','#1b1b22','#1b1b22','#0057b0']},
+      {id:'destrieri', name:'Destrieri', abbr:'DST', sym:'🐴', home:['plain','#c8102e','#111111','#111111','#111111','#14843c'], away:['plain','#f4f4f4','#c8102e','#f4f4f4','#f4f4f4','#c8102e'], third:['plain','#1b1b22','#c8102e','#1b1b22','#1b1b22','#c8102e']},
+      {id:'semisfere', name:'Semisfere', abbr:'SMS', sym:'🌗', home:['plain','#0a56a6','#f4f4f4','#f4f4f4','#0a56a6','#f4f4f4'], away:['plain','#f4f4f4','#0a56a6','#f4f4f4','#f4f4f4','#0a56a6'], third:['plain','#1b1b22','#0a56a6','#1b1b22','#1b1b22','#0a56a6']},
+      {id:'carbonai', name:'Carbonai', abbr:'CRB', sym:'🪨', home:['plain','#1a4fa3','#f4f4f4','#f4f4f4','#1a4fa3','#f4f4f4'], away:['plain','#f4f4f4','#1a4fa3','#f4f4f4','#f4f4f4','#1a4fa3'], third:['plain','#1b1b22','#1a4fa3','#1b1b22','#1b1b22','#1a4fa3']},
+      {id:'gigli-blu', name:'Gigli Blu', abbr:'GGB', sym:'⚜️', home:['halves','#0b4ea2','#f4f4f4','#0b4ea2','#0b4ea2','#f4f4f4'], away:['plain','#f4f4f4','#0b4ea2','#f4f4f4','#f4f4f4','#0b4ea2'], third:['plain','#1b1b22','#0b4ea2','#1b1b22','#1b1b22','#0b4ea2']},
+      {id:'quadrifogli', name:'Quadrifogli', abbr:'QDF', sym:'🍀', home:['stripes','#0a8a3c','#f4f4f4','#f4f4f4','#0a8a3c','#f4f4f4'], away:['plain','#f4f4f4','#0a8a3c','#f4f4f4','#f4f4f4','#0a8a3c'], third:['plain','#1b1b22','#0a8a3c','#1b1b22','#1b1b22','#0a8a3c']},
+      {id:'porcellane', name:'Porcellane', abbr:'PRL', sym:'🏺', home:['plain','#fdd000','#111111','#111111','#fdd000','#111111'], away:['plain','#f4f4f4','#fdd000','#f4f4f4','#f4f4f4','#fdd000'], third:['plain','#1b1b22','#fdd000','#1b1b22','#1b1b22','#fdd000']},
+      {id:'cervi', name:'Cervi', abbr:'CVI', sym:'🦌', home:['plain','#f7dc00','#0a3f8f','#0a3f8f','#f7dc00','#0a3f8f'], away:['plain','#f4f4f4','#f7dc00','#f4f4f4','#f4f4f4','#f7dc00'], third:['plain','#1b1b22','#f7dc00','#1b1b22','#1b1b22','#f7dc00']},
+      {id:'fantasmi', name:'Fantasmi', abbr:'FNT', sym:'👻', home:['stripes','#0a3a78','#111111','#f4f4f4','#0a3a78','#f4f4f4'], away:['plain','#f4f4f4','#0a3a78','#f4f4f4','#f4f4f4','#0a3a78'], third:['plain','#1b1b22','#0a3a78','#1b1b22','#1b1b22','#0a3a78']},
+      {id:'lampadine', name:'Lampadine', abbr:'LMP', sym:'💡', home:['plain','#d4121f','#f4f4f4','#f4f4f4','#d4121f','#f4f4f4'], away:['plain','#f4f4f4','#d4121f','#f4f4f4','#f4f4f4','#d4121f'], third:['plain','#1b1b22','#d4121f','#1b1b22','#1b1b22','#d4121f']},
+      {id:'pacieri', name:'Pacieri', abbr:'PCR', sym:'🕊️', home:['plain','#6a2c8f','#f4f4f4','#f4f4f4','#6a2c8f','#f4f4f4'], away:['plain','#f4f4f4','#6a2c8f','#f4f4f4','#f4f4f4','#6a2c8f'], third:['plain','#1b1b22','#6a2c8f','#1b1b22','#1b1b22','#6a2c8f']},
+    ],
   }],
   // COMPETIZIONI (coppe del gioco: nomi nostri). I campionati di ogni lega li crea il gioco da solo.
   // Formato completo in docs/MODDING.md; si giocano dal tasto COPPA del menu (js/32e-coppa.js).
@@ -1378,13 +1411,14 @@ registerPack({
     {id:'supercoppa-es', name:'Supercoppa Iberica', short:'Supercoppa', kind:'supercup', nation:'es', drawRule:'pens', start:[1,20],
       entrants:[{competition:'coppa-iberica', pos:[1,2]}, {league:'es-a', pos:[1,2]}],
       phases:[{id:'finali', name:'Final Four', type:'knockout', legs:1, finalLegs:1, neutral:'all', draw:'random'}]},
-    // GERMANIA: coppa nazionale tutta in gara secca (anche le semifinali), finale in campo neutro; pari: supplementari e rigori. Con le sole
-    // 18 squadre della massima serie le ultime 4 fanno un turno preliminare (nella realtà si parte in 64 con le serie sotto).
-    {id:'coppa-teutonica', name:'Coppa Teutonica', short:'Coppa', kind:'cup', nation:'de', drawRule:'et', start:[10,20],
-      entrants:[{league:'de-a', pos:[15,18]}],
+    // GERMANIA: coppa nazionale tutta in gara secca (anche le semifinali), finale in campo neutro; pari: supplementari e rigori. 36 squadre (tutte quelle
+    // delle prime due serie): le ultime 8 della seconda fanno un turno preliminare, poi si è in 32. Nella realtà al primo turno ci sono anche 28 squadre
+    // delle serie sotto, che giocano in casa. Le seconde squadre non partecipano (noReserve).
+    {id:'coppa-teutonica', name:'Coppa Teutonica', short:'Coppa', kind:'cup', nation:'de', drawRule:'et', start:[8,21], dates:[[8,25],[10,27],[12,1],[2,9],[4,20],[5,29]], noReserve:true,
+      entrants:[{league:'de-b', pos:[11,18]}],
       phases:[
         {id:'prel', name:'Turno preliminare', type:'knockout', legs:1, draw:'random', rounds:1, to:'tabellone'},
-        {id:'tabellone', name:'Tabellone', type:'knockout', legs:1, finalLegs:1, neutral:true, draw:'random', entrants:[{league:'de-a', pos:[1,14]}]}]},
+        {id:'tabellone', name:'Tabellone', type:'knockout', legs:1, finalLegs:1, neutral:true, draw:'random', entrants:[{league:'de-a', pos:[1,18]}, {league:'de-b', pos:[1,10]}]}]},
     // vincitrice della coppa contro campione (se è la stessa, la seconda del campionato); pari: subito i rigori. In casa della più forte, all'inizio della stagione.
     {id:'supercoppa-de', name:'Supercoppa Teutonica', short:'Supercoppa', kind:'supercup', nation:'de', drawRule:'pens', start:[8,28],
       entrants:[{competition:'coppa-teutonica', winner:true}, {league:'de-a', pos:[1,1]}],
@@ -6487,6 +6521,559 @@ registerPack({
       {role:'ATT',name:'Noel Lópaz',short:'Lópaz',nation:'es',number:11,look:{height:182},pot:59,born:2003,ovr:53,value:0.2,contract:2027},
       {role:'TRQ',name:'Dani Fernándaz',short:'Fernándaz',nation:'es',number:29,look:{height:178},pot:65,born:2008,ovr:50,value:0.3,contract:2029},
       {role:'POR',name:'Gabriel De Voyst',short:'De Voyst',nation:'es',number:40,look:{height:188},pot:54,born:2004,ovr:50,value:0.05,contract:2027}]}
+  ]
+});
+</script>
+<script>
+'use strict';
+// Swipe Legends · ROSE della LIGA TEUTONICA 2 (Germania, 2° livello, stagione 2026-27), pacchetto di modifica come dati/rose-b.js.
+// Nomi dei giocatori STORPIATI; squadre con nomi inventati (dati/base.js, campionato de-b).
+// Dati reali dalle rose pubbliche: ruolo, anno di nascita, altezza, nazionalita', numero, valore di mercato ("value", milioni) e scadenza.
+// ovr = forza stimata da valore (contato all85%) ed eta'; aspetto dei piu' noti scritto a mano.
+registerPack({
+  format:1, id:'base-rose-de-b', name:'Swipe Legends · Rose Liga Teutonica 2 2026-27', version:'1.0', author:'Swipe Legends',
+  teams:[
+    {id:'maggiolini', level:69, formation:'4-2-3-1', style:'possesso', players:[
+      {role:'POR',name:'Timon Wellenreuthar',short:'Wellenreuthar',nation:'de',number:1,look:{height:188},born:1995,ovr:69,value:2,contract:2029},
+      {role:'TS',name:'Joakim Maehli',short:'Maehli',nation:'dk',number:21,look:{skin:1,hair:'blond',style:'short',beard:'none',height:185},born:1997,ovr:69,value:5,contract:2027},
+      {role:'DC',name:'Hauke Wehl',short:'Wehl',nation:'de',number:6,look:{height:189},born:1994,ovr:66,value:1.5,contract:2029},
+      {role:'DC',name:'Jonas Adjetay',short:'Adjetay',nation:'gh',number:18,look:{height:188},pot:72,born:2003,ovr:66,value:4,contract:2030},
+      {role:'TD',name:'Saël Kumbedo',short:'Kumbedo',nation:'fr',number:26,look:{skin:6,hair:'black',style:'short',beard:'none',height:175},pot:77,born:2005,ovr:71,value:12,contract:2029},
+      {role:'MED',name:'Vini Souzo',short:'Souzo',nation:'br',number:5,look:{skin:4,hair:'black',style:'buzz',beard:'stubble',height:187},born:1999,ovr:71,value:7,contract:2030},
+      {role:'CC',name:'Mattias Svanbarg',short:'Svanbarg',nation:'se',number:32,look:{skin:1,hair:'blond',style:'short',beard:'none',height:186},born:1999,ovr:69,value:5,contract:2027},
+      {role:'AS',name:'Fabian Reesi',short:'Reesi',nation:'de',number:11,look:{skin:1,hair:'blond',style:'long',beard:'full',height:189},born:1997,ovr:70,value:6,contract:2030},
+      {role:'CC',name:'Maximilian Arneld',short:'Arneld',nation:'de',number:27,look:{skin:1,hair:'ginger',style:'short',beard:'stubble',height:184},born:1994,ovr:68,value:2,contract:2028},
+      {role:'AD',name:'Alexander Bernhardssen',short:'Bernhardssen',nation:'se',number:17,look:{height:184},born:1998,ovr:69,value:4.5,contract:2029},
+      {role:'ATT',name:'Fraser Hernby',short:'Hernby',nation:'sc',number:10,look:{height:195},born:1999,ovr:69,value:4.5,contract:2030},
+      {role:'ATT',name:'Kento Shiogao',short:'Shiogao',nation:'jp',number:7,look:{skin:2,hair:'black',style:'short',beard:'none',height:180},pot:74,born:2005,ovr:68,value:6,contract:2030},
+      {role:'TD',name:'Kilian Fischar',short:'Fischar',nation:'de',number:2,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:182},born:2000,ovr:68,value:3.5,contract:2027},
+      {role:'POR',name:'Pavao Perven',short:'Perven',nation:'at',number:12,look:{skin:1,hair:'brown',style:'short',beard:'full',height:194},born:1987,ovr:68,value:0.3,contract:2027},
+      {role:'CC',name:'Aster Vrenckx',short:'Vrenckx',nation:'be',number:36,look:{skin:6,hair:'black',style:'short',beard:'none',height:183},pot:71,born:2002,ovr:67,value:3.5,contract:2029},
+      {role:'CC',name:'Elvis Rexhbecej',short:'Rexhbecej',nation:'xk',number:37,look:{height:182},born:1997,ovr:66,value:2.5,contract:2030},
+      {role:'TRQ',name:'Muhammed Damer',short:'Damer',nation:'de',number:20,look:{skin:2,hair:'black',style:'curly',beard:'none',height:185},pot:74,born:2004,ovr:66,value:5,contract:2031},
+      {role:'ATT',name:'Robert Glatzal',short:'Glatzal',nation:'de',number:19,look:{skin:1,hair:'brown',style:'short',beard:'full',height:193},born:1994,ovr:66,value:1.5,contract:2028},
+      {role:'CC',name:'Yannick Gerherdt',short:'Gerherdt',nation:'de',number:31,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:184},born:1994,ovr:66,value:1.5,contract:2027},
+      {role:'TS',name:'Aaron Zehntar',short:'Zehntar',nation:'de',number:25,look:{height:180},pot:73,born:2004,ovr:65,value:4,contract:2030},
+      {role:'TRQ',name:'Bence Dárdao',short:'Dárdao',nation:'hu',number:8,look:{skin:1,hair:'brown',style:'short',beard:'none',height:189},pot:74,born:2006,ovr:64,value:5,contract:2029},
+      {role:'AS',name:'Alessio Besia',short:'Besia',nation:'ch',number:23,look:{height:186},pot:70,born:2004,ovr:62,value:2,contract:2030},
+      {role:'TS',name:'Rogéria',short:'Rogéria',nation:'br',number:13,look:{height:178},born:1998,ovr:61,value:0.7,contract:2027},
+      {role:'DC',name:'Cleiten',short:'Cleiten',nation:'br',number:33,look:{height:194},pot:65,born:2003,ovr:59,value:0.8,contract:2030},
+      {role:'POR',name:'Jakub Zielińsko',short:'Zielińsko',nation:'pl',number:30,look:{height:194},pot:76,born:2008,ovr:58,value:2,contract:2028},
+      {role:'DC',name:'Mathys Engély',short:'Engély',nation:'fr',number:22,look:{height:190},pot:71,born:2007,ovr:57,value:1.5,contract:2029},
+      {role:'CC',name:'Pharell Hensal',short:'Hensal',nation:'de',number:14,look:{height:188},pot:71,born:2007,ovr:57,value:1.5,contract:2029},
+      {role:'AS',name:'Bruno Ketz',short:'Ketz',nation:'fi',number:42,look:{height:183},pot:55,born:2008,ovr:50,value:0.025,contract:2029},
+      {role:'AS',name:'Trevor Benedect',short:'Benedect',nation:'de',number:43,look:{height:182},pot:54,born:2007,ovr:50,value:0.025}]},
+    {id:'panpepati', level:66, formation:'4-2-3-1', style:'verticale', players:[
+      {role:'POR',name:'Jan Reichart',short:'Reichart',nation:'de',number:1,look:{height:191},born:2001,ovr:64,value:1.5,contract:2027},
+      {role:'SP',name:'Mohamed Alì Zomo',short:'Zomo',nation:'it',number:23,look:{height:176},pot:79,born:2003,ovr:73,value:20,contract:2029},
+      {role:'DC',name:'Mikayil Fayi',short:'Fayi',nation:'sn',number:15,look:{height:183},pot:74,born:2004,ovr:66,value:4.5,contract:2027},
+      {role:'MED',name:'Adam Markhiav',short:'Markhiav',nation:'fi',number:6,look:{height:183},pot:73,born:2002,ovr:69,value:6,contract:2030},
+      {role:'TD',name:'Tim Janesch',short:'Janesch',nation:'de',number:32,look:{height:171},pot:68,born:2005,ovr:62,value:1.5},
+      {role:'CC',name:'Finn Beckar',short:'Beckar',nation:'de',number:22,look:{height:177},born:2000,ovr:65,value:1.8},
+      {role:'CC',name:'Javier Fernándaz',short:'Fernándaz',nation:'es',number:8,look:{height:186},pot:75,born:2006,ovr:65,value:6,contract:2027},
+      {role:'TRQ',name:'Julian Justven',short:'Justven',nation:'de',number:10,look:{height:177},born:1998,ovr:66,value:2.2,contract:2028},
+      {role:'CC',name:'Rafael Lubech',short:'Lubech',nation:'de',number:18,look:{height:178},pot:71,born:2005,ovr:65,value:3,contract:2028},
+      {role:'AD',name:'Rayan Ghriab',short:'Ghriab',nation:'fr',number:7,look:{height:182},born:1999,ovr:61,value:0.8},
+      {role:'ATT',name:'William Bøveng',short:'Bøveng',nation:'dk',number:11,look:{height:176},pot:71,born:2003,ovr:65,value:3,contract:2027},
+      {role:'ATT',name:'Adriano Grimaldo',short:'Grimaldo',nation:'de',number:39,look:{height:188},born:1991,ovr:64,value:0.35},
+      {role:'DC',name:'Fynn Otti',short:'Otti',nation:'de',number:20,look:{height:192},pot:67,born:2002,ovr:63,value:1.5},
+      {role:'ATT',name:'Piet Scobal',short:'Scobal',nation:'de',number:19,look:{height:191},pot:69,born:2005,ovr:63,value:2,contract:2029},
+      {role:'DC',name:'Alexios Kalogeropoules',short:'Kalogeropoules',nation:'gr',number:4,look:{height:187},pot:70,born:2004,ovr:62,value:2,contract:2030},
+      {role:'POR',name:'Christian Mathenio',short:'Mathenio',nation:'de',number:26,look:{height:190},born:1992,ovr:60,value:0.2,contract:2028},
+      {role:'TD',name:'Giannis Masoures',short:'Masoures',nation:'gr',number:21,look:{height:181},born:1996,ovr:60,value:0.55},
+      {role:'ATT',name:'Sigurd Haugan',short:'Haugan',nation:'no',number:9,look:{height:187},born:1997,ovr:60,value:0.6,contract:2029},
+      {role:'DC',name:'Styopa Mkrtchyen',short:'Mkrtchyen',nation:'am',number:5,look:{height:192},pot:64,born:2003,ovr:58,value:0.6},
+      {role:'TS',name:'Andrea Ceresolo',short:'Ceresolo',nation:'it',number:14,look:{height:177},pot:63,born:2003,ovr:57,value:0.45,contract:2029},
+      {role:'TS',name:'Eric Porstnar',short:'Porstnar',nation:'de',number:41,look:{height:186},pot:71,born:2007,ovr:57,value:1.5},
+      {role:'DC',name:'Kristian Mandec',short:'Mandec',nation:'hr',number:36,look:{height:186},pot:69,born:2007,ovr:55,value:1,contract:2028},
+      {role:'AS',name:'Can Moustfo',short:'Moustfo',nation:'sy',number:28,look:{height:178},pot:62,born:2004,ovr:54,value:0.3},
+      {role:'MED',name:'Winners Osawi',short:'Osawi',nation:'de',look:{height:189},pot:64,born:2006,ovr:54,value:0.45},
+      {role:'DC',name:'Khalid Abu El Haijo',short:'El Haijo',nation:'ps',number:44,look:{height:197},pot:59,born:2005,ovr:53,value:0.2,contract:2027},
+      {role:'TS',name:'Tobias Haß',short:'Haß',nation:'de',number:43,look:{height:177},pot:61,born:2006,ovr:51,value:0.25,contract:2027},
+      {role:'MED',name:'Marc Kornwachs Barjuen',short:'Barjuen',nation:'de',number:35,look:{height:183},pot:67,born:2009,ovr:50,value:0.3,contract:2028},
+      {role:'CC',name:'Marko Soldec',short:'Soldec',nation:'de',number:16,look:{height:179},pot:73,born:2010,ovr:50,value:1,contract:2029},
+      {role:'POR',name:'Nicolas Ortegal',short:'Ortegal',nation:'de',number:46,look:{height:193},pot:58,born:2004,ovr:50,value:0.125,contract:2027},
+      {role:'POR',name:'Robin Lisewsko',short:'Lisewsko',nation:'pl',number:13,look:{height:195},pot:60,born:2006,ovr:50,value:0.2}]},
+    {id:'pirati', level:65, formation:'3-4-2-1', style:'pressing-alto', players:[
+      {role:'POR',name:'Ben Vell',short:'Vell',nation:'de',number:1,look:{height:195},born:2000,ovr:61,value:0.75},
+      {role:'DC',name:'David Nemath',short:'Nemath',nation:'at',number:4,look:{height:191},born:2001,ovr:66,value:2.5},
+      {role:'DC',name:'Tomoya Andi',short:'Andi',nation:'jp',number:15,look:{height:190},born:1999,ovr:66,value:2.5},
+      {role:'DC',name:'Marcus Mathisan',short:'Mathisan',nation:'dk',number:6,look:{height:185},born:1996,ovr:62,value:0.9},
+      {role:'CC',name:'Joel Chima Fujito',short:'Fujito',nation:'jp',number:16,look:{skin:5,hair:'black',style:'short',beard:'none',height:175},pot:73,born:2002,ovr:69,value:6},
+      {role:'MED',name:'Eric Smeth',short:'Smeth',nation:'se',number:8,look:{skin:1,hair:'blond',style:'long',beard:'full',height:192},born:1997,ovr:67,value:3,contract:2027},
+      {role:'CC',name:'Mathias Rasmussan',short:'Rasmussan',nation:'no',number:20,look:{height:180},born:1997,ovr:65,value:2,contract:2029},
+      {role:'TD',name:'Arkadiusz Pyrko',short:'Pyrko',nation:'pl',number:11,look:{height:177},pot:71,born:2002,ovr:67,value:3.5},
+      {role:'TRQ',name:'Branimir Hrgoto',short:'Hrgoto',nation:'se',number:10,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:185},born:1993,ovr:63,value:0.5},
+      {role:'CC',name:'Connor Metcalfi',short:'Metcalfi',nation:'au',number:24,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:183},born:1999,ovr:64,value:1.5,contract:2027},
+      {role:'ATT',name:'Martijn Kaers',short:'Kaers',nation:'nl',number:19,look:{height:183},born:1999,ovr:66,value:2.5},
+      {role:'AS',name:'Mathias Pereira Lagi',short:'Lagi',nation:'pt',number:28,look:{height:180},born:1996,ovr:65,value:2,contract:2028},
+      {role:'TS',name:'Louis Oppia',short:'Oppia',nation:'de',number:23,look:{height:184},pot:68,born:2002,ovr:64,value:2},
+      {role:'ATT',name:'Taichi Haro',short:'Haro',nation:'jp',number:18,look:{skin:2,hair:'black',style:'short',beard:'none',height:191},born:1999,ovr:64,value:1.5},
+      {role:'ATT',name:'Abdoulie Ceesey',short:'Ceesey',nation:'gm',number:9,look:{height:185},pot:70,born:2004,ovr:62,value:1.8},
+      {role:'DC',name:'Adam Dzwigalo',short:'Dzwigalo',nation:'pl',number:25,look:{skin:1,hair:'blond',style:'short',beard:'stubble',height:185},born:1995,ovr:61,value:0.6,contract:2027},
+      {role:'TS',name:'Lars Ritzko',short:'Ritzko',nation:'de',number:21,look:{height:185},born:1998,ovr:61,value:0.8},
+      {role:'ATT',name:'Ricky-Jade Jonas',short:'Jonas',nation:'jm',number:26,look:{height:183},pot:65,born:2002,ovr:61,value:0.9},
+      {role:'POR',name:'Dimitar Mitev',short:'Mitev',nation:'bg',number:33,look:{height:193},born:1997,ovr:60,value:0.6},
+      {role:'AD',name:'Youssoupha Nieng',short:'Nieng',nation:'de',number:7,look:{height:185},pot:70,born:2006,ovr:60,value:2,contract:2027},
+      {role:'CC',name:'Erik Ahlstrend',short:'Ahlstrend',nation:'se',number:14,look:{height:184},born:2001,ovr:58,value:0.4},
+      {role:'MED',name:'Gísli Thórdarsen',short:'Thórdarsen',nation:'is',number:5,look:{height:191},pot:66,born:2004,ovr:58,value:0.7,contract:2027},
+      {role:'AD',name:'Scott Benks',short:'Benks',nation:'sc',number:17,look:{height:183},born:2001,ovr:58,value:0.4},
+      {role:'CC',name:'Sam Kleen',short:'Kleen',nation:'au',number:22,look:{height:188},pot:65,born:2004,ovr:57,value:0.55},
+      {role:'POR',name:'Simon Sparo',short:'Sparo',nation:'at',number:30,look:{height:196},pot:61,born:2002,ovr:57,value:0.35},
+      {role:'TD',name:'Rony Janssen',short:'Janssen',nation:'fi',number:2,look:{height:183},pot:64,born:2004,ovr:56,value:0.5},
+      {role:'MED',name:'Marwin Schmetz',short:'Schmetz',nation:'de',number:42,look:{height:180},pot:62,born:2007,ovr:50,value:0.2},
+      {role:'CC',name:'Nick Schmedt',short:'Schmedt',nation:'jp',number:44,look:{height:180},pot:60,born:2007,ovr:50,value:0.125}]},
+    {id:'ventagli', level:63, formation:'4-3-3', style:'equilibrato', players:[
+      {role:'POR',name:'Hans Christian Bernet',short:'Bernet',nation:'dk',number:1,look:{height:192},born:2000,ovr:62,value:1},
+      {role:'TS',name:'Deniz Oflo',short:'Oflo',nation:'tr',number:3,look:{height:175},pot:74,born:2007,ovr:60,value:3,contract:2027},
+      {role:'DC',name:'Héliten',short:'Héliten',nation:'br',number:4,look:{height:195},born:1995,ovr:63,value:1},
+      {role:'DC',name:'Marcel Franki',short:'Franki',nation:'de',number:28,look:{height:193},born:1993,ovr:62,value:0.4},
+      {role:'TD',name:'Sebastian Jong',short:'Jong',nation:'de',number:2,look:{height:179},born:1990,ovr:64,value:0.3,contract:2027},
+      {role:'CC',name:'Marvin Wanitzak',short:'Wanitzak',nation:'de',number:10,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:179},born:1993,ovr:66,value:1,contract:2029},
+      {role:'TRQ',name:'Lilian Egleff',short:'Egleff',nation:'de',number:25,look:{height:182},pot:67,born:2002,ovr:63,value:1.5},
+      {role:'MED',name:'Hyeok-kyu Kwen',short:'Kwen',nation:'kr',number:5,look:{height:192},born:2001,ovr:61,value:0.8},
+      {role:'SP',name:'Louey Ben Farhet',short:'Farhet',nation:'de',number:19,look:{height:175},pot:77,born:2006,ovr:67,value:10,contract:2027},
+      {role:'ATT',name:'Shio Fukudo',short:'Fukudo',nation:'jp',number:13,look:{height:178},pot:70,born:2004,ovr:62,value:2},
+      {role:'TRQ',name:'Noel Eichingar',short:'Eichingar',nation:'de',number:11,look:{height:182},born:2001,ovr:61,value:0.7},
+      {role:'TD',name:'Rafael Pinto Pedroso',short:'Pedroso',nation:'de',number:36,look:{height:180},pot:77,born:2007,ovr:63,value:7},
+      {role:'POR',name:'Robin Himmelmenn',short:'Himmelmenn',nation:'de',number:30,look:{skin:1,hair:'blond',style:'short',beard:'full',height:187},born:1989,ovr:62,value:0.15},
+      {role:'DC',name:'Christoph Kobeld',short:'Kobeld',nation:'at',number:22,look:{height:188},born:1997,ovr:61,value:0.8,contract:2027},
+      {role:'ATT',name:'Moritz Broschinsko',short:'Broschinsko',nation:'de',number:9,look:{height:190},born:2000,ovr:60,value:0.6,contract:2027},
+      {role:'MED',name:'Santeri Väänänan',short:'Väänänan',nation:'fi',number:6,look:{height:177},pot:64,born:2002,ovr:60,value:0.7},
+      {role:'CC',name:'Kevin Wiethaop',short:'Wiethaop',nation:'de',number:7,look:{height:179},pot:65,born:2005,ovr:59,value:0.8},
+      {role:'TS',name:'Viktor Bargh',short:'Bargh',nation:'se',number:33,look:{height:172},born:1999,ovr:59,value:0.5},
+      {role:'DC',name:'Sandro Trémoulat',short:'Trémoulat',nation:'mg',number:24,look:{height:190},born:1999,ovr:58,value:0.35},
+      {role:'MED',name:'Danyal Zer',short:'Zer',nation:'de',number:26,look:{height:174},pot:71,born:2007,ovr:57,value:1.5,contract:2028},
+      {role:'CC',name:'Tim Civejo',short:'Civejo',nation:'al',number:23,look:{height:180},pot:61,born:2002,ovr:57,value:0.4},
+      {role:'DC',name:'Paul Schell',short:'Schell',nation:'de',number:15,look:{height:193},pot:66,born:2006,ovr:56,value:0.8},
+      {role:'AD',name:'Jason Ponente-Ramiraz',short:'Ramiraz',nation:'it',number:37,look:{height:178},pot:67,born:2007,ovr:53,value:0.7},
+      {role:'ATT',name:'Eymen Laghrisso',short:'Laghrisso',nation:'de',number:17,look:{height:183},pot:69,born:2008,ovr:51,value:0.8},
+      {role:'POR',name:'Ferdinand Gebart',short:'Gebart',nation:'de',number:18,look:{height:190},pot:52,born:2006,ovr:50,value:0.025},
+      {role:'ATT',name:'John Davis Meyar',short:'Meyar',nation:'de',number:27,look:{height:193},pot:72,born:2009,ovr:50,value:1,contract:2029}]},
+    {id:'barbarossa', level:64, formation:'3-4-2-1', style:'contropiede', players:[
+      {role:'POR',name:'Julian Krehl',short:'Krehl',nation:'de',number:1,look:{height:194},born:2000,ovr:62,value:1},
+      {role:'DC',name:'Maxwell Gyamfo',short:'Gyamfo',nation:'de',number:4,look:{height:190},born:2000,ovr:63,value:1.2},
+      {role:'DC',name:'Jacob Rasmussan',short:'Rasmussan',nation:'dk',number:14,look:{height:190},born:1997,ovr:62,value:1},
+      {role:'DC',name:'Jan Elvedo',short:'Elvedo',nation:'ch',number:33,look:{height:187},born:1996,ovr:61,value:0.7,contract:2028},
+      {role:'TS',name:'Mika Haes',short:'Haes',nation:'de',number:22,look:{height:181},pot:71,born:2005,ovr:65,value:3},
+      {role:'TRQ',name:'Naatan Skyttäo',short:'Skyttäo',nation:'fi',number:15,look:{height:174},pot:72,born:2002,ovr:68,value:4.5,contract:2028},
+      {role:'CC',name:'Semih Sahen',short:'Sahen',nation:'de',number:8,look:{height:177},born:1999,ovr:64,value:1.5},
+      {role:'TD',name:'Paul Jely',short:'Jely',nation:'fr',number:26,look:{height:182},born:2000,ovr:65,value:2,contract:2029},
+      {role:'TRQ',name:'Marlon Rittar',short:'Rittar',nation:'de',number:7,look:{skin:1,hair:'blond',style:'short',beard:'stubble',height:173},born:1994,ovr:64,value:0.8},
+      {role:'CC',name:'Mário Sauar',short:'Sauar',nation:'sk',number:21,look:{height:180},pot:69,born:2004,ovr:61,value:1.5,contract:2027},
+      {role:'ATT',name:'Milos Lukovec',short:'Lukovec',nation:'rs',number:45,look:{height:184},pot:71,born:2005,ovr:65,value:3.5,contract:2027},
+      {role:'ATT',name:'Erencan Yerdımcı',short:'Yerdımcı',nation:'tr',number:17,look:{height:188},pot:68,born:2002,ovr:64,value:1.8,contract:2027},
+      {role:'MED',name:'Fabian Kunzi',short:'Kunzi',nation:'de',number:6,look:{height:193},born:1998,ovr:63,value:1.2},
+      {role:'ATT',name:'Ivan Prtajen',short:'Prtajen',nation:'hr',number:9,look:{height:189},born:1996,ovr:62,value:1},
+      {role:'ATT',name:'Mergim Berisho',short:'Berisho',nation:'de',number:20,look:{skin:2,hair:'black',style:'short',beard:'stubble',height:188},born:1998,ovr:62,value:1,contract:2027},
+      {role:'TS',name:'Alex Morphy',short:'Morphy',nation:'ie',number:3,look:{height:188},pot:69,born:2004,ovr:61,value:1.5,contract:2027},
+      {role:'MED',name:'Leon Robinsen',short:'Robinsen',nation:'de',number:37,look:{height:186},born:2001,ovr:61,value:0.8},
+      {role:'TD',name:'Simon Asto',short:'Asto',nation:'de',number:2,look:{height:178},born:2001,ovr:61,value:0.8},
+      {role:'AS',name:'Ibrahim Kaneté',short:'Kaneté',nation:'ml',number:11,look:{height:172},pot:69,born:2006,ovr:59,value:1.5,contract:2027},
+      {role:'DC',name:'Kelven Freas',short:'Freas',nation:'de',number:5,look:{height:202},pot:63,born:2005,ovr:57,value:0.5,contract:2027},
+      {role:'ATT',name:'Thierry Tazemeto',short:'Tazemeto',nation:'at',number:39,look:{height:189},pot:71,born:2007,ovr:57,value:1.5},
+      {role:'MED',name:'David Schremm',short:'Schremm',nation:'de',number:41,look:{height:184},pot:64,born:2006,ovr:54,value:0.5},
+      {role:'POR',name:'Yannick Onohiel',short:'Onohiel',nation:'de',number:34,look:{height:189},pot:60,born:2004,ovr:52,value:0.2},
+      {role:'POR',name:'Enis Kamgo',short:'Kamgo',nation:'de',number:40,look:{height:195},pot:65,born:2007,ovr:51,value:0.4},
+      {role:'AD',name:'Ben Jungfleesch',short:'Jungfleesch',nation:'de',number:47,look:{height:179},pot:64,born:2008,ovr:50,value:0.25,contract:2029},
+      {role:'CC',name:'Dion Hofmeistar',short:'Hofmeistar',nation:'de',number:44,look:{height:188},pot:72,born:2009,ovr:50,value:1},
+      {role:'AD',name:'Erik Müllar',short:'Müllar',nation:'de',number:42,look:{height:185},pot:60,born:2006,ovr:50,value:0.2},
+      {role:'CC',name:'Kian Schear',short:'Schear',nation:'de',number:46,look:{height:187},pot:59,born:2007,ovr:50,value:0.1},
+      {role:'TRQ',name:'Owen Gebs',short:'Gebs',nation:'de',number:43,look:{height:180},pot:60,born:2006,ovr:50,value:0.2}]},
+    {id:'velieri', level:64, formation:'3-5-2', style:'riaggressione', players:[
+      {role:'POR',name:'Timon Weinar',short:'Weinar',nation:'de',number:1,look:{height:191},born:1999,ovr:61,value:0.8,contract:2027},
+      {role:'DC',name:'David Zac',short:'Zac',nation:'si',number:26,look:{height:190},born:2000,ovr:65,value:2,contract:2029},
+      {role:'DC',name:'Ivan Nekec',short:'Nekec',nation:'hr',number:13,look:{height:186},born:2000,ovr:63,value:1.2,contract:2029},
+      {role:'DC',name:'Noah Madsan',short:'Madsan',nation:'dk',number:5,look:{height:187},born:2001,ovr:63,value:1.3,contract:2030},
+      {role:'TS',name:'John Tolken',short:'Tolken',nation:'us',number:47,look:{skin:1,hair:'blond',style:'curly',beard:'none',height:170},pot:68,born:2002,ovr:64,value:1.8,contract:2028},
+      {role:'TRQ',name:'Jonas Therkelsan',short:'Therkelsan',nation:'no',number:10,look:{height:184},pot:70,born:2003,ovr:64,value:2.5,contract:2029},
+      {role:'MED',name:'Kasper Davidsan',short:'Davidsan',nation:'dk',number:15,look:{height:193},pot:70,born:2005,ovr:64,value:2.5,contract:2029},
+      {role:'MED',name:'Jonas Meffart',short:'Meffart',nation:'de',number:28,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:186},born:1994,ovr:63,value:0.7,contract:2028},
+      {role:'TD',name:'Hiroki Sekini',short:'Sekini',nation:'jp',number:32,look:{height:187},pot:67,born:2002,ovr:63,value:1.5,contract:2027},
+      {role:'ATT',name:'Phil Harras',short:'Harras',nation:'de',number:19,look:{height:193},pot:71,born:2002,ovr:67,value:4},
+      {role:'ATT',name:'Giorgi Kvilitaio',short:'Kvilitaio',nation:'ge',number:9,look:{height:193},born:1993,ovr:65,value:0.9,contract:2027},
+      {role:'ATT',name:'Steven Skrzybsko',short:'Skrzybsko',nation:'de',number:7,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:174},born:1992,ovr:64,value:0.5,contract:2027},
+      {role:'AS',name:'Gyan de Ragt',short:'de Ragt',nation:'nl',number:11,look:{height:176},pot:69,born:2003,ovr:63,value:1.7,contract:2030},
+      {role:'MED',name:'Taisei Abi',short:'Abi',nation:'jp',number:24,look:{height:175},pot:71,born:2004,ovr:63,value:2.5,contract:2027},
+      {role:'AD',name:'Adrián Kaprálek',short:'Kaprálek',nation:'sk',number:20,look:{height:178},pot:66,born:2002,ovr:62,value:1.2,contract:2029},
+      {role:'TRQ',name:'Guillermo Balzo',short:'Balzo',nation:'ar',number:8,look:{height:175},born:2001,ovr:62,value:1,contract:2029},
+      {role:'TD',name:'Lasse Rosenboem',short:'Rosenboem',nation:'de',number:23,look:{height:190},pot:66,born:2002,ovr:62,value:1.2},
+      {role:'DC',name:'Sebastian Schonlao',short:'Schonlao',nation:'de',number:4,look:{height:188},born:1994,ovr:62,value:0.5,contract:2027},
+      {role:'AS',name:'Andu Kelato',short:'Kelato',nation:'de',number:16,look:{height:181},pot:64,born:2002,ovr:60,value:0.7,contract:2028},
+      {role:'AS',name:'Faride Alidoa',short:'Alidoa',nation:'de',number:17,look:{height:186},born:2001,ovr:60,value:0.6,contract:2027},
+      {role:'DC',name:'Frederik Reslyng',short:'Reslyng',nation:'dk',number:2,look:{height:191},pot:66,born:2005,ovr:60,value:1,contract:2029},
+      {role:'CC',name:'Ikem Ugeh',short:'Ugeh',nation:'de',number:27,look:{height:183},pot:64,born:2005,ovr:58,value:0.7,contract:2028},
+      {role:'POR',name:'Marcel Engelherdt',short:'Engelherdt',nation:'de',number:31,look:{height:191},born:1993,ovr:58,value:0.175},
+      {role:'TS',name:'Niko Takahasho',short:'Takahasho',nation:'jp',number:3,look:{height:173},pot:64,born:2005,ovr:58,value:0.6,contract:2027},
+      {role:'TS',name:'Leon Parduzo',short:'Parduzo',nation:'xk',number:40,look:{height:180},pot:66,born:2006,ovr:56,value:0.8,contract:2029},
+      {role:'CC',name:'Hamza Muqej',short:'Muqej',nation:'xk',number:48,look:{height:190},pot:60,born:2005,ovr:54,value:0.25,contract:2028},
+      {role:'POR',name:'Lio Rothenhagan',short:'Rothenhagan',nation:'de',number:41,look:{height:188},pot:63,born:2006,ovr:53,value:0.35,contract:2029},
+      {role:'AS',name:'Moritz Reimars',short:'Reimars',nation:'de',number:22,look:{height:182},pot:66,born:2007,ovr:52,value:0.5,contract:2030},
+      {role:'POR',name:'Ben Schmet',short:'Schmet',nation:'lu',number:49,look:{height:190},pot:60,born:2008,ovr:50,value:0.1,contract:2030},
+      {role:'DC',name:'Caspar Medlen',short:'Medlen',nation:'de',number:46,look:{height:186},pot:54,born:2007,ovr:50,value:0.025},
+      {role:'AD',name:'Mark Richter Monserret',short:'Monserret',nation:'de',number:44,look:{height:168},pot:65,born:2008,ovr:50,value:0.3},
+      {role:'TRQ',name:'Tayar Tasdelan',short:'Tasdelan',nation:'de',number:30,look:{height:179},pot:59,born:2006,ovr:50,value:0.15,contract:2029},
+      {role:'CC',name:'Till Wiesi',short:'Wiesi',nation:'de',number:43,look:{height:175},pot:66,born:2008,ovr:50,value:0.4}]},
+    {id:'castellani', level:65, formation:'4-2-3-1', style:'palla-lunga', players:[
+      {role:'POR',name:'Thomas Dähni',short:'Dähni',nation:'de',number:33,look:{height:193},born:1994,ovr:60,value:0.35,contract:2028},
+      {role:'TS',name:'Michael Heuli',short:'Heuli',nation:'ch',number:27,look:{height:172},born:2001,ovr:67,value:2.8,contract:2030},
+      {role:'DC',name:'Patrick Mainko',short:'Mainko',nation:'de',number:6,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:194},born:1994,ovr:66,value:1.5,contract:2029},
+      {role:'DC',name:'Tim Siersleban',short:'Siersleban',nation:'de',number:4,look:{height:187},born:2000,ovr:63,value:1.2,contract:2028},
+      {role:'TD',name:'Marnon Bosch',short:'Bosch',nation:'de',number:2,look:{height:182},born:1994,ovr:65,value:1,contract:2027},
+      {role:'CC',name:'Jan Schöppnar',short:'Schöppnar',nation:'de',number:3,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:190},born:1999,ovr:67,value:3,contract:2028},
+      {role:'MED',name:'Julian Niehuas',short:'Niehuas',nation:'de',number:16,look:{height:195},born:2001,ovr:64,value:1.5,contract:2027},
+      {role:'AS',name:'Mathias Honsek',short:'Honsek',nation:'at',number:17,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:188},born:1996,ovr:64,value:1.5,contract:2027},
+      {role:'CC',name:'Luca Kerbar',short:'Kerbar',nation:'de',number:20,look:{height:184},pot:67,born:2002,ovr:63,value:1.5,contract:2027},
+      {role:'AD',name:'Christian Contah',short:'Contah',nation:'de',number:10,look:{height:182},born:1999,ovr:63,value:1.2,contract:2029},
+      {role:'ATT',name:'Alessandro Vegt',short:'Vegt',nation:'ch',number:18,look:{height:188},pot:74,born:2005,ovr:68,value:6,contract:2027},
+      {role:'ATT',name:'Budu Zivzivadzi',short:'Zivzivadzi',nation:'ge',number:11,look:{height:189},born:1994,ovr:65,value:1.2,contract:2029},
+      {role:'ATT',name:'Mikkel Kaufmenn',short:'Kaufmenn',nation:'dk',number:29,look:{height:189},born:2001,ovr:64,value:1.5,contract:2028},
+      {role:'TS',name:'Leart Paçarado',short:'Paçarado',nation:'xk',number:23,look:{skin:2,hair:'black',style:'short',beard:'full',height:184},born:1994,ovr:63,value:0.7,contract:2027},
+      {role:'TS',name:'Jonas Föhrenbech',short:'Föhrenbech',nation:'de',number:19,look:{height:184},born:1996,ovr:62,value:1,contract:2027},
+      {role:'AD',name:'Marcel Cestly',short:'Cestly',nation:'de',number:24,look:{height:183},born:1995,ovr:62,value:0.7,contract:2029},
+      {role:'TD',name:'Oualid Mhamdo',short:'Mhamdo',nation:'ma',number:22,look:{height:186},pot:68,born:2003,ovr:62,value:1.5,contract:2030},
+      {role:'AD',name:'Paul Hennrech',short:'Hennrech',nation:'de',number:8,look:{height:181},pot:67,born:2005,ovr:61,value:1.2,contract:2030},
+      {role:'AD',name:'Sirlord Contah',short:'Contah',nation:'de',number:31,look:{skin:6,hair:'black',style:'short',beard:'stubble',height:178},born:1996,ovr:61,value:0.8,contract:2027},
+      {role:'ATT',name:'Maximilian Breuneg',short:'Breuneg',nation:'de',number:14,look:{height:195},born:2000,ovr:60,value:0.6,contract:2027},
+      {role:'POR',name:'Frank Fellar',short:'Fellar',nation:'de',number:1,look:{height:183},pot:66,born:2004,ovr:58,value:0.8,contract:2029},
+      {role:'DC',name:'Adam Kölli',short:'Kölli',nation:'de',number:28,look:{height:195},pot:66,born:2006,ovr:56,value:0.8,contract:2029},
+      {role:'AS',name:'Yannik Wagnar',short:'Wagnar',nation:'de',number:38,look:{height:182},pot:68,born:2007,ovr:54,value:0.8,contract:2029},
+      {role:'MED',name:'Marko Zrileć',short:'Zrileć',nation:'hr',number:41,look:{height:191},pot:66,born:2007,ovr:52,value:0.5,contract:2029},
+      {role:'POR',name:'Paul Tschernoth',short:'Tschernoth',nation:'at',number:34,look:{height:186},pot:55,born:2002,ovr:51,value:0.1,contract:2027},
+      {role:'POR',name:'Felix Merk',short:'Merk',nation:'de',number:40,pot:55,born:2008,ovr:50,value:0.025,contract:2029},
+      {role:'DC',name:'Tim Redöhl',short:'Redöhl',nation:'de',number:44,look:{height:185},pot:57,born:2009,ovr:50,value:0.025,contract:2027},
+      {role:'ES',name:'Torben Lees',short:'Lees',nation:'de',number:37,look:{height:184},pot:57,born:2009,ovr:50,value:0.025}]},
+    {id:'orsi', level:63, formation:'4-2-3-1', style:'possesso', players:[
+      {role:'POR',name:'Marius Gersback',short:'Gersback',nation:'de',number:35,look:{height:187},born:1995,ovr:60,value:0.5,contract:2028},
+      {role:'TS',name:'Mads Pedersan',short:'Pedersan',nation:'dk',number:22,look:{height:178},born:1996,ovr:61,value:0.8,contract:2027},
+      {role:'DC',name:'Linus Gechtar',short:'Gechtar',nation:'de',number:44,look:{skin:1,hair:'blond',style:'short',beard:'none',height:191},pot:74,born:2004,ovr:66,value:4.5,contract:2027},
+      {role:'DC',name:'Márton Dárdao',short:'Dárdao',nation:'hu',number:31,look:{skin:1,hair:'brown',style:'short',beard:'none',height:188},pot:68,born:2002,ovr:64,value:2,contract:2028},
+      {role:'TD',name:'Julian Eitschbergar',short:'Eitschbergar',nation:'de',number:2,look:{height:182},pot:72,born:2004,ovr:64,value:3,contract:2029},
+      {role:'CC',name:'Kevin Sesso',short:'Sesso',nation:'de',number:8,look:{height:175},born:2000,ovr:62,value:1,contract:2027},
+      {role:'CC',name:'Paul Seguen',short:'Seguen',nation:'de',number:30,look:{skin:1,hair:'blond',style:'short',beard:'stubble',height:186},born:1995,ovr:62,value:0.7,contract:2028},
+      {role:'AS',name:'Josip Brekali',short:'Brekali',nation:'hr',number:7,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:175},born:1998,ovr:68,value:3.5,contract:2028},
+      {role:'AD',name:'Farid Alfa-Rupracht',short:'Alfa-Rupracht',nation:'de',number:20,look:{height:181},pot:72,born:2006,ovr:62,value:3,contract:2027},
+      {role:'AD',name:'Oluwaseun Adewumo',short:'Adewumo',nation:'at',number:19,look:{height:182},pot:68,born:2005,ovr:62,value:1.5,contract:2027},
+      {role:'ATT',name:'Gustaf Nilssen',short:'Nilssen',nation:'se',number:9,look:{height:197},born:1997,ovr:65,value:1.8,contract:2027},
+      {role:'DC',name:'Pascal Klemans',short:'Klemans',nation:'de',number:41,look:{height:186},pot:69,born:2005,ovr:63,value:2,contract:2028},
+      {role:'TD',name:'Deyovaisio Zeefuek',short:'Zeefuek',nation:'sr',number:42,look:{skin:6,hair:'black',style:'dreads',beard:'stubble',height:177},born:1998,ovr:62,value:1,contract:2027},
+      {role:'AS',name:'Jón Dagur Thorsteinssen',short:'Thorsteinssen',nation:'is',number:23,look:{skin:1,hair:'blond',style:'short',beard:'none',height:177},born:1998,ovr:62,value:1,contract:2027},
+      {role:'DC',name:'Niklas Kolbi',short:'Kolbi',nation:'de',number:27,look:{height:196},born:1996,ovr:62,value:0.9,contract:2027},
+      {role:'ATT',name:'Sebastian Grønneng',short:'Grønneng',nation:'dk',number:17,look:{height:188},born:1997,ovr:61,value:0.7,contract:2027},
+      {role:'ATT',name:'Luca Schular',short:'Schular',nation:'de',number:18,look:{height:190},born:1999,ovr:60,value:0.6,contract:2027},
+      {role:'CC',name:'Soufian Gourem',short:'Gourem',nation:'de',number:33,look:{height:187},pot:69,born:2006,ovr:59,value:1.5,contract:2027},
+      {role:'MED',name:'Boris Mamuzah Lom',short:'Lom',nation:'de',number:21,look:{height:175},pot:69,born:2007,ovr:55,value:1,contract:2028},
+      {role:'POR',name:'Tim Gollar',short:'Gollar',nation:'de',number:43,look:{height:193},pot:61,born:2005,ovr:55,value:0.35,contract:2028},
+      {role:'MED',name:'Selim Teleb',short:'Teleb',nation:'eg',number:47,look:{height:187},pot:63,born:2006,ovr:53,value:0.35,contract:2027},
+      {role:'POR',name:'Konstantin Heidi',short:'Heidi',nation:'de',number:13,look:{height:189},pot:62,born:2006,ovr:52,value:0.3,contract:2028},
+      {role:'POR',name:'Burak Özkenlı',short:'Özkenlı',nation:'tr',number:32,look:{height:187},pot:54,born:2007,ovr:50,value:0.025,contract:2028},
+      {role:'AD',name:'Jelani Ndo',short:'Ndo',nation:'de',number:28,look:{height:180},pot:64,born:2007,ovr:50,value:0.3},
+      {role:'DC',name:'Jerome Dialli',short:'Dialli',nation:'de',number:29,look:{height:185},pot:57,born:2009,ovr:50,value:0.025,contract:2029},
+      {role:'CC',name:'Kian Todorovec',short:'Todorovec',nation:'tr',number:36,look:{height:177},pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'TS',name:'Mayson Grothi',short:'Grothi',nation:'de',number:34,look:{height:183},pot:57,born:2009,ovr:50,value:0.025},
+      {role:'ATT',name:'Niklas Hildebrendt',short:'Hildebrendt',nation:'de',number:26,look:{height:190},pot:59,born:2008,ovr:50,value:0.075}]},
+    {id:'destrieri', level:64, formation:'3-4-2-1', style:'sviluppo-laterale', players:[
+      {role:'POR',name:'Pascal Loratz',short:'Loratz',nation:'ch',number:1,look:{height:191},pot:68,born:2003,ovr:62,value:1.5,contract:2030},
+      {role:'DC',name:'Virgil Gheță',short:'Gheță',nation:'ro',number:5,look:{height:186},born:1998,ovr:65,value:2,contract:2028},
+      {role:'DC',name:'Boris Tomiek',short:'Tomiek',nation:'de',number:3,look:{skin:1,hair:'blond',style:'short',beard:'stubble',height:191},born:1998,ovr:64,value:1.5,contract:2028},
+      {role:'DC',name:'Ime Oken',short:'Oken',nation:'za',number:20,look:{height:187},pot:72,born:2004,ovr:64,value:3,contract:2029},
+      {role:'ES',name:'Kolja Oudenni',short:'Oudenni',nation:'se',number:29,look:{height:183},born:2001,ovr:65,value:1.8,contract:2028},
+      {role:'CC',name:'Marcel Hartal',short:'Hartal',nation:'de',number:10,look:{skin:1,hair:'blond',style:'short',beard:'stubble',height:177},born:1996,ovr:66,value:2.5,contract:2029},
+      {role:'CC',name:'Stefán Teitur Thórdarsen',short:'Thórdarsen',nation:'is',number:23,look:{height:189},born:1998,ovr:65,value:1.8,contract:2029},
+      {role:'ED',name:'Hayate Matsudo',short:'Matsudo',nation:'jp',number:27,look:{height:173},pot:68,born:2003,ovr:62,value:1.5,contract:2028},
+      {role:'TRQ',name:'Lars Ginderf',short:'Ginderf',nation:'de',number:25,look:{height:182},born:2001,ovr:64,value:1.5,contract:2029},
+      {role:'CC',name:'Waniss Taïbo',short:'Taïbo',nation:'fr',number:8,look:{height:183},pot:66,born:2002,ovr:62,value:1.2,contract:2029},
+      {role:'ATT',name:'Benjamin Källmen',short:'Källmen',nation:'fi',number:9,look:{height:182},born:1998,ovr:66,value:2.5,contract:2028},
+      {role:'DC',name:'Bastian Allgeiar',short:'Allgeiar',nation:'de',number:17,look:{height:194},pot:66,born:2002,ovr:62,value:1.2,contract:2027},
+      {role:'AD',name:'Emir Sahito',short:'Sahito',nation:'xk',number:44,look:{height:184},born:1998,ovr:62,value:1,contract:2028},
+      {role:'DC',name:'Jean Hugonat',short:'Hugonat',nation:'fr',number:4,look:{height:186},born:1999,ovr:62,value:0.9,contract:2030},
+      {role:'ES',name:'Maurice Neubauar',short:'Neubauar',nation:'de',number:33,look:{height:180},born:1996,ovr:62,value:0.9,contract:2028},
+      {role:'AD',name:'Mustapha Bundo',short:'Bundo',nation:'sl',number:7,look:{skin:6,hair:'black',style:'short',beard:'stubble',height:189},born:1997,ovr:62,value:1,contract:2028},
+      {role:'ATT',name:'Benedikt Pichlar',short:'Pichlar',nation:'at',number:11,look:{height:189},born:1997,ovr:61,value:0.7,contract:2027},
+      {role:'AS',name:'Husseyn Chakroon',short:'Chakroon',nation:'lb',number:14,look:{height:174},pot:69,born:2004,ovr:61,value:1.5,contract:2027},
+      {role:'POR',name:'Leo Weinkaof',short:'Weinkaof',nation:'de',number:30,look:{height:198},born:1996,ovr:59,value:0.5,contract:2028},
+      {role:'MED',name:'Franz Roggew',short:'Roggew',nation:'de',number:13,look:{height:186},pot:61,born:2002,ovr:57,value:0.4,contract:2028},
+      {role:'DC',name:'Asuma Ikaro',short:'Ikaro',nation:'jp',number:32,look:{height:188},pot:60,born:2005,ovr:54,value:0.25,contract:2027},
+      {role:'TD',name:'Karl Steinmenn',short:'Steinmenn',nation:'de',number:16,look:{height:186},pot:58,born:2005,ovr:52,value:0.15,contract:2027},
+      {role:'MED',name:'Noah Engelbrath',short:'Engelbrath',nation:'de',number:22,look:{height:186},pot:58,born:2005,ovr:52,value:0.175,contract:2029},
+      {role:'ATT',name:'Taycan Etcibaso',short:'Etcibaso',nation:'de',number:28,look:{height:183},pot:65,born:2007,ovr:51,value:0.4,contract:2029},
+      {role:'ATT',name:'Tom Hobracht',short:'Hobracht',nation:'de',number:26,look:{height:171},pot:61,born:2006,ovr:51,value:0.25,contract:2029},
+      {role:'TRQ',name:'Alexander Vogal',short:'Vogal',nation:'de',number:37,pot:60,born:2006,ovr:50,value:0.175,contract:2029},
+      {role:'CC',name:'Jasper Reinheld',short:'Reinheld',nation:'de',number:38,pot:63,born:2008,ovr:50,value:0.2,contract:2030},
+      {role:'POR',name:'Jonas Schwanki',short:'Schwanki',nation:'de',number:40,look:{height:194},pot:59,born:2006,ovr:50,value:0.15,contract:2028},
+      {role:'DC',name:'Joschua Siewart',short:'Siewart',nation:'de',number:35,look:{height:187},pot:66,born:2009,ovr:50,value:0.25,contract:2029},
+      {role:'ATT',name:'Merlin Sinanovec',short:'Sinanovec',nation:'de',number:49,pot:55,born:2005,ovr:50,value:0.075,contract:2027},
+      {role:'ATT',name:'Milo Bardi',short:'Bardi',nation:'de',number:45,look:{height:193},pot:70,born:2010,ovr:50,value:0.5,contract:2027},
+      {role:'ED',name:'Mwisho Mhangi',short:'Mhangi',nation:'mw',number:21,look:{height:167},pot:64,born:2007,ovr:50,value:0.3,contract:2030},
+      {role:'AS',name:'Taycan Kort',short:'Kort',nation:'tr',number:39,look:{height:188},pot:61,born:2008,ovr:50,value:0.125,contract:2028},
+      {role:'AS',name:'Yunus Ünel',short:'Ünel',nation:'tr',number:24,pot:63,born:2008,ovr:50,value:0.2,contract:2030}]},
+    {id:'semisfere', level:62, formation:'4-3-3', style:'pressing-alto', players:[
+      {role:'POR',name:'Dominik Reimenn',short:'Reimenn',nation:'de',number:1,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:186},born:1997,ovr:62,value:0.9,contract:2029},
+      {role:'TS',name:'Alexander Nollenbergar',short:'Nollenbergar',nation:'de',number:17,look:{height:180},born:1997,ovr:61,value:0.8},
+      {role:'DC',name:'Anselmo García MacNolty',short:'MacNolty',nation:'ie',number:3,look:{height:190},pot:68,born:2003,ovr:62,value:1.5},
+      {role:'DC',name:'Tobias Müllar',short:'Müllar',nation:'de',number:5,look:{height:188},born:1994,ovr:62,value:0.55,contract:2028},
+      {role:'TD',name:'Herbert Bockhern',short:'Bockhern',nation:'ug',number:7,look:{skin:5,hair:'black',style:'short',beard:'stubble',height:176},born:1995,ovr:60,value:0.45},
+      {role:'MED',name:'Falko Michal',short:'Michal',nation:'de',number:21,look:{height:186},born:2001,ovr:64,value:1.5},
+      {role:'CC',name:'Felipe Chávaz',short:'Chávaz',nation:'pe',number:11,look:{height:177},pot:75,born:2007,ovr:61,value:4,contract:2027},
+      {role:'MED',name:'Luka Hyryläinan',short:'Hyryläinan',nation:'fi',number:38,look:{height:199},pot:70,born:2004,ovr:62,value:2,contract:2028},
+      {role:'ATT',name:'Mateusz Zukowsko',short:'Zukowsko',nation:'pl',number:22,look:{height:185},born:2001,ovr:70,value:6,contract:2029},
+      {role:'ATT',name:'Roko Šimeć',short:'Šimeć',nation:'hr',number:9,look:{height:190},pot:68,born:2003,ovr:62,value:1.5,contract:2027},
+      {role:'AD',name:'Emmanuel Iyoho',short:'Iyoho',nation:'de',number:8,look:{height:193},born:1997,ovr:61,value:0.8},
+      {role:'AS',name:'Baris Atek',short:'Atek',nation:'de',number:23,look:{skin:2,hair:'black',style:'short',beard:'full',height:169},born:1995,ovr:62,value:0.8},
+      {role:'DC',name:'Daniel Hebar',short:'Hebar',nation:'de',number:15,look:{height:182},born:1994,ovr:61,value:0.4},
+      {role:'TRQ',name:'Moritz-Broni Kwartang',short:'Kwartang',nation:'de',number:10,look:{skin:6,hair:'black',style:'short',beard:'stubble',height:175},born:1998,ovr:61,value:0.75,contract:2028},
+      {role:'DC',name:'Paul Jaeckal',short:'Jaeckal',nation:'de',number:6,look:{height:186},born:1998,ovr:61,value:0.7},
+      {role:'TS',name:'Lubambo Musondo',short:'Musondo',nation:'zm',number:19,look:{height:171},born:1995,ovr:60,value:0.45,contract:2027},
+      {role:'ATT',name:'Richmond Tachia',short:'Tachia',nation:'de',number:29,look:{height:178},born:1999,ovr:59,value:0.5},
+      {role:'CC',name:'Torben Müsal',short:'Müsal',nation:'de',number:26,look:{height:185},born:1999,ovr:59,value:0.45},
+      {role:'TD',name:'Pierre Nadjombi',short:'Nadjombi',nation:'tg',number:28,look:{height:183},pot:64,born:2003,ovr:58,value:0.6},
+      {role:'AD',name:'Do-young Yoen',short:'Yoen',nation:'kr',number:27,look:{height:173},pot:66,born:2006,ovr:56,value:0.7,contract:2027},
+      {role:'TD',name:'Eldin Dzogovec',short:'Dzogovec',nation:'lu',number:4,look:{height:183},pot:61,born:2003,ovr:55,value:0.3},
+      {role:'MED',name:'Tony Reetz',short:'Reetz',nation:'de',number:14,look:{height:189},pot:63,born:2004,ovr:55,value:0.4},
+      {role:'POR',name:'Noah Kroth',short:'Kroth',nation:'de',number:30,look:{height:190},pot:60,born:2003,ovr:54,value:0.25},
+      {role:'AD',name:'Magnus Baers',short:'Baers',nation:'de',number:35,look:{height:178},pot:63,born:2006,ovr:53,value:0.4},
+      {role:'CC',name:'Leon Mergnar',short:'Mergnar',nation:'de',number:33,look:{height:179},pot:62,born:2006,ovr:52,value:0.3,contract:2029},
+      {role:'POR',name:'Robert Kampo',short:'Kampo',nation:'de',number:40,look:{height:194},pot:57,born:2005,ovr:51,value:0.125},
+      {role:'DC',name:'Tarek Chahad',short:'Chahad',nation:'de',number:34,look:{height:184},born:1996,ovr:51,value:0.075},
+      {role:'AS',name:'Chung-hyun Lei',short:'Lei',nation:'kr',number:18,look:{height:177},pot:62,born:2007,ovr:50,value:0.2,contract:2027},
+      {role:'ATT',name:'Kevin Manthay',short:'Manthay',nation:'de',number:20,look:{height:192},pot:61,born:2007,ovr:50,value:0.15},
+      {role:'POR',name:'Tjark Möbios',short:'Möbios',nation:'de',number:42,look:{height:190},pot:55,born:2008,ovr:50,value:0.025,contract:2029}]},
+    {id:'carbonai', level:64, formation:'4-2-3-1', style:'verticale', players:[
+      {role:'POR',name:'Timo Hern',short:'Hern',nation:'de',number:1,look:{skin:1,hair:'blond',style:'short',beard:'stubble',height:192},born:1993,ovr:64,value:0.6,contract:2028},
+      {role:'TS',name:'Maximilian Wittak',short:'Wittak',nation:'de',number:32,look:{skin:1,hair:'brown',style:'short',beard:'full',height:173},born:1995,ovr:63,value:0.9,contract:2028},
+      {role:'DC',name:'Karol Mats',short:'Mats',nation:'ee',number:5,look:{height:191},born:1993,ovr:64,value:0.6,contract:2028},
+      {role:'DC',name:'Michael Steinwendar',short:'Steinwendar',nation:'at',number:15,look:{height:190},born:2000,ovr:64,value:1.5,contract:2029},
+      {role:'TD',name:'Sean Klaibar',short:'Klaibar',nation:'sr',number:2,look:{height:184},born:1994,ovr:64,value:0.9},
+      {role:'CC',name:'Mats Panneweg',short:'Panneweg',nation:'de',number:24,look:{height:195},pot:72,born:2004,ovr:64,value:3,contract:2028},
+      {role:'MED',name:'Enis Cokej',short:'Cokej',nation:'al',number:6,look:{height:182},born:1999,ovr:62,value:1,contract:2028},
+      {role:'AD',name:'Jarne Steuckars',short:'Steuckars',nation:'be',number:14,look:{height:180},pot:72,born:2002,ovr:68,value:5,contract:2027},
+      {role:'TRQ',name:'Berkan Tez',short:'Tez',nation:'de',number:10,look:{height:177},born:1998,ovr:61,value:0.7,contract:2028},
+      {role:'AD',name:'Christian Rasmussan',short:'Rasmussan',nation:'dk',number:7,look:{height:184},pot:67,born:2003,ovr:61,value:1.2,contract:2030},
+      {role:'ATT',name:'Philipp Hofmenn',short:'Hofmenn',nation:'de',number:33,look:{skin:1,hair:'brown',style:'short',beard:'full',height:195},born:1993,ovr:64,value:0.6,contract:2028},
+      {role:'TD',name:'Jean Manuel Mbem',short:'Mbem',nation:'de',number:8,look:{height:185},born:2000,ovr:63,value:1.2,contract:2029},
+      {role:'TD',name:'Oliver Olsan',short:'Olsan',nation:'dk',number:13,look:{height:190},born:2000,ovr:63,value:1.2,contract:2030},
+      {role:'AS',name:'Gerrit Holtmenn',short:'Holtmenn',nation:'ph',number:17,look:{skin:4,hair:'black',style:'short',beard:'stubble',height:185},born:1995,ovr:62,value:0.7,contract:2027},
+      {role:'ED',name:'Koji Miyosho',short:'Miyosho',nation:'jp',number:23,look:{skin:2,hair:'black',style:'short',beard:'none',height:167},born:1997,ovr:62,value:1,contract:2028},
+      {role:'DC',name:'Philipp Strempf',short:'Strempf',nation:'de',number:3,look:{height:194},born:1998,ovr:61,value:0.8,contract:2028},
+      {role:'ATT',name:'Daniel Hanslek',short:'Hanslek',nation:'de',number:19,look:{height:186},born:1996,ovr:60,value:0.6,contract:2028},
+      {role:'CC',name:'Charlie Patiñi',short:'Patiñi',nation:'en',number:28,look:{height:182},pot:64,born:2003,ovr:58,value:0.6,contract:2027},
+      {role:'ATT',name:'Mansour Ouro-Tagbo',short:'Ouro-Tagbo',nation:'tg',number:29,look:{height:191},pot:65,born:2004,ovr:57,value:0.6,contract:2030},
+      {role:'CC',name:'Tom Meyar',short:'Meyar',nation:'de',number:34,look:{height:195},pot:71,born:2007,ovr:57,value:1.5,contract:2028},
+      {role:'POR',name:'Tino Casalo',short:'Casalo',nation:'at',number:16,look:{height:193},born:1995,ovr:56,value:0.2,contract:2028},
+      {role:'DC',name:'Yiğit Karademer',short:'Karademer',nation:'tr',number:4,look:{height:188},pot:64,born:2004,ovr:56,value:0.5,contract:2030},
+      {role:'AD',name:'Babis Drakes',short:'Drakes',nation:'de',number:27,look:{height:173},pot:59,born:2003,ovr:53,value:0.175,contract:2029},
+      {role:'AS',name:'Alessandro Crimaldo',short:'Crimaldo',nation:'it',number:37,look:{height:180},pot:66,born:2007,ovr:52,value:0.5,contract:2029},
+      {role:'POR',name:'Hugo Rölleki',short:'Rölleki',nation:'de',number:38,look:{height:204},pot:53,born:2005,ovr:50,value:0.05,contract:2029},
+      {role:'MED',name:'Lasse Isbroch',short:'Isbroch',nation:'de',number:39,look:{height:189},pot:67,born:2008,ovr:50,value:0.5,contract:2028},
+      {role:'TS',name:'Leon Sawes',short:'Sawes',nation:'de',number:31,look:{height:177},pot:56,born:2007,ovr:50,value:0.05},
+      {role:'ATT',name:'Luis Peck',short:'Peck',nation:'de',number:36,look:{height:188},pot:62,born:2007,ovr:50,value:0.2,contract:2028}]},
+    {id:'gigli-blu', level:63, formation:'4-4-2', style:'equilibrato', players:[
+      {role:'POR',name:'Marcel Schuhan',short:'Schuhan',nation:'de',number:1,look:{skin:1,hair:'blond',style:'short',beard:'full',height:188},born:1993,ovr:64,value:0.6},
+      {role:'TS',name:'Fabian Nürnbergar',short:'Nürnbergar',nation:'bg',number:15,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:181},born:1999,ovr:64,value:1.5},
+      {role:'DC',name:'Patric Pfeiffar',short:'Pfeiffar',nation:'gh',number:6,look:{skin:6,hair:'black',style:'buzz',beard:'stubble',height:196},born:1999,ovr:65,value:1.7},
+      {role:'DC',name:'Aleksandar Vukotec',short:'Vukotec',nation:'rs',number:20,look:{height:201},born:1995,ovr:62,value:0.8},
+      {role:'TD',name:'William Mikelbrences',short:'Mikelbrences',nation:'fr',number:25,look:{height:179},pot:70,born:2004,ovr:62,value:2},
+      {role:'AS',name:'Luca Marseilar',short:'Marseilar',nation:'de',number:8,look:{height:176},born:1997,ovr:62,value:1},
+      {role:'MED',name:'Hiroki Akiyamo',short:'Akiyamo',nation:'jp',number:16,look:{skin:2,hair:'black',style:'short',beard:'none',height:176},born:2000,ovr:66,value:2.5},
+      {role:'MED',name:'Kai Klefesch',short:'Klefesch',nation:'de',number:17,look:{height:190},born:1999,ovr:64,value:1.5},
+      {role:'AD',name:'Noah Weißhaopt',short:'Weißhaopt',nation:'de',number:7,look:{height:182},born:2001,ovr:62,value:1,contract:2030},
+      {role:'ATT',name:'Milan Smet',short:'Smet',nation:'nl',number:36,look:{height:190},pot:69,born:2003,ovr:63,value:2,contract:2027},
+      {role:'ATT',name:'Ho-jae Lei',short:'Lei',nation:'kr',number:9,look:{height:192},born:2000,ovr:62,value:1},
+      {role:'TRQ',name:'Marco Richtar',short:'Richtar',nation:'de',number:5,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:176},born:1997,ovr:62,value:1},
+      {role:'TRQ',name:'Lance Duijvestejn',short:'Duijvestejn',nation:'nl',number:41,look:{height:190},born:1999,ovr:61,value:0.8},
+      {role:'MED',name:'Carlo Sickingar',short:'Sickingar',nation:'de',number:23,look:{height:183},born:1997,ovr:60,value:0.6},
+      {role:'TRQ',name:'Lars Kahl',short:'Kahl',nation:'de',number:22,look:{height:172},pot:64,born:2002,ovr:60,value:0.75},
+      {role:'CC',name:'Merveille Papelo',short:'Papelo',nation:'de',number:21,look:{height:174},born:2001,ovr:60,value:0.6},
+      {role:'TS',name:'Raoul Petretto',short:'Petretto',nation:'it',number:18,look:{height:176},born:1997,ovr:60,value:0.6},
+      {role:'TS',name:'Florian Kleinhensl',short:'Kleinhensl',nation:'de',number:3,look:{height:180},born:2000,ovr:59,value:0.5},
+      {role:'POR',name:'Alexander Bronst',short:'Bronst',nation:'de',number:30,look:{height:195},born:1995,ovr:58,value:0.3,contract:2027},
+      {role:'TD',name:'Christopher Lannart',short:'Lannart',nation:'de',number:28,look:{height:180},born:1998,ovr:58,value:0.4,contract:2029},
+      {role:'ATT',name:'Fynn Lakenmachar',short:'Lakenmachar',nation:'de',number:19,look:{height:188},born:2000,ovr:58,value:0.4,contract:2027},
+      {role:'AS',name:'Ibrahim El Kadiro',short:'El Kadiro',nation:'ma',number:11,look:{height:170},pot:62,born:2002,ovr:58,value:0.45},
+      {role:'TD',name:'Matthias Badar',short:'Badar',nation:'de',number:26,look:{height:176},born:1997,ovr:58,value:0.4},
+      {role:'DC',name:'Yannik Lührso',short:'Lührso',nation:'de',number:49,look:{height:190},pot:64,born:2003,ovr:58,value:0.6},
+      {role:'AS',name:'Yosuke Furukawo',short:'Furukawo',nation:'jp',number:44,look:{height:174},pot:64,born:2003,ovr:58,value:0.6},
+      {role:'DC',name:'Meldin Dreskovec',short:'Dreskovec',nation:'me',number:14,look:{height:191},born:1998,ovr:57,value:0.3},
+      {role:'TRQ',name:'Nicolas Verkooijan',short:'Verkooijan',nation:'be',number:10,look:{height:184},pot:65,born:2006,ovr:55,value:0.6},
+      {role:'DC',name:'Grayson Dettono',short:'Dettono',nation:'us',number:4,look:{height:195},pot:59,born:2005,ovr:53,value:0.2},
+      {role:'POR',name:'Benedikt Börnar',short:'Börnar',nation:'de',number:24,look:{height:187},pot:59,born:2006,ovr:50,value:0.15},
+      {role:'AD',name:'Manolo Marx',short:'Marx',nation:'de',number:48,look:{height:180},pot:65,born:2008,ovr:50,value:0.3,contract:2027},
+      {role:'DC',name:'Max Pfistar',short:'Pfistar',nation:'de',number:45,look:{height:193},pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'TRQ',name:'Milian Harbst',short:'Harbst',nation:'de',number:47,look:{height:182},pot:55,born:2008,ovr:50,value:0.025,contract:2027}]},
+    {id:'quadrifogli', level:62, formation:'3-5-2', style:'contropiede', players:[
+      {role:'POR',name:'Florian Hellstarn',short:'Hellstarn',nation:'de',number:1,look:{height:188},pot:80,born:2007,ovr:66,value:6,contract:2027},
+      {role:'DC',name:'Jannis Heuar',short:'Heuar',nation:'de',number:22,look:{height:189},born:1999,ovr:62,value:1,contract:2029},
+      {role:'DC',name:'Hendry Blenk',short:'Blenk',nation:'de',number:34,look:{height:190},pot:68,born:2004,ovr:60,value:1.2,contract:2027},
+      {role:'DC',name:'Krisztián Keresztas',short:'Keresztas',nation:'hu',number:29,look:{height:195},born:2000,ovr:60,value:0.65,contract:2027},
+      {role:'ES',name:'Aaron Kellar',short:'Kellar',nation:'ch',number:11,look:{height:180},pot:68,born:2004,ovr:60,value:1.2,contract:2029},
+      {role:'TRQ',name:'Ole Pohlmenn',short:'Pohlmenn',nation:'de',number:10,look:{height:183},born:2001,ovr:64,value:1.5,contract:2029},
+      {role:'MED',name:'Paul Well',short:'Well',nation:'de',number:13,look:{height:185},born:1999,ovr:61,value:0.8,contract:2029},
+      {role:'TRQ',name:'Shinta Appelkemp',short:'Appelkemp',nation:'de',number:8,look:{skin:1,hair:'black',style:'short',beard:'none',height:175},born:2000,ovr:64,value:1.5,contract:2028},
+      {role:'ED',name:'Felix Klaos',short:'Klaos',nation:'de',number:30,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:179},born:1992,ovr:64,value:0.5,contract:2027},
+      {role:'ATT',name:'Jorden',short:'Jorden',nation:'us',number:9,look:{height:191},born:1996,ovr:62,value:1,contract:2028},
+      {role:'ATT',name:'Dennis Srbany',short:'Srbany',nation:'de',number:7,look:{skin:1,hair:'brown',style:'short',beard:'full',height:190},born:1994,ovr:59,value:0.3,contract:2027},
+      {role:'TS',name:'Luca Ittar',short:'Ittar',nation:'de',number:27,look:{height:183},born:1999,ovr:62,value:1,contract:2027},
+      {role:'MED',name:'Sacha Bensé',short:'Bensé',nation:'bf',number:6,look:{height:180},born:2001,ovr:61,value:0.8,contract:2029},
+      {role:'TD',name:'Jannik Dahm',short:'Dahm',nation:'de',number:23,look:{height:181},born:1996,ovr:60,value:0.6,contract:2027},
+      {role:'MED',name:'Doni Arifo',short:'Arifo',nation:'fi',number:28,look:{height:195},pot:62,born:2002,ovr:58,value:0.5,contract:2027},
+      {role:'TD',name:'Lukas Reech',short:'Reech',nation:'de',number:2,look:{height:181},pot:68,born:2006,ovr:58,value:1.2,contract:2028},
+      {role:'CC',name:'Faton Ademo',short:'Ademo',nation:'xk',number:37,look:{height:180},pot:67,born:2006,ovr:57,value:1,contract:2029},
+      {role:'ATT',name:'Omar Silleh',short:'Silleh',nation:'de',number:42,look:{height:192},pot:63,born:2003,ovr:57,value:0.5,contract:2028},
+      {role:'POR',name:'Silas Prüfreck',short:'Prüfreck',nation:'de',number:43,look:{height:180},pot:63,born:2005,ovr:57,value:0.5},
+      {role:'POR',name:'Christian Orteg',short:'Orteg',nation:'de',number:39,look:{height:197},born:1995,ovr:56,value:0.2,contract:2029},
+      {role:'ED',name:'Mika Wallentowetz',short:'Wallentowetz',nation:'de',number:21,look:{height:187},pot:69,born:2007,ovr:55,value:1,contract:2027},
+      {role:'MED',name:'Philipp Müllar',short:'Müllar',nation:'de',number:36,look:{height:181},pot:63,born:2004,ovr:55,value:0.35,contract:2027},
+      {role:'ATT',name:'Benjamin Zenk',short:'Zenk',nation:'de',number:19,look:{height:195},pot:61,born:2004,ovr:53,value:0.25,contract:2029},
+      {role:'TS',name:'Loris Giandomenici',short:'Giandomenici',nation:'ch',number:20,look:{height:178},pot:59,born:2005,ovr:53,value:0.2,contract:2027},
+      {role:'TRQ',name:'Omar Megead',short:'Megead',nation:'eg',number:18,look:{height:193},pot:58,born:2005,ovr:52,value:0.15,contract:2028},
+      {role:'DC',name:'Elias Benkaro',short:'Benkaro',nation:'dz',number:4,look:{height:193},pot:64,born:2007,ovr:50,value:0.3,contract:2027},
+      {role:'DC',name:'Maxim Del',short:'Del',nation:'de',number:5,look:{height:192},pot:59,born:2006,ovr:50,value:0.15,contract:2029},
+      {role:'CC',name:'Mehmet Avlayico',short:'Avlayico',nation:'de',number:44,look:{height:171},pot:59,born:2006,ovr:50,value:0.15,contract:2027}]},
+    {id:'porcellane', level:61, formation:'4-3-3', style:'sviluppo-laterale', players:[
+      {role:'POR',name:'Tim Schreibar',short:'Schreibar',nation:'de',number:1,look:{height:191},pot:65,born:2002,ovr:61,value:0.9,contract:2027},
+      {role:'TS',name:'Alexander Rossipel',short:'Rossipel',nation:'de',number:19,look:{height:184},born:1996,ovr:60,value:0.6,contract:2027},
+      {role:'DC',name:'Thomas Kellar',short:'Kellar',nation:'de',number:39,look:{height:186},born:1999,ovr:63,value:1.2,contract:2030},
+      {role:'DC',name:'Ahmet Muhamedbegovec',short:'Muhamedbegovec',nation:'at',number:17,look:{height:186},born:1998,ovr:60,value:0.6},
+      {role:'TD',name:'Jonas Sternar',short:'Sternar',nation:'de',number:32,look:{height:185},pot:64,born:2002,ovr:60,value:0.8},
+      {role:'MED',name:'Nicolai Repp',short:'Repp',nation:'de',number:6,look:{height:186},born:1996,ovr:62,value:1,contract:2029},
+      {role:'CC',name:'Robert Wagnar',short:'Wagnar',nation:'de',number:18,look:{height:185},pot:69,born:2003,ovr:63,value:1.8},
+      {role:'TRQ',name:'Patrice Covec',short:'Covec',nation:'hr',number:24,look:{height:182},pot:75,born:2007,ovr:61,value:4,contract:2027},
+      {role:'AS',name:'Ben Bobzian',short:'Bobzian',nation:'de',number:20,look:{height:176},pot:69,born:2003,ovr:63,value:2},
+      {role:'ATT',name:'Vincent Vermeej',short:'Vermeej',nation:'nl',number:9,look:{skin:1,hair:'blond',style:'short',beard:'stubble',height:195},born:1994,ovr:62,value:0.5},
+      {role:'AD',name:'Jakob Lemmar',short:'Lemmar',nation:'de',number:10,look:{height:185},born:2000,ovr:61,value:0.7},
+      {role:'ATT',name:'Kennedy Okpalo',short:'Okpalo',nation:'de',number:7,look:{height:185},pot:69,born:2004,ovr:61,value:1.5,contract:2027},
+      {role:'ATT',name:'Christoph Dafernar',short:'Dafernar',nation:'de',number:33,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:189},born:1998,ovr:60,value:0.6,contract:2028},
+      {role:'DC',name:'Friedrich Müllar',short:'Müllar',nation:'de',number:42,look:{height:185},pot:70,born:2006,ovr:60,value:2},
+      {role:'DC',name:'Kenneth Schmedt',short:'Schmedt',nation:'de',number:4,look:{height:189},pot:64,born:2002,ovr:60,value:0.8},
+      {role:'TRQ',name:'Niklas Hauptmenn',short:'Hauptmenn',nation:'de',number:27,look:{skin:1,hair:'blond',style:'short',beard:'none',height:178},born:1996,ovr:60,value:0.6,contract:2028},
+      {role:'ATT',name:'Kaan Inanoglo',short:'Inanoglo',nation:'tr',number:11,look:{height:187},pot:65,born:2005,ovr:59,value:0.75},
+      {role:'AS',name:'Nils Fröleng',short:'Fröleng',nation:'se',number:16,look:{height:185},born:2000,ovr:59,value:0.5,contract:2027},
+      {role:'CC',name:'Tobias Reschl',short:'Reschl',nation:'de',number:21,look:{height:177},born:2000,ovr:59,value:0.5},
+      {role:'DC',name:'Lars Bünneng',short:'Bünneng',nation:'de',number:23,look:{height:188},born:1998,ovr:58,value:0.35,contract:2027},
+      {role:'CC',name:'Luca Herrmenn',short:'Herrmenn',nation:'de',number:8,look:{height:177},born:1999,ovr:58,value:0.4},
+      {role:'MED',name:'Lukas Boedar',short:'Boedar',nation:'de',number:29,look:{height:185},born:1997,ovr:58,value:0.4,contract:2027},
+      {role:'TD',name:'Simon Straudo',short:'Straudo',nation:'it',number:44,look:{height:176},born:1999,ovr:58,value:0.35},
+      {role:'POR',name:'Elias Bethki',short:'Bethki',nation:'de',number:40,look:{height:191},pot:63,born:2003,ovr:57,value:0.5,contract:2028},
+      {role:'POR',name:'Lennart Grell',short:'Grell',nation:'de',number:22,look:{height:192},born:1999,ovr:57,value:0.3},
+      {role:'TS',name:'Brooklyn Ezah',short:'Ezah',nation:'de',number:14,look:{height:188},born:2001,ovr:55,value:0.2},
+      {role:'POR',name:'Daniel Mesenhölar',short:'Mesenhölar',nation:'de',number:37,look:{height:188},born:1995,ovr:54,value:0.125},
+      {role:'DC',name:'Till Neiningar',short:'Neiningar',nation:'de',number:34,look:{height:188},pot:66,born:2007,ovr:52,value:0.5,contract:2027},
+      {role:'CC',name:'Aaron Riedal',short:'Riedal',nation:'de',number:45,look:{height:182},pot:52,born:2006,ovr:50,value:0.025,contract:2029},
+      {role:'TS',name:'Niklas Remos',short:'Remos',nation:'de',number:43,look:{height:186},pot:55,born:2008,ovr:50,value:0.025,contract:2028},
+      {role:'TRQ',name:'Quentin Eneld',short:'Eneld',nation:'de',number:41,look:{height:178},pot:55,born:2008,ovr:50,value:0.025}]},
+    {id:'cervi', level:62, formation:'3-4-2-1', style:'catenaccio', players:[
+      {role:'POR',name:'Ron-Thorben Hoffmenn',short:'Hoffmenn',nation:'de',number:1,look:{skin:1,hair:'blond',style:'short',beard:'stubble',height:192},born:1999,ovr:62,value:1,contract:2027},
+      {role:'DC',name:'Kevin Ehlars',short:'Ehlars',nation:'de',number:21,look:{height:190},born:2001,ovr:62,value:0.9,contract:2027},
+      {role:'DC',name:'Lukas Frenkart',short:'Frenkart',nation:'de',number:29,look:{height:190},born:2000,ovr:62,value:0.9,contract:2027},
+      {role:'DC',name:'Andi Hoto',short:'Hoto',nation:'xk',number:4,look:{height:191},pot:65,born:2003,ovr:59,value:0.75,contract:2028},
+      {role:'AS',name:'Yann Storm',short:'Storm',nation:'de',number:7,look:{height:182},pot:68,born:2005,ovr:62,value:1.5,contract:2029},
+      {role:'CC',name:'Max Maria',short:'Maria',nation:'de',number:15,look:{height:180},pot:70,born:2004,ovr:62,value:2,contract:2027},
+      {role:'CC',name:'Lino Tempelmenn',short:'Tempelmenn',nation:'de',number:20,look:{height:175},born:1999,ovr:61,value:0.8,contract:2028},
+      {role:'TD',name:'Mehmet Ayden',short:'Ayden',nation:'tr',number:8,look:{height:180},pot:67,born:2002,ovr:63,value:1.5,contract:2027},
+      {role:'CC',name:'Robin Heußar',short:'Heußar',nation:'de',number:30,look:{height:170},born:1998,ovr:61,value:0.7,contract:2027},
+      {role:'CC',name:'Samuele Di Benedetti',short:'Di Benedetti',nation:'de',number:10,look:{height:175},pot:67,born:2005,ovr:61,value:1.2,contract:2029},
+      {role:'ATT',name:'Jovan Mijatovec',short:'Mijatovec',nation:'rs',number:11,look:{height:179},pot:68,born:2005,ovr:62,value:1.8},
+      {role:'MED',name:'Florian Fleck',short:'Fleck',nation:'de',number:6,look:{height:190},born:2000,ovr:62,value:0.9,contract:2028},
+      {role:'AD',name:'Aaron Opoko',short:'Opoko',nation:'de',number:17,look:{skin:6,hair:'black',style:'short',beard:'none',height:186},born:1999,ovr:61,value:0.7,contract:2028},
+      {role:'POR',name:'Benjamin Upheff',short:'Upheff',nation:'de',number:32,look:{height:192},born:1993,ovr:60,value:0.275,contract:2028},
+      {role:'TS',name:'Fabio Di Michele Sanchaz',short:'Sanchaz',nation:'de',number:22,look:{height:180},pot:66,born:2003,ovr:60,value:0.9,contract:2027},
+      {role:'TS',name:'Noah Katterbech',short:'Katterbech',nation:'de',number:3,look:{height:180},born:2001,ovr:60,value:0.6,contract:2027},
+      {role:'ATT',name:'Maximilian Entrop',short:'Entrop',nation:'at',number:9,look:{height:186},born:1997,ovr:59,value:0.5,contract:2028},
+      {role:'DC',name:'Frederik Jäkal',short:'Jäkal',nation:'de',number:5,look:{height:194},born:2001,ovr:58,value:0.4,contract:2028},
+      {role:'ATT',name:'Jan Urbech',short:'Urbech',nation:'de',number:27,look:{height:188},pot:66,born:2004,ovr:58,value:0.7,contract:2027},
+      {role:'AS',name:'Sidi Sené',short:'Sené',nation:'de',number:24,look:{height:192},pot:64,born:2003,ovr:58,value:0.6,contract:2027},
+      {role:'AS',name:'Junior Zéo',short:'Zéo',nation:'ch',number:19,look:{height:178},pot:67,born:2006,ovr:57,value:1,contract:2029},
+      {role:'TD',name:'Damjan Kovacevec',short:'Kovacevec',nation:'at',number:43,look:{height:178},pot:63,born:2004,ovr:55,value:0.4,contract:2029},
+      {role:'DC',name:'Isidoros Koutsides',short:'Koutsides',nation:'gr',number:23,look:{height:195},pot:63,born:2004,ovr:55,value:0.35,contract:2029},
+      {role:'CC',name:'Sidney Raebigar',short:'Raebigar',nation:'de',number:37,look:{height:176},pot:60,born:2005,ovr:54,value:0.25,contract:2027},
+      {role:'TD',name:'Sanoussy Bo',short:'Bo',nation:'de',number:25,look:{height:184},pot:61,born:2004,ovr:53,value:0.25,contract:2027},
+      {role:'POR',name:'Nick Boden',short:'Boden',nation:'de',number:33,look:{height:190},pot:54,born:2007,ovr:50,value:0.025,contract:2030},
+      {role:'CC',name:'Tristan Wagnar',short:'Wagnar',nation:'de',number:26,look:{height:186},pot:56,born:2005,ovr:50,value:0.1,contract:2029}]},
+    {id:'fantasmi', level:62, formation:'4-4-2', style:'palla-lunga', players:[
+      {role:'POR',name:'Jonas Kerskan',short:'Kerskan',nation:'de',number:1,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:192},born:2000,ovr:62,value:1,contract:2028},
+      {role:'TS',name:'Tim Handwerkar',short:'Handwerkar',nation:'de',number:29,look:{height:182},born:1998,ovr:60,value:0.6},
+      {role:'DC',name:'Maximilian Bauar',short:'Bauar',nation:'de',number:5,look:{height:189},born:2000,ovr:64,value:1.5},
+      {role:'DC',name:'Maximilian Großar',short:'Großar',nation:'de',number:19,look:{height:192},born:2001,ovr:62,value:0.9,contract:2027},
+      {role:'TD',name:'Henri Koudossoa',short:'Koudossoa',nation:'tg',number:7,look:{height:180},born:1999,ovr:62,value:0.9},
+      {role:'AS',name:'Jannik Rochalt',short:'Rochalt',nation:'de',number:10,look:{height:183},born:1998,ovr:61,value:0.8},
+      {role:'MED',name:'Stefano Russi',short:'Russi',nation:'de',number:21,look:{height:184},born:2000,ovr:65,value:1.8,contract:2028},
+      {role:'CC',name:'Leon Jensan',short:'Jensan',nation:'de',number:31,look:{height:175},born:1997,ovr:61,value:0.7,contract:2027},
+      {role:'AD',name:'Monju Momuloh',short:'Momuloh',nation:'de',number:14,look:{height:181},pot:68,born:2002,ovr:64,value:1.8},
+      {role:'ATT',name:'David Men',short:'Men',nation:'nl',number:9,look:{height:194},born:1999,ovr:64,value:1.5,contract:2027},
+      {role:'ATT',name:'Joel Grodowsko',short:'Grodowsko',nation:'de',number:11,look:{height:185},born:1997,ovr:62,value:0.9},
+      {role:'CC',name:'Marius Wörlo',short:'Wörlo',nation:'de',number:38,look:{height:178},pot:69,born:2004,ovr:61,value:1.5,contract:2029},
+      {role:'AS',name:'Benjamin Boakyi',short:'Boakyi',nation:'de',number:27,look:{height:180},pot:66,born:2005,ovr:60,value:1},
+      {role:'DC',name:'Leon Schneidar',short:'Schneidar',nation:'de',number:23,look:{height:187},born:2000,ovr:60,value:0.6},
+      {role:'TRQ',name:'Marvin Mehlam',short:'Mehlam',nation:'de',number:6,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:174},born:1997,ovr:60,value:0.6},
+      {role:'DC',name:'Joel Felex',short:'Felex',nation:'dk',number:3,look:{height:190},born:1998,ovr:59,value:0.5,contract:2027},
+      {role:'TS',name:'Arne Sickar',short:'Sickar',nation:'de',number:17,look:{height:184},born:1997,ovr:58,value:0.4,contract:2028},
+      {role:'CC',name:'Sam Schrack',short:'Schrack',nation:'de',number:8,look:{height:180},born:1999,ovr:58,value:0.35,contract:2027},
+      {role:'AD',name:'Isaiah Yoong',short:'Yoong',nation:'us',number:30,look:{height:181},born:1998,ovr:57,value:0.3,contract:2027},
+      {role:'CC',name:'Lukas Kunzi',short:'Kunzi',nation:'de',number:13,look:{height:191},born:1998,ovr:57,value:0.3,contract:2027},
+      {role:'TD',name:'Felix Hagmenn',short:'Hagmenn',nation:'de',number:2,look:{height:177},pot:64,born:2004,ovr:56,value:0.5,contract:2028},
+      {role:'POR',name:'Leo Oppermenn',short:'Oppermenn',nation:'de',number:18,look:{height:191},born:2001,ovr:56,value:0.25,contract:2027},
+      {role:'ATT',name:'Vincent Ocansay',short:'Ocansay',nation:'de',number:39,look:{height:193},born:2000,ovr:55,value:0.2,contract:2027},
+      {role:'AS',name:'Daniel Richtar',short:'Richtar',nation:'de',number:43,look:{height:180},pot:67,born:2008,ovr:50,value:0.5,contract:2028},
+      {role:'CC',name:'Eyyüb Yaşer',short:'Yaşer',nation:'tr',number:44,look:{height:178},pot:64,born:2008,ovr:50,value:0.25},
+      {role:'POR',name:'Philip Hildesheem',short:'Hildesheem',nation:'de',number:47,look:{height:198},pot:51,born:2005,ovr:50,value:0.025},
+      {role:'CC',name:'Till Wegenar',short:'Wegenar',nation:'de',number:42,look:{height:187},pot:69,born:2009,ovr:50,value:0.5,contract:2028}]},
+    {id:'lampadine', level:60, formation:'4-2-3-1', style:'contropiede', players:[
+      {role:'POR',name:'Marcel Lotko',short:'Lotko',nation:'de',number:1,look:{height:191},born:2001,ovr:61,value:0.7},
+      {role:'TS',name:'Axel Borgmenn',short:'Borgmenn',nation:'de',number:20,look:{height:178},born:1994,ovr:59,value:0.25,contract:2028},
+      {role:'DC',name:'King Mano',short:'Mano',nation:'de',number:2,look:{height:195},pot:66,born:2003,ovr:60,value:1,contract:2028},
+      {role:'DC',name:'Luca Erleen',short:'Erleen',nation:'de',number:21,look:{height:190},pot:74,born:2007,ovr:60,value:3,contract:2027},
+      {role:'TD',name:'Henry Roreg',short:'Roreg',nation:'de',number:3,look:{height:182},born:2000,ovr:57,value:0.3},
+      {role:'CC',name:'Leonardo Bittencoort',short:'Bittencoort',nation:'de',number:32,look:{skin:2,hair:'black',style:'short',beard:'stubble',height:171},born:1993,ovr:65,value:0.9},
+      {role:'MED',name:'Lukas Michelbrenk',short:'Michelbrenk',nation:'lt',number:8,look:{height:181},pot:66,born:2005,ovr:60,value:1,contract:2027},
+      {role:'AS',name:'Lucas Copadi',short:'Copadi',nation:'de',number:9,look:{height:181},pot:66,born:2004,ovr:58,value:0.8},
+      {role:'TRQ',name:'Tolcay Cigerco',short:'Cigerco',nation:'de',number:10,look:{skin:2,hair:'black',style:'short',beard:'full',height:181},born:1995,ovr:61,value:0.6},
+      {role:'AD',name:'Moritz Hannemenn',short:'Hannemenn',nation:'de',number:11,look:{height:188},born:1998,ovr:58,value:0.4,contract:2027},
+      {role:'ATT',name:'Erik Engelherdt',short:'Engelherdt',nation:'de',number:18,look:{height:181},born:1998,ovr:60,value:0.65,contract:2028},
+      {role:'DC',name:'Ryan Maloni',short:'Maloni',nation:'us',number:16,look:{height:190},born:1992,ovr:60,value:0.175},
+      {role:'MED',name:'Dominik Peliven',short:'Peliven',nation:'de',number:5,look:{height:185},born:1996,ovr:58,value:0.35,contract:2027},
+      {role:'TRQ',name:'Julian Guttao',short:'Guttao',nation:'de',number:17,look:{height:180},born:1999,ovr:58,value:0.35},
+      {role:'ATT',name:'Justin Butlar',short:'Butlar',nation:'de',number:31,look:{height:188},born:2001,ovr:58,value:0.4,contract:2028},
+      {role:'AS',name:'Christian Kinsombo',short:'Kinsombo',nation:'de',number:7,look:{height:177},born:1999,ovr:57,value:0.3},
+      {role:'ATT',name:'Dmytro Bogdanev',short:'Bogdanev',nation:'ua',number:13,look:{height:188},pot:71,born:2007,ovr:57,value:1.5,contract:2027},
+      {role:'DC',name:'Fousseny Doumbio',short:'Doumbio',nation:'ml',number:23,look:{height:190},pot:63,born:2005,ovr:57,value:0.5,contract:2027},
+      {role:'TRQ',name:'Jannis Boziares',short:'Boziares',nation:'de',number:19,look:{height:177},pot:63,born:2003,ovr:57,value:0.5,contract:2027},
+      {role:'TS',name:'Anderson Lucoquo',short:'Lucoquo',nation:'ao',number:24,look:{skin:6,hair:'black',style:'short',beard:'stubble',height:181},born:1997,ovr:56,value:0.25,contract:2027},
+      {role:'DC',name:'Tim Campulko',short:'Campulko',nation:'de',number:4,look:{height:186},born:1999,ovr:56,value:0.25,contract:2027},
+      {role:'TS',name:'Leon Guwaro',short:'Guwaro',nation:'gm',number:25,look:{height:185},born:1996,ovr:55,value:0.175},
+      {role:'CC',name:'Jonas Hefmenn',short:'Hefmenn',nation:'de',number:6,look:{height:173},born:1997,ovr:53,value:0.125},
+      {role:'POR',name:'Kevin Kretzsch',short:'Kretzsch',nation:'de',number:29,look:{height:190},pot:57,born:2002,ovr:53,value:0.15},
+      {role:'CC',name:'Aaron Reschki',short:'Reschki',nation:'de',number:43,pot:55,born:2008,ovr:50,value:0.025},
+      {role:'TS',name:'Jannis Zayden',short:'Zayden',nation:'de',number:42,look:{height:180},pot:64,born:2007,ovr:50,value:0.3,contract:2028},
+      {role:'DC',name:'Joey Taubenack',short:'Taubenack',nation:'de',number:47,look:{height:184},pot:54,born:2007,ovr:50,value:0.025},
+      {role:'POR',name:'Malte Wilki',short:'Wilki',nation:'de',number:40,look:{height:187},pot:54,born:2007,ovr:50,value:0.025},
+      {role:'POR',name:'Max Böhnki',short:'Böhnki',nation:'de',number:30,look:{height:181},pot:55,born:2003,ovr:50,value:0.075}]},
+    {id:'pacieri', level:60, formation:'3-4-2-1', style:'catenaccio', players:[
+      {role:'POR',name:'Jonas Krumray',short:'Krumray',nation:'de',number:32,look:{height:193},pot:66,born:2003,ovr:60,value:1,contract:2027},
+      {role:'DC',name:'Jannik Müllar',short:'Müllar',nation:'de',number:24,look:{height:187},born:1994,ovr:61,value:0.4,contract:2028},
+      {role:'DC',name:'Niklas Wiemenn',short:'Wiemenn',nation:'de',number:25,look:{height:192},born:1999,ovr:59,value:0.5,contract:2028},
+      {role:'DC',name:'Joel Abu Hanno',short:'Hanno',nation:'il',number:4,look:{height:184},born:1998,ovr:58,value:0.35},
+      {role:'ES',name:'Leon Opetz',short:'Opetz',nation:'de',number:19,look:{height:183},pot:64,born:2005,ovr:58,value:0.6,contract:2027},
+      {role:'TRQ',name:'Adrian Back',short:'Back',nation:'de',number:21,look:{height:186},born:1997,ovr:63,value:1.2,contract:2027},
+      {role:'MED',name:'Leon Flech',short:'Flech',nation:'us',number:18,look:{height:183},born:2001,ovr:63,value:1.2,contract:2027},
+      {role:'ED',name:'Konrad Fabar',short:'Fabar',nation:'de',number:28,look:{height:179},born:1997,ovr:59,value:0.5,contract:2028},
+      {role:'TRQ',name:'Ismail Badjia',short:'Badjia',nation:'de',number:10,look:{height:175},pot:66,born:2005,ovr:60,value:1},
+      {role:'TRQ',name:'Leonhard Münsto',short:'Münsto',nation:'de',number:8,look:{height:183},pot:62,born:2002,ovr:58,value:0.5},
+      {role:'ATT',name:'Robin Meißnar',short:'Meißnar',nation:'de',number:11,look:{height:185},born:1999,ovr:61,value:0.8},
+      {role:'MED',name:'Bjarke Jacobsan',short:'Jacobsan',nation:'dk',number:15,look:{height:190},born:1993,ovr:59,value:0.225,contract:2027},
+      {role:'MED',name:'Fridolin Wagnar',short:'Wagnar',nation:'de',number:26,look:{height:182},born:1997,ovr:59,value:0.5,contract:2028},
+      {role:'TS',name:'Jonathan Gómaz',short:'Gómaz',nation:'us',number:42,look:{height:178},pot:65,born:2003,ovr:59,value:0.8,contract:2027},
+      {role:'ED',name:'Patrick Kammerbauar',short:'Kammerbauar',nation:'de',number:31,look:{height:175},born:1997,ovr:58,value:0.35,contract:2027},
+      {role:'DC',name:'Robin Fabinsko',short:'Fabinsko',nation:'de',number:27,look:{height:190},pot:64,born:2003,ovr:58,value:0.6,contract:2028},
+      {role:'CC',name:'Bryan Henneng',short:'Henneng',nation:'de',number:6,look:{height:172},born:1995,ovr:57,value:0.25,contract:2027},
+      {role:'TRQ',name:'Daniel-Kofi Kyerah',short:'Kyerah',nation:'gh',number:7,look:{skin:6,hair:'black',style:'short',beard:'stubble',height:179},born:1996,ovr:57,value:0.3,contract:2027},
+      {role:'AD',name:'Luca Raimond',short:'Raimond',nation:'de',number:17,look:{height:188},pot:62,born:2005,ovr:56,value:0.4},
+      {role:'ES',name:'Tony Lesueor',short:'Lesueor',nation:'fr',number:23,look:{height:179},born:2000,ovr:56,value:0.25},
+      {role:'ATT',name:'Bernd Riesselmenn',short:'Riesselmenn',nation:'de',number:22,look:{height:189},pot:61,born:2005,ovr:55,value:0.3},
+      {role:'DC',name:'Theo Janotto',short:'Janotto',nation:'de',number:20,look:{height:196},pot:61,born:2003,ovr:55,value:0.275},
+      {role:'DC',name:'Elias Bakatukando',short:'Bakatukando',nation:'cd',number:38,look:{height:195},pot:62,born:2004,ovr:54,value:0.3,contract:2027},
+      {role:'TRQ',name:'Jonathan Wenseng',short:'Wenseng',nation:'de',number:5,look:{height:187},pot:60,born:2004,ovr:52,value:0.2},
+      {role:'POR',name:'Niklas Sautar',short:'Sautar',nation:'de',number:1,look:{height:187},pot:58,born:2003,ovr:52,value:0.15,contract:2028},
+      {role:'POR',name:'Luca Böggemenn',short:'Böggemenn',nation:'de',number:36,look:{height:195},pot:54,born:2004,ovr:50,value:0.05}]}
   ]
 });
 </script>
@@ -19362,7 +19949,8 @@ function cupEndLine(){
   if(!s&&aggPrev.away){ const w0=aggPrev.aw[0]+(homeSide===1?score[0]:0), w1=aggPrev.aw[1]+(homeSide===0?score[1]:0); s=Math.sign(w0-w1); }
   if(!s&&aggPrev.hi) s=aggPrev.hi;   // playoff: a totale pari passa la meglio piazzata
   if(!s) return null;
-  return [`${s>0?'Passi il turno!':'Eliminato'} (totale ${a0}-${a1})`,s>0?'#7ee081':'#ff8a8a'];
+  const rl=aggPrev.rel;   // spareggio tra due serie
+  return [`${rl?(s>0?'Spareggio vinto!':'Spareggio perso'):s>0?'Passi il turno!':'Eliminato'} (totale ${a0}-${a1})`,s>0?'#7ee081':'#ff8a8a'];
 }
 // riquadro del totale accanto al tabellone (25-hud.js)
 function drawAggPill(x,y,h){
@@ -19892,7 +20480,7 @@ function carPlayoff(L,tab,rep){
   const seeds=tab.slice(a,a+n), nm=id=>(snT(id)||{name:id}).name;
   const pts=id=>L.id===SN.league?((snTable(SN).find(r=>r.id===id)||{}).pts||0):(carSimPts[id]||0);
   rep.po=rep.po||[];
-  const PP=SN.car.po; if(PP&&PP.fmt!=='out'&&PP.fmt!=='c'&&PP.lid===L.id&&PP.y===SN.year){ poStep(PP,true); if(PP.done){ rep.po.push([L.name,`${PP.lines.join(' · ')}${PP.lines.length&&!/sale direttamente/.test(PP.lines[0])?` · sale ${nm(PP.win)}`:''}`]); return PP.win; } }   // giocati da te (32k)
+  const PP=SN.car.po; if(PP&&PP.fmt!=='out'&&PP.fmt!=='c'&&PP.fmt!=='rel'&&PP.lid===L.id&&PP.y===SN.year){ poStep(PP,true); if(PP.done){ rep.po.push([L.name,`${PP.lines.join(' · ')}${PP.lines.length&&!/sale direttamente/.test(PP.lines[0])?` · sale ${nm(PP.win)}`:''}`]); return PP.win; } }   // giocati da te (32k)
   if(n===1) return seeds[0];
   if(L.playoffStyle){ const pp={}; for(const id of tab) pp[id]=pts(id);   // all'inglese: stesso motore dei playoff giocati (32k)
     const last=SN.rounds[SN.rounds.length-1], P=poBuildB(L,seeds,pp,carDt(last.date)); P.quiet=1; poStep(P,true); rep.po.push([L.name,`${P.lines.join(' · ')} · sale ${nm(P.win)}`]); return P.win; }
@@ -19934,6 +20522,8 @@ function carPromotions(rep){
     const pg=new Set(); for(const L of dn) if(L.playoff>0){
       if(L.poGroup){ if(pg.has(L.poGroup)) continue; pg.add(L.poGroup); const G=dn.filter(X=>X.poGroup===L.poGroup), w=carPlayoffGroup(G,tabE,rep); if(w) ups.push({id:w,from:G.find(X=>tabs[X.id].includes(w)).id,po:true}); continue; }   // playoff dei gironi insieme (Serie C, 32k)
       const w=carPlayoff(L,tabE[L.id],rep); if(w) ups.push({id:w,from:L.id,po:true}); }   // playoff come nella realtà
+    for(const U of up) if(U.relegPlayoff>0){ const k=Math.min(down.length,ups.length); down.length=k; ups.length=k;   // spareggio con la serie sotto (32k): si scambiano solo se vince chi sta sotto
+      for(const [d,u,from] of carRelPlayoff(U,tabs,rep)){ down.push({id:d,from:U.id}); ups.push({id:u,from,po:2}); } }
     const n=Math.min(down.length,ups.length); if(!n) continue;
     for(let i=0;i<n;i++){ const d=down[i], u=ups[i];
       moves.push({id:u.id,from:u.from,to:d.from},{id:d.id,from:d.from,to:u.from});
@@ -20321,10 +20911,10 @@ function drawCarEstate(){
   const last=SN.car.hist[SN.car.hist.length-1], NR=carNear(E.lid), nrId=p=>!NR||!p.from||NR.some(L=>L.id===p.from), nrNm=n=>!NR||NR.some(L=>n===L.name||n===L.name+(L.group?' '+L.group:'')||n.startsWith(L.name+' (')), PR=E.promo.filter(nrId), RL=E.rele.filter(nrId), PO=(E.po||[]).filter(([n])=>nrNm(n)), OT=last?(last.other||[]).filter(([n])=>nrNm(n)):[];
   if(last) R.push(['Stagione appena finita',`Campione: ${nm(last.champ)}${OT.length?' · '+OT.map(([l,t])=>`${l}: ${nm(t)}`).join(' · '):''}`,'#ffc93c']);
   if(last&&last.cups&&last.cups.length) R.push(['Coppe',last.cups.map(([n,t])=>`${n}: ${t?nm(t):'–'}`).join(' · ')+(last.mycups&&last.mycups.length?` · la tua squadra: ${last.mycups.map(([n,r])=>`${n} ${r==='Vinta'?'vinta!':r.toLowerCase()}`).join(', ')}`:''),'#c9a7ff']);
-  if(PR.length) R.push(['Promosse',PR.map(p=>`${nm(p.id)}${p.po?' (playoff)':''} → ${lgN(p.to)}`).join(' · '),'#7ee081']);
+  if(PR.length) R.push(['Promosse',PR.map(p=>`${nm(p.id)}${p.po===2?' (spareggio)':p.po?' (playoff)':''} → ${lgN(p.to)}`).join(' · '),'#7ee081']);
   if(RL.length) R.push(['Retrocesse',RL.map(p=>`${nm(p.id)} → ${lgN(p.to)}`).join(' · '),'#ff8a8a']);
   // playoff e playout in breve (la finale e chi sale o retrocede): le righe intere, con i playoff a gironi della Lega C, non stavano più
-  if(PO.length) R.push(['Playoff e playout',PO.map(([ln,s])=>{ const p=s.split(' · '), fin=p.filter(x=>/^(Finale|Playout)/.test(x)).pop(); return `${ln.replace(' (playoff dei gironi)','')}: ${fin?fin+' · ':''}${p[p.length-1]}`; }).join(' · '),'#9fd3ff']);
+  if(PO.length) R.push([PO.some(([l])=>/\(spareggio\)/.test(l))&&!PO.some(([l])=>!/\(spareggio\)/.test(l))?'Spareggio':'Playoff e playout',PO.map(([ln,s])=>{ const p=s.split(' · '), fin=p.filter(x=>/^(Finale|Playout|Spareggio)/.test(x)).pop(); return `${ln.replace(/ \((playoff dei gironi|spareggio)\)/,'')}: ${fin?fin+' · ':''}${p[p.length-1]}`; }).join(' · '),'#9fd3ff']);
   if(E.off) R.push(['Promozioni e retrocessioni',E.off,SNC.dim]);
   if(E.free&&E.free.n) R.push(['Svincolati nuovi',`${E.free.n} giocatori in cerca di squadra${E.free.young?`, di cui ${E.free.young} giovani da 18–20 anni`:''}: li trovi nel mercato.`,'#ffffff']);
   R.push(['Si ritirano (i più noti)',E.ret.length?E.ret.slice(0,10).map(r=>`${r.n} (${nm(r.tid)}, ${r.age})`).join(' · '):'nessuno','#ffffff']);
@@ -20467,9 +21057,9 @@ function carBd(){
 }
 // fasce della classifica per gli obiettivi: [nome, posizione massima]
 function carTiers(L,n){
-  const rel=(L&&L.relegate)||Math.max(1,Math.round(n*0.15)), pro=(L&&L.promote)||0, po=(L&&L.playoff)||0, T=[['Vincere il campionato',1]];
+  const rel=((L&&L.relegate)||Math.max(1,Math.round(n*0.15)))+((L&&L.relegPlayoff)||0), ru=L?relUpN(L):0, pro=(L&&L.promote)||0, po=(L&&L.playoff)||0, T=[['Vincere il campionato',1]];
   if(pro&&resBlocked(SN.team,((L&&L.level)||1)-1)){}   // seconda squadra: non può salire
-  else if(pro){ T.push(['Promozione',pro]); if(po) T.push(['Zona playoff',pro+po]); }
+  else if(pro){ T.push(['Promozione',pro]); if(po) T.push(['Zona playoff',pro+po]); else if(ru) T.push(['Zona spareggio promozione',pro+ru]); }
   else { T.push(['Zona Champions',Math.max(2,Math.round(n*0.2))]); T.push(['Zona Europa',Math.max(3,Math.round(n*0.3))]); }
   T.push(['Parte sinistra della classifica',Math.floor(n/2)]); T.push(['Metà classifica',Math.round(n*0.65)]); T.push(['Salvezza',n-rel]);
   return T.filter((t,k)=>k===0||t[1]>T[k-1][1]);
@@ -20772,6 +21362,12 @@ function carCupNextDate(){
   if(SN.dry){ const t=SN.lastDate?SN.lastDate+7*864e5:Date.UTC(2001,0,2,12); SN.lastDate=t; return carIsoD(t); }
   const S=carHost().cslot, d=S.d;
   let k=-1; for(let j=SN.si;j<d.length;j++) if(!S.u[d[j]]){ k=j; break; }
+  const D=SN.comp&&SN.comp.dates, di=SN.di||0; SN.di=di+1;
+  if(k>=0&&D&&D[di]){   // date vere della coppa (campo "dates"): la data libera più vicina, lasciando il posto ai turni dopo
+    const [mo,dd]=D[di], t=Date.UTC(mo>=7?carHost().year:carHost().year+1,mo-1,dd,12), fr=[]; for(let j=SN.si;j<d.length;j++) if(!S.u[d[j]]) fr.push(j);
+    const ok=fr.slice(0,Math.max(1,fr.length-(D.length-1-di))); k=ok.reduce((b,j)=>Math.abs(carDt(d[j])-t)<Math.abs(carDt(d[b])-t)?j:b,ok[0]);
+    S.u[d[k]]=SN.id; SN.si=k+1; SN.lastDate=carDt(d[k]); return d[k];
+  }
   if(k<0&&SN.si<d.length) k=SN.si;   // nessuna data libera: si divide con un'altra coppa
   let date;
   if(k<0){ date=carIsoD((SN.lastDate||carDt(d[d.length-1]||carIsoD(Date.UTC(SN.year+1,4,20,12))))+7*864e5); SN.si=d.length; }
@@ -22426,6 +23022,8 @@ function t6Tap(b){
 //        è secca in campo neutro e non conta nessun distacco di punti.
 //  'es'  alla spagnola (playoffStyle:'es'): andata e ritorno (ritorno in casa della meglio piazzata), a totale pari supplementari e poi passa
 //        la meglio piazzata; nessun distacco di punti.
+//  'rel' spareggio tra due serie (campo relegPlayoff della serie sopra, es. Germania): la prima squadra sopra le retrocesse contro la prima dopo le
+//        promosse della serie sotto, andata in casa di quella di sopra, ritorno in casa di quella di sotto; totale pari: supplementari e rigori.
 // Le seconde squadre (campo reserveOf) non salgono nella serie della prima squadra o sopra: il loro posto va a chi segue (resBlocked, resElig).
 //  'out' playout (es. Serie B 16ª–17ª, campo "playout" del campionato): andata e ritorno, ritorno in casa della meglio piazzata,
 //        totale pari = si salva lei; con almeno "playoutGap" punti di distacco non si gioca e la peggiore retrocede.
@@ -22433,6 +23031,7 @@ function t6Tap(b){
 const POM={days:[4,8,11,15,18], hr:20.75};   // giorni dopo l'ultima giornata di campionato, ora delle partite
 function poSt(){ const H=carHost(); return H&&H.kind==='career'&&H.car&&H.car.po&&H.car.po.y===H.year?H.car.po:null; }
 const poPro=P=>(LEAGUES.find(l=>l.id===P.lid)||{}).promote||0;
+const poKind=P=>P.fmt==='out'?'Playout':P.fmt==='rel'?'Spareggio':'Playoff';
 const poNm=id=>(snT(id)||{name:id}).name;
 // classifica simulata di un campionato per la stagione in corso (una sola volta: la usano playoff e promozioni)
 function carSimTab(lid){
@@ -22447,6 +23046,28 @@ function poPtsOf(H,lid,id){ return lid===H.league?((snTable(H).find(r=>r.id===id
 // seconda squadra che non può salire al livello "to" (dove, o sotto, gioca già la prima squadra)
 function resBlocked(id,to){ const p=(snT(id)||{}).reserveOf; if(!p) return false; const L=carLgOf(p); return !L||to<=(L.level||1); }
 const resElig=(L,tab)=>tab.filter(id=>!resBlocked(id,(L.level||1)-1));
+// spareggi tra due serie: campionato sopra e sotto nella carriera (null se manca)
+const relWorld=()=>Object.keys((SN.world||{lg:{}}).lg).map(id=>LEAGUES.find(l=>l.id===id)).filter(Boolean);
+const relLow=L=>L.relegPlayoff>0?relWorld().find(X=>X.nation===L.nation&&(X.level||1)===(L.level||1)+1)||null:null;
+const relUp=L=>LEAGUES.find(X=>X.nation===L.nation&&(X.level||1)===(L.level||1)-1&&X.relegPlayoff>0)||null;   // la serie sopra che concede lo spareggio
+const relUpN=L=>{ const U=relUp(L); return U?U.relegPlayoff:0; };
+// le sfide [di sopra, di sotto, posizione, posizione]; tabU e tabL = classifiche (id in ordine)
+function relPairs(U,L,tabU,tabL){ const k=U.relegPlayoff, el=resElig(L,tabL), a=tabU.length-(U.relegate||0)-k, b=L.promote||0, out=[];
+  for(let i=0;i<k;i++){ const hi=tabU[a+i], lo=el[b+k-1-i]; if(hi&&lo) out.push([hi,lo,a+i+1,tabL.indexOf(lo)+1]); } return out; }
+function poBuildRel(U,hi,lo,ph,pl,a,b,d0){
+  const H=carHost(), P={y:H.year, fmt:'rel', lid:U.id, lname:U.name, seeds:[hi,lo], pts:{[hi]:ph,[lo]:pl}, lab:{[hi]:`${a}ª`,[lo]:`${b}ª`}, rounds:[], lines:[], win:null, lose:null, done:false, d0, di:0, alive:[]};
+  const d1=poDate(P), d2=poDate(P); P.rounds.push({label:'Spareggio',legs:2,ties:[{hi,lo,legs:2,pen:1,ms:[{h:hi,a:lo,dt:d1},{h:lo,a:hi,dt:d2}]}]}); return P;
+}
+// spareggi a fine stagione (carPromotions): le coppie in cui vince la squadra di sotto [chi scende, chi sale]
+function carRelPlayoff(U,tabs,rep){
+  const L=relLow(U); if(!L||!tabs[L.id]) return []; const out=[], PP=SN.car.po, H=SN; rep.po=rep.po||[];
+  for(const [hi,lo,a,b] of relPairs(U,L,tabs[U.id],tabs[L.id])){
+    let P; if(PP&&PP.fmt==='rel'&&PP.y===SN.year&&PP.seeds[0]===hi&&PP.seeds[1]===lo){ P=PP; poStep(P,true); }
+    else { const last=H.rounds[H.rounds.length-1]; P=poBuildRel(U,hi,lo,poPtsOf(H,U.id,hi),poPtsOf(H,L.id,lo),a,b,carDt(last.date)); P.quiet=1; poStep(P,true); }
+    rep.po.push([`${U.name} (spareggio)`,`${P.lines.join(' · ')} · ${P.win===lo?`sale ${poNm(lo)}, scende ${poNm(hi)}`:`${poNm(hi)} resta in ${U.name}`}`]);
+    if(P.win===lo) out.push([hi,lo,L.id]); }
+  return out;
+}
 // la tua squadra è nei playoff o nel playout? allora li prepara (una volta per stagione)
 function poInit(){
   const H=carHost(); if(!H||H.kind!=='career'||!H.done) return null;
@@ -22457,6 +23078,9 @@ function poInit(){
     const tab=snTable(H);
     for(const [a,b] of L.playout){ const hi=(tab[a-1]||{}).id, lo=(tab[b-1]||{}).id; if(!hi||!lo||(hi!==H.team&&lo!==H.team)) continue;
       const P=poBuildOut(L,hi,lo,tab[a-1].pts,tab[b-1].pts,a,b,d0); H.car.po=P; return P; } }
+  for(const [U,D] of [[L,relLow(L)],[relUp(L),L]]){ if(!U||!D||!H.world.lg[U.id]) continue;   // spareggio tra due serie: da sopra o da sotto
+    const x=relPairs(U,D,poTabOf(H,U.id),poTabOf(H,D.id)).find(p=>p[0]===H.team||p[1]===H.team);
+    if(x){ const P=poBuildRel(U,x[0],x[1],poPtsOf(H,U.id,x[0]),poPtsOf(H,D.id,x[1]),x[2],x[3],d0); H.car.po=P; return P; } }
   if(!(L.playoff>0)) return null;
   if(L.poGroup){
     const G=carPoGroup(L), tabs={}, pts={}; for(const g of G){ tabs[g.id]=resElig(g,poTabOf(H,g.id)); for(const id of tabs[g.id]) pts[id]=poPtsOf(H,g.id,id); }
@@ -22592,12 +23216,13 @@ function poStep(P,sim){
     const R=P.rounds[P.rounds.length-1];
     for(let mi=0;mi<R.legs;mi++) for(const t of R.ties){ const m=t.ms[mi]; if(!m||m.r) continue; if(poMine(m,me)){ if(!sim) return true; poSimMine(P,m); } else poQuick(m,R.legs===1&&!t.noET,t); }   // data per data: prima tutte le andate
     for(const t of R.ties){ const w=poTieWin(t); if(!w) return true; if(!t.w){ t.w=w; } }
-    if(!R.closed){ R.closed=1; for(const t of R.ties){ P.lines.push(poTieTxt(t,R.label,P)); if(!P.quiet&&t.ms.some(m=>poMine(m,me))&&t.w!==me&&P.fmt!=='out') mkAlert(`Playoff: ${poNm(t.w)} ci elimina (${R.label.toLowerCase()}).`); }
-      if(P.fmt==='out'){ const t=R.ties[0]; P.win=t.w; P.lose=t.w===t.hi?t.lo:t.hi; P.done=true; }
+    if(!R.closed){ R.closed=1; for(const t of R.ties){ P.lines.push(poTieTxt(t,R.label,P)); if(!P.quiet&&t.ms.some(m=>poMine(m,me))&&t.w!==me&&P.fmt!=='out'&&P.fmt!=='rel') mkAlert(`Playoff: ${poNm(t.w)} ci elimina (${R.label.toLowerCase()}).`); }
+      if(P.fmt==='out'||P.fmt==='rel'){ const t=R.ties[0]; P.win=t.w; P.lose=t.w===t.hi?t.lo:t.hi; P.done=true; }
       else { P.alive.push(...R.ties.map(t=>t.w)); poNextRound(P); } }
   }
   if(P.done&&!P.told&&!P.quiet){ P.told=1;
-    if(P.fmt==='out') mkAlert(P.win===me?`Salvi! Avete vinto il playout della ${P.lname}.`:P.lose===me?`Retrocessi: il playout della ${P.lname} è andato a ${poNm(P.win)}.`:`Playout della ${P.lname}: retrocede ${poNm(P.lose)}.`);
+    if(P.fmt==='rel') mkAlert(P.win===me?(P.seeds[0]===me?`Salvi! Avete vinto lo spareggio: restate in ${P.lname}.`:`Promossi! Avete vinto lo spareggio per la ${P.lname}.`):P.seeds[0]===me?`Retrocessi: lo spareggio lo vince ${poNm(P.win)}.`:`Niente promozione: lo spareggio lo vince ${poNm(P.win)}.`);
+    else if(P.fmt==='out') mkAlert(P.win===me?`Salvi! Avete vinto il playout della ${P.lname}.`:P.lose===me?`Retrocessi: il playout della ${P.lname} è andato a ${poNm(P.win)}.`:`Playout della ${P.lname}: retrocede ${poNm(P.lose)}.`);
     else mkAlert(P.win===me?`Promossi! Hai vinto i playoff della ${P.lname}.`:`Playoff della ${P.lname}: sale ${poNm(P.win)}.`); }
   return false;
 }
@@ -22607,7 +23232,7 @@ function poNext(P){ const me=carHost().team; if(!P||P.done) return null; const R
 // la partita come piccola coppa (si gioca col motore della stagione: snPlay)
 function poMake(P){
   if(P.O) return P.O;
-  const x=poNext(P); if(!x) return null; const H=carHost(), m=x.m, two=x.R.legs===2, name=`${P.fmt==='out'?'Playout':'Playoff'} ${P.lname}`;
+  const x=poNext(P); if(!x) return null; const H=carHost(), m=x.m, two=x.R.legs===2, name=`${poKind(P)} ${P.lname}`;
   P.O={kind:'cup', cc:1, poB:1, cname:name, lname:name, comp:{name, drawRule:'draw', phases:[]}, teams:[m.h,m.a],
     rounds:[{date:m.dt, label:`${x.R.label}${two?(x.mi===0?' · andata':' · ritorno'):''}`, m:[{h:m.h, a:m.a, hr:POM.hr, dt:m.dt, ...(m.neu?{neu:1}:{})}]}], round:0,
     pl:{[m.h]:{},[m.a]:{}}, done:false, P:[], ph:0, inc:[], pe:[], elim:{}, champ:null, po:{ri:x.ri,ti:x.ti,mi:x.mi}, seed:(Date.now()&0xffffff)^0x7070};
@@ -22618,7 +23243,7 @@ function poMake(P){
 function poCtx(){
   const P=poSt(), o=SN.po; if(!P||!o) return 'draw';
   const t=P.rounds[o.ri].ties[o.ti]; if(t.legs===1) return t.pen?'et':t.noET?'draw':'etd';
-  if(o.mi===1){ const m1=t.ms[0], me=SN.team, mh=m1.h===me; if(m1.r){ const a=mh?m1.r[0]:m1.r[1], b=mh?m1.r[1]:m1.r[0]; aggPrev={g:[a,b],aw:[0,0],away:false,txt:`Andata ${a}-${b}`,hi:t.pen?0:t.hi===me?1:-1}; } return t.pen?'et':t.agE?'etd':'draw'; }
+  if(o.mi===1){ const m1=t.ms[0], me=SN.team, mh=m1.h===me; if(m1.r){ const a=mh?m1.r[0]:m1.r[1], b=mh?m1.r[1]:m1.r[0]; aggPrev={g:[a,b],aw:[0,0],away:false,txt:`Andata ${a}-${b}`,hi:t.pen?0:t.hi===me?1:-1,rel:P.fmt==='rel'}; } return t.pen?'et':t.agE?'etd':'draw'; }
   return 'draw';
 }
 function poPlay(){ const H=carHost(), P=poSt(); if(!P) return; const O=poMake(P); if(!O) return; Object.setPrototypeOf(O,H); carCupSync(O,H,true); snSave(); SN=O; snPlay(); }
@@ -22634,7 +23259,7 @@ function poSimMine(P,m){
 function poStore(P,O){
   const x=O.rounds[0].m[0], o=O.po, m=P.rounds[o.ri].ties[o.ti].ms[o.mi];
   m.r=[...(x.r||[0,0])]; m.et=x.et?1:0; m.sc=x.sc||[]; if(x.p) m.p=[...x.p]; delete P.O;
-  mkAlert(`${P.fmt==='out'?'Playout':'Playoff'} · ${O.rounds[0].label}: ${poNm(m.h)} ${m.r[0]}-${m.r[1]} ${poNm(m.a)}${m.et?' dopo i supplementari':''}${m.p?` (${m.p[0]}-${m.p[1]} ai rigori)`:''}`);
+  mkAlert(`${poKind(P)} · ${O.rounds[0].label}: ${poNm(m.h)} ${m.r[0]}-${m.r[1]} ${poNm(m.a)}${m.et?' dopo i supplementari':''}${m.p?` (${m.p[0]}-${m.p[1]} ai rigori)`:''}`);
 }
 // fine della partita giocata (32g carCupFinish → qui, SN = la partita)
 function poFinish(){
@@ -22682,7 +23307,7 @@ function poTap(b){
 // schermata: a sinistra la tua partita (o com'è andata), a destra il tabellone
 function drawCarPo(){
   const C=SN, P=poSt(); if(!P){ snView='final'; return; }
-  const out=P.fmt==='out', top=snPageHead(`${out?'Playout':'Playoff'} ${P.lname}`), u=Math.min(W/844,H/390), pad=16, gap=10, fs=Math.round(clamp(11*u,9,16)), bh=Math.round(clamp(32*u,28,48));
+  const out=P.fmt==='out', rel=P.fmt==='rel', top=snPageHead(`${poKind(P)} ${P.lname}`), u=Math.min(W/844,H/390), pad=16, gap=10, fs=Math.round(clamp(11*u,9,16)), bh=Math.round(clamp(32*u,28,48));
   const y0=top-6, h=H-y0-pad-bh-8, lw=Math.round((W-pad*2-gap)*0.5), rx=pad+lw+gap, rw=W-rx-pad, me=C.team;
   snPanel(pad,y0,lw,h);
   const x=poNext(P);
@@ -22695,11 +23320,13 @@ function drawCarPo(){
     fitText(rule,pad+12,y0+h-Math.round(clamp(40*u,34,64))-10-fs*0.9,lw-24,Math.round(fs*0.9),SNC.me,800,true);
   } else {
     const won=P.win===me, B=[];
-    if(out) B.push([`La tua squadra · ${poNm(me)}`,P.done?(won?'Salvi!':'Retrocessi.'):'',won?'#7ee081':'#ff8a8a']);
+    if(rel) B.push([`La tua squadra · ${poNm(me)}`,won?(P.seeds[0]===me?`Salvi: restate in ${P.lname}.`:`Promossa in ${P.lname}!`):P.seeds[0]===me?'Retrocessi.':'Niente promozione.',won?'#7ee081':'#ff8a8a']);
+    else if(out) B.push([`La tua squadra · ${poNm(me)}`,P.done?(won?'Salvi!':'Retrocessi.'):'',won?'#7ee081':'#ff8a8a']);
     else B.push([`La tua squadra · ${poNm(me)}`,P.done?(won?'Promossa! Avete vinto i playoff.':`Eliminata. Sale ${poNm(P.win)}.`):'Eliminata dai playoff.',won?'#7ee081':'#ff8a8a']);
     const how=P.fmt==='c'?'Fase a gironi in gara secca (pari: passa la meglio piazzata), poi fase nazionale andata e ritorno con le terze, il posto della coppa (alla migliore 11ª) e le seconde (pari: passa la testa di serie), poi Final Four con supplementari e rigori.'
       :P.fmt==='en'?`Dalla ${poPro(P)+1}ª alla ${poPro(P)+P.seeds.length}ª: le ultime quattro si sfidano in gara secca in casa della meglio piazzata, semifinali andata e ritorno con le prime due, finale secca in campo neutro. Se è pari: supplementari e rigori.`
       :P.fmt==='es'?`Quattro squadre dopo le prime ${poPro(P)}: semifinali e finale andata e ritorno, ritorno in casa della meglio piazzata. Se il totale è pari: supplementari, poi passa la meglio piazzata (niente rigori).`
+      :rel?`La ${P.lab[P.seeds[0]]} della ${P.lname} contro la ${P.lab[P.seeds[1]]} della serie sotto: andata in casa della prima, ritorno in casa della seconda. Se il totale è pari: supplementari e rigori. Chi vince gioca in ${P.lname}.`
       :out?'Andata e ritorno, ritorno in casa della meglio piazzata: a totale pari si salva lei.'
       :`Dalla ${poPro(P)+1}ª alla ${poPro(P)+P.seeds.length}ª: turno preliminare in gara secca in casa della meglio piazzata (supplementari, poi passa lei), semifinali e finale andata e ritorno (a parità passa la meglio piazzata).`;
     B.push(['Come funzionano',how,SNC.dim]);
@@ -22777,7 +23404,7 @@ function lhRecord(tabs,rep){
         if(A.best) best=[A.best.name,A.best.tid,Math.round(A.best.avg*100)]; if(A.gk) gk=[A.gk.name,A.gk.tid,Math.round(A.gk.avg*100)];
       } else { const rows={}; for(const r of R) rows[r.id]=r; st=lhFakeStats(ids,rows); }
     }
-    const up=(rep.promo||[]).filter(p=>lgOf[p.id]===lid).map(p=>[p.id,p.po?1:0]), dn=(rep.rele||[]).filter(p=>lgOf[p.id]===lid).map(p=>p.id);
+    const up=(rep.promo||[]).filter(p=>lgOf[p.id]===lid).map(p=>[p.id,p.po===2?2:p.po?1:0]), dn=(rep.rele||[]).filter(p=>lgOf[p.id]===lid).map(p=>p.id);
     const E={y:Y,name:L.name+(L.group?` · girone ${L.group}`:``),lv:L.level||1,t,up,dn,top:st.top,ast:st.ast,best,gk,est:mine||olGet(lid)?0:1};
     const A=C.lh[lid]||(C.lh[lid]=[]); const k=A.findIndex(e=>e.y===Y); if(k>=0) A[k]=E; else A.push(E);
     if(A.length>LH.keep) A.shift();
@@ -22812,7 +23439,7 @@ function drawLeagueHist(){
   snPanel(lx-6,y0,lw+12,hh);
   const R=[], nm=id=>(snT(id)||{name:id}).name, P=E.t[0];
   R.push(['Campione',P?`${nm(P[0])} · ${P[7]} punti`:'–','#7ee081']);
-  if(E.up.length) R.push(['Promosse',E.up.map(([id,po])=>nm(id)+(po?' (playoff)':'')).join(', '),'#7ee081']);
+  if(E.up.length) R.push(['Promosse',E.up.map(([id,po])=>nm(id)+(po===2?' (spareggio)':po?' (playoff)':'')).join(', '),'#7ee081']);
   if(E.dn.length) R.push(['Retrocesse',E.dn.map(nm).join(', '),'#ff8a8a']);
   const fmtP=l=>l.length?l.map(r=>`${r[0]} (${nm(r[1])}) ${r[2]}`).join(' · '):'–';
   R.push(['Marcatori',fmtP(E.top),'#ffffff']); R.push(['Assistman',fmtP(E.ast),'#ffffff']);
@@ -23407,7 +24034,7 @@ function olTap(b){
 
 // ---------- colori delle classifiche ----------
 const ZONES={champ:['#4cd964','Campione'], cl:['#3d8bff','Champions'], el:['#ff9f1c','Europa League'], conf:['#a3abba','Conference'],
-  up:['#4cd964','Promozione'], po:['#b5ec8f','Playoff'], out1:['#ff6a2b','Playout'], rp:['#ff6a2b','Spareggio'], out:['#ff9f1c','Playout'], down:['#ff3b30','Retrocessione']};
+  up:['#4cd964','Promozione'], po:['#b5ec8f','Playoff'], rs:['#b5ec8f','Spareggio promozione'], out1:['#ff6a2b','Playout'], rp:['#ff6a2b','Spareggio'], out:['#ff9f1c','Playout'], down:['#ff3b30','Retrocessione']};
 function snEurope(L,n){ return Array.isArray(L.europe)?L.europe:n<8?[0,0,0]:[Math.max(1,Math.round(n*0.2)),Math.round(n*0.1),n>=14?1:0]; }
 function snZone(L,i,n){   // i = posizione da 0, n = squadre
   const top=(L.level||1)===1, rel=L.relegate||0, pro=L.promote||0;
@@ -23415,11 +24042,11 @@ function snZone(L,i,n){   // i = posizione da 0, n = squadre
   if(i>=n-rel-(L.relegPlayoff||0)) return 'rp';   // spareggio salvezza (Bundesliga: la 16ª)
   if((L.playout||[]).some(p=>p.includes(i+1))) return top?'out1':'out';
   if(top){ if(i===0) return 'champ'; const [a,b,c]=snEurope(L,n); return i<a?'cl':i<a+b?'el':i<a+b+c?'conf':null; }
-  return i<pro?'up':i<pro+(L.playoff||0)?'po':null;
+  return i<pro?'up':i<pro+(L.playoff||0)?'po':!L.playoff&&i<pro+relUpN(L)?'rs':null;
 }
 // come snZone, ma con la classifica vera: le seconde squadre che non possono salire lasciano il posto a chi segue
 function snZoneOf(L,tab,i){ const n=tab.length, z=snZone(L,i,n), to=(L.level||1)-1, b=id=>resBlocked(id,to); if(to<1||!tab.some(b)) return z;
-  const k=x=>x==='up'||x==='po'; if(b(tab[i])) return k(z)?null:z; const z2=snZone(L,i-tab.slice(0,i).filter(b).length,n); return k(z2)?z2:k(z)?null:z; }
+  const k=x=>x==='up'||x==='po'||x==='rs'; if(b(tab[i])) return k(z)?null:z; const z2=snZone(L,i-tab.slice(0,i).filter(b).length,n); return k(z2)?z2:k(z)?null:z; }
 // classifica (id in ordine) solo se nel campionato ci sono seconde squadre, altrimenti null
 const snZoneTab=L=>(L.level||1)>1&&SN.teams.some(id=>(snT(id)||{}).reserveOf)?snTable().map(r=>r.id):null;
 function snZoneMark(L,i,n,x,y,rh,z){ if(z===undefined) z=snZone(L,i,n); if(!z) return; ctx.fillStyle=ZONES[z][0]; rrect(ctx,x-5,y-rh*0.4,4,rh*0.8,2); ctx.fill(); }
