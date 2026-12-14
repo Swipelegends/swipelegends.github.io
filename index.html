@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='153';</script>
+<script>window.SL_WEB='154';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -21402,24 +21402,50 @@ function savesTap(x,y){
 //
 // Vale SOLO nel sito (strumenti/costruisci-sito.sh mette window.SL_WEB = numero di versione); nella pagina Claude e nel
 // gioco in sviluppo non fa niente. sw.js tiene il gioco nel telefono: si apre anche senza internet e, quando c'è rete,
-// scarica da solo la versione nuova; allora nel menu principale compare il tasto per passare a quella.
+// si aggiorna (appCheck/appUpdate): all'apertura da solo, altrimenti col tasto nel menu principale.
 const APPV=window.SL_WEB||null;
-let appNew=false, appBtn=null;
+let appNew=null, appBtn=null, verBtn=null, appBusy='', appMsg=null, appLook=0, appTouched=false;   // appNew: numero della versione nuova
 const appHome=()=>navigator.standalone===true||(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches));
 const appIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function appStart(){
   if(!APPV) return;
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}   // chiede al telefono di non cancellare i salvataggi
-  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(reg=>{
-    const see=w=>w&&w.addEventListener('statechange',()=>{ if(w.state==='activated') appNew=true; });
-    const had=!!navigator.serviceWorker.controller;   // la prima volta non è un aggiornamento
-    if(had) see(reg.installing);
-    reg.addEventListener('updatefound',()=>{ if(had) see(reg.installing); });
-    let last=Date.now();
-    document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-last>6e5){ last=Date.now(); reg.update().catch(()=>{}); } });
-  }).catch(e=>console.warn('Senza internet non disponibile',e));
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(e=>console.warn('Senza internet non disponibile',e));
+  // versione nuova: si chiede al sito il numero (versione.json) all'avvio, tornando nell'app e ogni 10 minuti
+  addEventListener('pointerdown',()=>{ appTouched=true; },{capture:true,once:true});
+  const back=()=>{ if(!document.hidden&&Date.now()-appLook>15e3) appCheck(); };
+  document.addEventListener('visibilitychange',back); addEventListener('pageshow',back); addEventListener('online',back); setInterval(back,6e5);
+  appCheck(true);
   addEventListener('orientationchange',()=>setTimeout(resize,350));   // su iPhone le misure nuove arrivano un attimo dopo
   if(appIOS()&&!appHome()) appHomeHint();
+}
+// AGGIORNAMENTI (14/12/2026, segnalazione utente: dall'icona non arrivavano). Prima ci si fidava del solo sw.js: su iPhone l'app
+// dell'icona resta viva in sottofondo e il suo aggiornamento può non partire o finire prima che la pagina lo ascolti. Ora la
+// pagina confronta da sola il numero e, per passare alla nuova, la scarica, la controlla e la mette al posto di quella tenuta
+// nel telefono (appUpdate): funziona anche se sw.js è rimasto quello vecchio.
+async function appCheck(first,ask){
+  appLook=Date.now();
+  try{
+    const r=await fetch('versione.json?t='+Date.now(),{cache:'no-store'}), v=r.ok?String((await r.json()).v||''):'';
+    if(+v>+APPV){ appNew=v;
+      // appena aperto il gioco e non ancora toccato: si aggiorna da solo (una volta per versione)
+      let done=null; try{ done=sessionStorage.getItem('sl_upd'); }catch(e){ done=v; }
+      if(first&&!appTouched&&done!==v&&state==='menu'&&menuScreen==='main'){ try{ sessionStorage.setItem('sl_upd',v); }catch(e){} await appUpdate(); }
+    } else if(ask&&v) appMsg={txt:'Hai già l’ultima versione',t:tNow};
+    else if(ask) throw new Error('nessun numero');
+  }catch(e){ if(ask) appMsg={txt:'Non riesco a controllare: serve internet',t:tNow}; }
+}
+async function appUpdate(){
+  if(appBusy) return; appBusy='Scarico la versione nuova…';
+  try{
+    const r=await fetch('index.html?t='+Date.now(),{cache:'no-store'}), html=r.ok?await r.text():'', m=/SL_WEB='([0-9.]+)'/.exec(html);
+    if(!m||+m[1]<=+APPV||!/<\/html>\s*$/i.test(html)) throw new Error('pagina non pronta');
+    if(window.caches) for(const k of await caches.keys()) if(k.startsWith('swipe-legends-')) await (await caches.open(k)).put('./',new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    for(let i=0;i<60&&(stBusy||stMode==='wait');i++) await new Promise(r=>setTimeout(r,100));   // prima finiscono i salvataggi in corso
+    if(state!=='menu'){ appBusy=''; return; }
+    try{ if(navigator.serviceWorker){ const g=await navigator.serviceWorker.getRegistration(); if(g) g.update().catch(()=>{}); } }catch(e){}
+    location.reload();
+  }catch(e){ appBusy=''; appMsg={txt:'Aggiornamento non riuscito: riprova tra poco, con internet',t:tNow}; }
 }
 // iPhone dentro Safari: i salvataggi lì possono sparire, dall'icona sulla Home no
 function appHomeHint(){
@@ -21435,12 +21461,18 @@ function appHomeHint(){
 }
 // menu principale (26-menu.js): versione in basso a destra e tasto dell'aggiornamento in alto a sinistra
 function drawAppInfo(){
-  appBtn=null; if(!APPV) return;
-  const u=Math.min(W/844,H/390);
-  text('versione '+APPV,W-10,H-10,Math.round(clamp(10*u,9,15)),'rgba(255,255,255,.75)',{weight:700,align:'right'});
-  if(appNew){ const h=Math.round(clamp(34*u,32,54)), w=Math.round(Math.min(W*0.3,250*u)); appBtn={x:16,y:16,w,h}; menuButton(appBtn,'Versione nuova: aggiorna',true); }
+  appBtn=verBtn=null; if(!APPV) return;
+  const u=Math.min(W/844,H/390), fs=Math.round(clamp(10*u,9,15)), h=Math.round(clamp(34*u,32,54));
+  if(appMsg&&tNow-appMsg.t>4000) appMsg=null;
+  const s=appMsg?appMsg.txt:`versione ${APPV} · cerca aggiornamenti`; ctx.font=`700 ${fs}px ${UI_FONT}`; const tw=ctx.measureText(s).width;
+  text(s,W-10,H-10,fs,'rgba(255,255,255,.8)',{weight:700,align:'right'}); verBtn={x:W-tw-24,y:H-30,w:tw+24,h:30};
+  if(appNew||appBusy){ const w=Math.round(Math.min(W*0.34,270*u)); appBtn={x:16,y:16,w,h}; menuButton(appBtn,appBusy||`Versione nuova ${appNew}: aggiorna`,true); }
 }
-function appTap(x,y){ if(appBtn&&inRect(x,y,appBtn)){ sfxUI(); location.reload(); return true; } return false; }
+function appTap(x,y){
+  if(appBtn&&inRect(x,y,appBtn)){ sfxUI(); appUpdate(); return true; }
+  if(verBtn&&inRect(x,y,verBtn)){ sfxUI(); if(!appBusy){ appMsg={txt:'Controllo…',t:tNow}; appCheck(false,true); } return true; }
+  return false;
+}
 </script>
 <script>
 'use strict';
