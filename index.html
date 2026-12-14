@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='168';</script>
+<script>window.SL_WEB='169';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -224,6 +224,8 @@ function validatePack(p){
       for(const k of ['promote','relegate','playoff']) if(L[k]!==undefined&&!(Number.isInteger(L[k])&&L[k]>=0&&L[k]<=12)) e.push(`campionato ${L.id}: "${k}" da 0 a 12 squadre`);
       if(L.poGroup!==undefined&&!(typeof L.poGroup==='string'&&L.poGroup)) e.push(`campionato ${L.id}: "poGroup" è il nome del gruppo di gironi che fanno i playoff insieme`);
       if(L.playoffStyle!==undefined&&!['en','es','fr','nl','be','tr','d'].includes(L.playoffStyle)) e.push(`campionato ${L.id}: "playoffStyle" può essere "en" (all'inglese) , "es" (alla spagnola) , "fr" (alla francese), "nl" (all'olandese), "be" (alla belga) o "tr" (alla turca)`);
+      if(L.split!==undefined){ const n=Array.isArray(L.teams)?L.teams.length:0, S=L.split, ok=Array.isArray(S)&&S.length>1&&S.length<=6&&S.every((g,i)=>g&&typeof g.name==='string'&&g.name.length<=30&&Array.isArray(g.pos)&&g.pos.length===2&&g.pos.every(Number.isInteger)&&g.pos[1]>g.pos[0]&&g.pos[0]===(i?S[i-1].pos[1]+1:1)&&(g.carry===undefined||(g.carry>=0&&g.carry<=1)))&&(!n||S[S.length-1].pos[1]>=n);
+        if(!ok) e.push(`campionato ${L.id}: "split" (gironi finali) deve essere un elenco come [{name, pos:[1,4], carry:1}, {name, pos:[5,8], carry:0.5}, …]: posizioni di fila dalla prima all'ultima, carry tra 0 e 1`); }
       if(L.tiebreak!==undefined&&!['gd','wins','h2h'].includes(L.tiebreak)) e.push(`campionato ${L.id}: "tiebreak" a pari punti può essere "gd" (differenza reti), "wins" (prima le vittorie) o "h2h" (prima gli scontri diretti)`);
       if(L.periods!==undefined&&!(Array.isArray(L.periods)&&L.periods.length<=6&&L.periods.every(p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isInteger(x)&&x>=1&&x<=80)&&p[0]<=p[1]))) e.push(`campionato ${L.id}: "periods" è un elenco di blocchi di giornate, es. [[1,10],[11,19]] (al massimo 6)`);
       if(L.euPlayoff!==undefined&&!(Number.isInteger(L.euPlayoff)&&L.euPlayoff>=0&&L.euPlayoff<=8)) e.push(`campionato ${L.id}: "euPlayoff" è un numero da 0 a 8`);
@@ -349,9 +351,9 @@ function applyPacks(){
     for(const L of pk.leagues||[]){
       let tgt=leagues.find(x=>x.id===L.id);
       if(!tgt){ tgt={id:L.id,name:L.name||L.id.toUpperCase(),nation:nationFor(nations,L.nation,L.flag).id,flag:L.flag||null,bench:L.bench||null,
-        level:L.level||1,group:L.group||null,promote:L.promote,relegate:L.relegate,playoff:L.playoff,poGroup:L.poGroup,poCup:L.poCup,wageCap:L.wageCap,playout:L.playout,relegPlayoff:L.relegPlayoff,playoutGap:L.playoutGap,prizePool:L.prizePool,europe:L.europe,winterBreak:L.winterBreak,rest:L.rest,playoffStyle:L.playoffStyle,periods:L.periods,tiebreak:L.tiebreak,euPlayoff:L.euPlayoff,season:L.season,breaks:L.breaks,pack:pk.id,teams:[]}; leagues.push(tgt); }
+        level:L.level||1,group:L.group||null,promote:L.promote,relegate:L.relegate,playoff:L.playoff,poGroup:L.poGroup,poCup:L.poCup,wageCap:L.wageCap,playout:L.playout,relegPlayoff:L.relegPlayoff,playoutGap:L.playoutGap,prizePool:L.prizePool,europe:L.europe,winterBreak:L.winterBreak,rest:L.rest,playoffStyle:L.playoffStyle,periods:L.periods,tiebreak:L.tiebreak,split:L.split,euPlayoff:L.euPlayoff,season:L.season,breaks:L.breaks,pack:pk.id,teams:[]}; leagues.push(tgt); }
       else{
-        for(const k of ['name','flag','bench','level','group','promote','relegate','playoff','poGroup','poCup','wageCap','playout','relegPlayoff','playoutGap','prizePool','europe','winterBreak','breaks','rest','playoffStyle','periods','tiebreak','euPlayoff','season']) if(L[k]!==undefined) tgt[k]=L[k];
+        for(const k of ['name','flag','bench','level','group','promote','relegate','playoff','poGroup','poCup','wageCap','playout','relegPlayoff','playoutGap','prizePool','europe','winterBreak','breaks','rest','playoffStyle','periods','tiebreak','split','euPlayoff','season']) if(L[k]!==undefined) tgt[k]=L[k];
         if(L.nation!==undefined) tgt.nation=nationFor(nations,L.nation,L.flag).id;
       }
       for(const T of L.teams||[]){
@@ -1838,13 +1840,56 @@ registerPack({
       {id:'angora', name:'Angora', abbr:'AGR', sym:'🐐', home:['plain','#5b2a86','#f4f4f4','#f4f4f4','#5b2a86','#f4f4f4'], away:['plain','#f4f4f4','#5b2a86','#f4f4f4','#f4f4f4','#5b2a86'], third:['plain','#1b1b22','#5b2a86','#1b1b22','#1b1b22','#5b2a86']},
       {id:'cuochi', name:'Cuochi', abbr:'CUO', sym:'🧑‍🍳', home:['plain','#d8141e','#f4f4f4','#f4f4f4','#d8141e','#f4f4f4'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
     ],
+  },{
+    // LIGA ELLENICA (Grecia, 1° livello): 14 squadre, 26 giornate; poi ci si divide in tre gironi finali (split, js/32v): 1ª–4ª scudetto con tutti i punti, 5ª–8ª Europa coi punti
+    // dimezzati, 9ª–14ª salvezza con tutti i punti. Retrocedono le ultime 2. Regole dei punti e delle retrocessioni: edizione 2025-26 (per il 2026-27 non trovate scritte).
+    // Cinque squadre erano ospiti delle coppe europee: le loro rose restano in dati/rose-ospiti.js e rose-ospiti-b.js, le altre in dati/rose-gr.js.
+    id:'gr-a', name:'LIGA ELLENICA', nation:'gr', level:1, bench:9, relegate:2, europe:[2,2,1], tiebreak:'h2h', season:[[8,21],[5,23]], winterBreak:[[12,21],[1,2]], prizePool:45,
+    split:[{name:'Girone scudetto', pos:[1,4], carry:1}, {name:'Girone Europa', pos:[5,8], carry:0.5}, {name:'Girone salvezza', pos:[9,14], carry:1}],
+    teams:[
+      {id:'allori', name:'Allori', abbr:'ALL', sym:'🌿', home:['stripes','#d8141e','#f4f4f4','#d8141e','#f4f4f4','#d8141e'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
+      {id:'colonne', name:'Colonne', abbr:'COL', sym:'🏛️', home:['plain','#0a8a44','#f4f4f4','#f4f4f4','#0a8a44','#f4f4f4'], away:['plain','#f4f4f4','#0a8a44','#f4f4f4','#f4f4f4','#0a8a44'], third:['plain','#1b1b22','#0a8a44','#1b1b22','#1b1b22','#0a8a44']},
+      {id:'torre-bianca', name:'Torre Bianca', abbr:'TBC', sym:'🗼', home:['stripes','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], away:['plain','#f4f4f4','#111111','#f4f4f4','#f4f4f4','#111111'], third:['plain','#f2c230','#111111','#111111','#f2c230','#111111']},
+      {id:'bizantini', name:'Bizantini', abbr:'BZT', sym:'👑', home:['plain','#ffd200','#111111','#111111','#ffd200','#111111'], away:['plain','#f4f4f4','#ffd200','#f4f4f4','#f4f4f4','#ffd200'], third:['plain','#1b1b22','#ffd200','#1b1b22','#1b1b22','#ffd200']},
+      {id:'labirinti', name:'Labirinti', abbr:'LBR', sym:'🌀', home:['plain','#f4f4f4','#111111','#111111','#f4f4f4','#111111'], away:['plain','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], third:['plain','#1b1b22','#ffcd00','#1b1b22','#1b1b22','#ffcd00']},
+      {id:'marziali', name:'Marziali', abbr:'MRZ', sym:'⚔️', home:['plain','#f7d117','#111111','#111111','#f7d117','#111111'], away:['plain','#f4f4f4','#f7d117','#f4f4f4','#f4f4f4','#f7d117'], third:['plain','#1b1b22','#f7d117','#1b1b22','#1b1b22','#f7d117']},
+      {id:'oracoli', name:'Oracoli', abbr:'OCL', sym:'🔮', home:['plain','#0c8f45','#1d4ea3','#1d4ea3','#0c8f45','#1d4ea3'], away:['plain','#f4f4f4','#0c8f45','#f4f4f4','#f4f4f4','#0c8f45'], third:['plain','#1b1b22','#0c8f45','#1b1b22','#1b1b22','#0c8f45']},
+      {id:'colombi', name:'Colombi', abbr:'CLM', sym:'🐦', home:['plain','#1c5fc4','#f4f4f4','#f4f4f4','#1c5fc4','#f4f4f4'], away:['plain','#f4f4f4','#1c5fc4','#f4f4f4','#f4f4f4','#1c5fc4'], third:['plain','#1b1b22','#1c5fc4','#1b1b22','#1b1b22','#1c5fc4']},
+      {id:'argonauti', name:'Argonauti', abbr:'ARU', sym:'⛵', home:['plain','#d8141e','#1d3f94','#1d3f94','#d8141e','#1d3f94'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
+      {id:'titani', name:'Titani', abbr:'TTN', sym:'🗿', home:['stripes','#f7c81e','#1d3f94','#1d3f94','#f7c81e','#1d3f94'], away:['plain','#f4f4f4','#f7c81e','#f4f4f4','#f4f4f4','#f7c81e'], third:['plain','#1b1b22','#f7c81e','#1b1b22','#1b1b22','#f7c81e']},
+      {id:'arcadi', name:'Arcadi', abbr:'ARD', sym:'🐏', home:['plain','#f7d21e','#1d4ea3','#1d4ea3','#f7d21e','#1d4ea3'], away:['plain','#f4f4f4','#f7d21e','#f4f4f4','#f4f4f4','#f7d21e'], third:['plain','#1b1b22','#f7d21e','#1b1b22','#1b1b22','#f7d21e']},
+      {id:'olivai', name:'Olivai', abbr:'OVA', sym:'🫒', home:['stripes','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], away:['plain','#f4f4f4','#111111','#f4f4f4','#f4f4f4','#111111'], third:['plain','#f2c230','#111111','#111111','#f2c230','#111111']},
+      {id:'dodici-fatiche', name:'Dodici Fatiche', abbr:'DDF', sym:'💪', home:['stripes','#1f5fbf','#f4f4f4','#1f5fbf','#1f5fbf','#f4f4f4'], away:['plain','#f4f4f4','#1f5fbf','#f4f4f4','#f4f4f4','#1f5fbf'], third:['plain','#1b1b22','#1f5fbf','#1b1b22','#1b1b22','#1f5fbf']},
+      {id:'platani', name:'Platani', abbr:'PTA', sym:'🌳', home:['halves','#1b3f8f','#d8141e','#f4f4f4','#1b3f8f','#d8141e'], away:['plain','#f4f4f4','#1b3f8f','#f4f4f4','#f4f4f4','#1b3f8f'], third:['plain','#1b1b22','#1b3f8f','#1b1b22','#1b1b22','#1b3f8f']},
+    ],
+  },{
+    // LIGA ELLENICA 2 (Grecia, 2° livello): dal 2026-27 girone unico, 16 squadre, 30 giornate, niente playoff. Salgono le prime 2 (le seconde squadre no). Retrocedono le ultime 4:
+    // spento finché non c'è la terza serie. Rose in dati/rose-gr-b.js.
+    id:'gr-b', name:'LIGA ELLENICA 2', nation:'gr', level:2, bench:9, promote:2, relegate:4, tiebreak:'h2h', season:[[9,4],[4,11]], winterBreak:[[12,21],[1,2]], prizePool:6,
+    teams:[
+      {id:'centauri', name:'Centauri', abbr:'CEU', sym:'🏹', home:['stripes','#2a6fd1','#f4f4f4','#2a6fd1','#2a6fd1','#f4f4f4'], away:['plain','#f4f4f4','#2a6fd1','#f4f4f4','#f4f4f4','#2a6fd1'], third:['plain','#1b1b22','#2a6fd1','#1b1b22','#1b1b22','#2a6fd1']},
+      {id:'leoni-di-pietra', name:'Leoni di Pietra', abbr:'LDP', sym:'🦁', home:['plain','#d8141e','#f4f4f4','#f4f4f4','#d8141e','#f4f4f4'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
+      {id:'fenici', name:'Fenici', abbr:'FNC', sym:'🔥', home:['stripes','#f7c81e','#1d4ea3','#1d4ea3','#f7c81e','#1d4ea3'], away:['plain','#f4f4f4','#f7c81e','#f4f4f4','#f4f4f4','#f7c81e'], third:['plain','#1b1b22','#f7c81e','#1b1b22','#1b1b22','#f7c81e']},
+      {id:'ionici', name:'Ionici', abbr:'IOC', sym:'🌊', home:['stripes','#c8141e','#1d3f94','#1d3f94','#c8141e','#1d3f94'], away:['plain','#f4f4f4','#c8141e','#f4f4f4','#f4f4f4','#c8141e'], third:['plain','#1b1b22','#c8141e','#1b1b22','#1b1b22','#c8141e']},
+      {id:'torrette', reserveOf:'torre-bianca', name:'Torrette', abbr:'TBB', sym:'🗼', home:['stripes','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], away:['plain','#f4f4f4','#111111','#f4f4f4','#f4f4f4','#111111'], third:['plain','#f2c230','#111111','#111111','#f2c230','#111111']},
+      {id:'belvedere', name:'Belvedere', abbr:'BVD', sym:'🌇', home:['plain','#1b3f8f','#f4f4f4','#f4f4f4','#1b3f8f','#f4f4f4'], away:['plain','#f4f4f4','#1b3f8f','#f4f4f4','#f4f4f4','#1b3f8f'], third:['plain','#1b1b22','#1b3f8f','#1b1b22','#1b1b22','#1b3f8f']},
+      {id:'piccoli-allori', reserveOf:'allori', name:'Piccoli Allori', abbr:'PAL', sym:'🌿', home:['stripes','#d8141e','#f4f4f4','#d8141e','#d8141e','#f4f4f4'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
+      {id:'tessali', name:'Tessali', abbr:'TSL', sym:'🐎', home:['plain','#8a1538','#f4f4f4','#f4f4f4','#8a1538','#f4f4f4'], away:['plain','#f4f4f4','#8a1538','#f4f4f4','#f4f4f4','#8a1538'], third:['plain','#1b1b22','#8a1538','#1b1b22','#1b1b22','#8a1538']},
+      {id:'retsinai', name:'Retsinai', abbr:'RTS', sym:'🍇', home:['plain','#1f6fc4','#f4f4f4','#1f6fc4','#1f6fc4','#f4f4f4'], away:['plain','#f4f4f4','#1f6fc4','#f4f4f4','#f4f4f4','#1f6fc4'], third:['plain','#1b1b22','#1f6fc4','#1b1b22','#1b1b22','#1f6fc4']},
+      {id:'delta-d-oro', name:'Delta d’Oro', abbr:'DLO', sym:'🦩', home:['plain','#0e8a48','#f4f4f4','#0e8a48','#0e8a48','#f4f4f4'], away:['plain','#f4f4f4','#0e8a48','#f4f4f4','#f4f4f4','#0e8a48'], third:['plain','#1b1b22','#0e8a48','#1b1b22','#1b1b22','#0e8a48']},
+      {id:'arcadini', reserveOf:'arcadi', name:'Arcadini', abbr:'ADN', sym:'🐏', home:['plain','#f7d21e','#1d4ea3','#1d4ea3','#f7d21e','#1d4ea3'], away:['plain','#f4f4f4','#f7d21e','#f4f4f4','#f4f4f4','#f7d21e'], third:['plain','#1b1b22','#f7d21e','#1b1b22','#1b1b22','#f7d21e']},
+      {id:'cicladi', name:'Cicladi', abbr:'CCD', sym:'🏝️', home:['plain','#f4f4f4','#1f7fd1','#1f7fd1','#f4f4f4','#1f7fd1'], away:['plain','#1f7fd1','#f4f4f4','#1f7fd1','#1f7fd1','#f4f4f4'], third:['plain','#1b1b22','#ffcd00','#1b1b22','#1b1b22','#ffcd00']},
+      {id:'torri-d-elide', name:'Torri d’Elide', abbr:'TEL', sym:'🏛️', home:['halves','#d8141e','#111111','#111111','#d8141e','#111111'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
+      {id:'traci', name:'Traci', abbr:'TRC', sym:'🐴', home:['plain','#0c7a3c','#f4f4f4','#f4f4f4','#0c7a3c','#f4f4f4'], away:['plain','#f4f4f4','#0c7a3c','#f4f4f4','#f4f4f4','#0c7a3c'], third:['plain','#1b1b22','#0c7a3c','#1b1b22','#1b1b22','#0c7a3c']},
+      {id:'tartarughe', name:'Tartarughe', abbr:'TAU', sym:'🐢', home:['plain','#1f7fd1','#f7d21e','#1f7fd1','#1f7fd1','#f7d21e'], away:['plain','#f4f4f4','#1f7fd1','#f4f4f4','#f4f4f4','#1f7fd1'], third:['plain','#1b1b22','#1f7fd1','#1b1b22','#1b1b22','#1f7fd1']},
+      {id:'lira-d-oro', name:'Lira d’Oro', abbr:'LRA', sym:'🪕', home:['stripes','#d8141e','#111111','#111111','#d8141e','#111111'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
+    ],
   }],
   // SQUADRE OSPITI: club di paesi che non hanno ancora il campionato; giocano solo le coppe europee (niente mercato, niente giornate).
   // Quando arriva il campionato del loro paese basta metterle li' dentro con lo stesso id. Rose in dati/rose-ospiti.js.
   guests:[
     {id:'sarti', nation:'cz', name:'Sarti', abbr:'SRT', sym:'🪡', home:['halves','#d8141e','#f4f4f4','#f4f4f4','#d8141e','#f4f4f4'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
     {id:'talpe', nation:'ua', name:'Talpe', abbr:'TLP', sym:'🔦', home:['stripes','#f26b1d','#111111','#111111','#f26b1d','#111111'], away:['plain','#f4f4f4','#f26b1d','#f4f4f4','#f4f4f4','#f26b1d'], third:['plain','#1b1b22','#f26b1d','#1b1b22','#1b1b22','#f26b1d']},
-    {id:'bizantini', nation:'gr', name:'Bizantini', abbr:'BZT', sym:'👑', home:['plain','#ffd200','#111111','#111111','#ffd200','#111111'], away:['plain','#f4f4f4','#ffd200','#f4f4f4','#f4f4f4','#ffd200'], third:['plain','#1b1b22','#ffd200','#1b1b22','#1b1b22','#ffd200']},
     {id:'crostate', nation:'at', name:'Crostate', abbr:'CTT', sym:'🥧', home:['stripes','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], away:['plain','#f4f4f4','#111111','#f4f4f4','#f4f4f4','#111111'], third:['plain','#f2c230','#111111','#111111','#f2c230','#111111']},
     {id:'drakkar', nation:'no', name:'Drakkar', abbr:'DRK', sym:'⛵', home:['plain','#14284f','#f4f4f4','#f4f4f4','#14284f','#f4f4f4'], away:['plain','#f4f4f4','#14284f','#f4f4f4','#f4f4f4','#14284f'], third:['plain','#1b1b22','#14284f','#1b1b22','#1b1b22','#14284f']},
     {id:'danubiani', nation:'sk', name:'Danubiani', abbr:'DNB', sym:'🌊', home:['plain','#3aa0dc','#f4f4f4','#f4f4f4','#3aa0dc','#f4f4f4'], away:['plain','#f4f4f4','#3aa0dc','#f4f4f4','#f4f4f4','#3aa0dc'], third:['plain','#1b1b22','#3aa0dc','#1b1b22','#1b1b22','#3aa0dc']},
@@ -1855,12 +1900,10 @@ registerPack({
     {id:'scacchisti', nation:'hr', name:'Scacchisti', abbr:'SCC', sym:'♟️', home:['plain','#1a56a8','#f4f4f4','#1a56a8','#1a56a8','#f4f4f4'], away:['plain','#f4f4f4','#1a56a8','#f4f4f4','#f4f4f4','#1a56a8'], third:['plain','#1b1b22','#1a56a8','#1b1b22','#1b1b22','#1a56a8']},
     {id:'tre-stelle', nation:'si', name:'Tre Stelle', abbr:'TSE', sym:'⭐', home:['plain','#ffd200','#1a56a8','#1a56a8','#ffd200','#1a56a8'], away:['plain','#f4f4f4','#ffd200','#f4f4f4','#f4f4f4','#ffd200'], third:['plain','#1b1b22','#ffd200','#1b1b22','#1b1b22','#ffd200']},
     {id:'cammelli', nation:'il', name:'Cammelli', abbr:'CML', sym:'🐪', home:['plain','#d8141e','#f4f4f4','#d8141e','#d8141e','#f4f4f4'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
-    {id:'allori', nation:'gr', name:'Allori', abbr:'ALL', sym:'🌿', home:['stripes','#d8141e','#f4f4f4','#d8141e','#f4f4f4','#d8141e'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
     {id:'gladiatori', nation:'cz', name:'Gladiatori', abbr:'GLD', sym:'🗡️', home:['plain','#7a1832','#f4f4f4','#f4f4f4','#7a1832','#ffd200'], away:['plain','#f4f4f4','#7a1832','#f4f4f4','#f4f4f4','#7a1832'], third:['plain','#1b1b22','#7a1832','#1b1b22','#1b1b22','#7a1832']},
     {id:'spazzacamini', nation:'at', name:'Spazzacamini', abbr:'SPZ', sym:'🧹', home:['plain','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], away:['plain','#f4f4f4','#111111','#f4f4f4','#f4f4f4','#111111'], third:['plain','#f2c230','#111111','#111111','#f2c230','#111111']},
     {id:'luppoli', nation:'cz', name:'Luppoli', abbr:'LPL', sym:'🍻', home:['halves','#d8141e','#1a56a8','#f4f4f4','#1a56a8','#f4f4f4'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
     {id:'canterini', nation:'no', name:'Canterini', abbr:'CNR', sym:'🐤', home:['plain','#ffd200','#111111','#111111','#ffd200','#111111'], away:['plain','#f4f4f4','#ffd200','#f4f4f4','#f4f4f4','#ffd200'], third:['plain','#1b1b22','#ffd200','#1b1b22','#1b1b22','#ffd200']},
-    {id:'labirinti', nation:'gr', name:'Labirinti', abbr:'LBR', sym:'🌀', home:['plain','#f4f4f4','#111111','#111111','#f4f4f4','#111111'], away:['plain','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], third:['plain','#1b1b22','#ffcd00','#1b1b22','#1b1b22','#ffcd00']},
     {id:'trifogli', nation:'cy', name:'Trifogli', abbr:'TFG', sym:'☘️', home:['plain','#0a8a44','#f4f4f4','#f4f4f4','#0a8a44','#f4f4f4'], away:['plain','#f4f4f4','#0a8a44','#f4f4f4','#f4f4f4','#0a8a44'], third:['plain','#1b1b22','#0a8a44','#1b1b22','#1b1b22','#0a8a44']},
     {id:'albicocche', nation:'am', name:'Albicocche', abbr:'ABC', sym:'🍑', home:['plain','#1a56a8','#f26b1d','#1a56a8','#1a56a8','#f26b1d'], away:['plain','#f4f4f4','#1a56a8','#f4f4f4','#f4f4f4','#1a56a8'], third:['plain','#1b1b22','#1a56a8','#1b1b22','#1b1b22','#1a56a8']},
     {id:'boscaioli', nation:'pl', name:'Boscaioli', abbr:'BOS', sym:'🪓', home:['stripes','#ffd200','#d8141e','#d8141e','#ffd200','#d8141e'], away:['plain','#f4f4f4','#ffd200','#f4f4f4','#f4f4f4','#ffd200'], third:['plain','#1b1b22','#ffd200','#1b1b22','#1b1b22','#ffd200']},
@@ -1870,7 +1913,6 @@ registerPack({
     {id:'fisarmoniche', nation:'ro', name:'Fisarmoniche', abbr:'FSM', sym:'🪗', home:['plain','#1a56a8','#f4f4f4','#f4f4f4','#1a56a8','#f4f4f4'], away:['plain','#f4f4f4','#1a56a8','#f4f4f4','#f4f4f4','#1a56a8'], third:['plain','#1b1b22','#1a56a8','#1b1b22','#1b1b22','#1a56a8']},
     {id:'lacustri', nation:'ch', name:'Lacustri', abbr:'LCS', sym:'🚤', home:['plain','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], away:['plain','#f4f4f4','#111111','#f4f4f4','#f4f4f4','#111111'], third:['plain','#f2c230','#111111','#111111','#f2c230','#111111']},
     {id:'fiordi', nation:'no', name:'Fiordi', abbr:'FRD', sym:'🏞️', home:['plain','#d8141e','#f4f4f4','#f4f4f4','#d8141e','#f4f4f4'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
-    {id:'colonne', nation:'gr', name:'Colonne', abbr:'COL', sym:'🏛️', home:['plain','#0a8a44','#f4f4f4','#f4f4f4','#0a8a44','#f4f4f4'], away:['plain','#f4f4f4','#0a8a44','#f4f4f4','#f4f4f4','#0a8a44'], third:['plain','#1b1b22','#0a8a44','#1b1b22','#1b1b22','#0a8a44']},
     {id:'biscottieri', nation:'dk', name:'Biscottieri', abbr:'BIC', sym:'🍪', home:['plain','#ffd200','#d8141e','#d8141e','#ffd200','#d8141e'], away:['plain','#f4f4f4','#ffd200','#f4f4f4','#f4f4f4','#ffd200'], third:['plain','#1b1b22','#ffd200','#1b1b22','#1b1b22','#ffd200']},
     {id:'vele-bianche', nation:'dk', name:'Vele Bianche', abbr:'VBI', sym:'🚣', home:['plain','#f4f4f4','#1a56a8','#1a56a8','#f4f4f4','#1a56a8'], away:['plain','#1a56a8','#f4f4f4','#1a56a8','#1a56a8','#f4f4f4'], third:['plain','#1b1b22','#ffcd00','#1b1b22','#1b1b22','#ffcd00']},
     {id:'sirenette', nation:'dk', name:'Sirenette', abbr:'SRN', sym:'🧜', home:['plain','#f4f4f4','#14284f','#f4f4f4','#f4f4f4','#14284f'], away:['plain','#14284f','#f4f4f4','#14284f','#14284f','#f4f4f4'], third:['plain','#1b1b22','#ffcd00','#1b1b22','#1b1b22','#ffcd00']},
@@ -1893,7 +1935,6 @@ registerPack({
     {id:'cestisti', nation:'lt', name:'Cestisti', abbr:'CTS', sym:'🏀', home:['plain','#0a8a44','#f4f4f4','#0a8a44','#0a8a44','#f4f4f4'], away:['plain','#f4f4f4','#0a8a44','#f4f4f4','#f4f4f4','#0a8a44'], third:['plain','#1b1b22','#0a8a44','#1b1b22','#1b1b22','#0a8a44']},
     {id:'saune', nation:'fi', name:'Saune', abbr:'SAU', sym:'🧖', home:['plain','#ffd200','#111111','#111111','#ffd200','#111111'], away:['plain','#f4f4f4','#ffd200','#f4f4f4','#f4f4f4','#ffd200'], third:['plain','#1b1b22','#ffd200','#1b1b22','#1b1b22','#ffd200']},
     {id:'zampogne', nation:'sc', name:'Zampogne', abbr:'ZMP', sym:'🥁', home:['plain','#1a3fa8','#f4f4f4','#f4f4f4','#111111','#d8141e'], away:['plain','#f4f4f4','#1a3fa8','#f4f4f4','#f4f4f4','#1a3fa8'], third:['plain','#1b1b22','#1a3fa8','#1b1b22','#1b1b22','#1a3fa8']},
-    {id:'torre-bianca', nation:'gr', name:'Torre Bianca', abbr:'TBC', sym:'🗼', home:['stripes','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], away:['plain','#f4f4f4','#111111','#f4f4f4','#f4f4f4','#111111'], third:['plain','#f2c230','#111111','#111111','#f2c230','#111111']},
     {id:'lungomare', nation:'il', name:'Lungomare', abbr:'LMR', sym:'🏖️', home:['plain','#ffd200','#1a56a8','#1a56a8','#ffd200','#1a56a8'], away:['plain','#f4f4f4','#ffd200','#f4f4f4','#f4f4f4','#ffd200'], third:['plain','#1b1b22','#ffd200','#1b1b22','#1b1b22','#ffd200']},
     {id:'girasoli', nation:'ua', name:'Girasoli', abbr:'GSL', sym:'🌻', home:['plain','#f4f4f4','#1a56a8','#f4f4f4','#f4f4f4','#1a56a8'], away:['plain','#1a56a8','#f4f4f4','#1a56a8','#1a56a8','#f4f4f4'], third:['plain','#1b1b22','#ffcd00','#1b1b22','#1b1b22','#ffcd00']},
     {id:'cavalieri', nation:'az', name:'Cavalieri', abbr:'CVR', sym:'🏇', home:['stripes','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], away:['plain','#f4f4f4','#111111','#f4f4f4','#f4f4f4','#111111'], third:['plain','#f2c230','#111111','#111111','#f2c230','#111111']},
@@ -2062,6 +2103,22 @@ registerPack({
     {id:'supercoppa-tr', name:'Supercoppa Anatolica', short:'Supercoppa', kind:'supercup', nation:'tr', drawRule:'pens', start:[1,4], inBreak:true, dates:[[1,5],[1,6]], days:[1,2], finalDay:6,
       entrants:[{competition:'coppa-anatolica', pos:[1,2]}, {competition:'tr-a', pos:[1,2]}],
       phases:[{id:'finali', name:'Final Four', type:'knockout', legs:1, finalLegs:1, neutral:'all', draw:'bracket', order:'entry'}]},
+    // GRECIA: coppa nazionale come quella vera del 2026-27. Primo turno in gara secca tra le squadre di Liga Ellenica 2 (senza le seconde squadre) e quelle della prima serie che
+    // non giocano in Europa; poi girone unico a 16 con 4 partite a testa (2 in casa), in cui entrano le prime 5: le prime 4 ai quarti, 5ª–12ª agli spareggi. Gara secca, semifinali
+    // andata e ritorno, finale in campo neutro. Pari: subito i rigori, supplementari solo in finale. (Nella realtà c'è anche la vincitrice della coppa dei dilettanti.)
+    {id:'coppa-ellenica', name:'Coppa Ellenica', short:'Coppa', kind:'cup', nation:'gr', drawRule:'pens', start:[8,18], early:true, inBreak:true, dates:[[8,19],[9,2],[9,23],[10,28],[12,2],[12,22],[1,13],[2,3],[2,10],[5,12]], noReserve:true,
+      entrants:[{league:'gr-a', pos:[6,14]}, {league:'gr-b', pos:[1,13]}],
+      phases:[
+        {id:'primo', name:'Primo turno', type:'knockout', legs:1, draw:'random', rounds:1, to:'girone'},
+        {id:'girone', name:'Fase campionato', type:'league', matches:4, pots:4, legs:1, tiebreak:['points','gd','gf'], entrants:[{league:'gr-a', pos:[1,5]}],
+          advance:[{pos:[1,4], to:'quarti'}, {pos:[5,12], to:'spareggi'}, {pos:[13,16], to:'out'}]},
+        {id:'spareggi', name:'Spareggi', type:'knockout', legs:1, draw:'bracket', home:'seed', rounds:1, to:'quarti'},
+        {id:'quarti', name:'Fase finale', type:'knockout', legs:1, legsFrom:4, draw:'bracket', home:'seed', rounds:2, to:'finale'},
+        {id:'finale', name:'Finale', type:'knockout', legs:1, finalLegs:1, neutral:true, draw:'random', drawRule:'et'}]},
+    // campione contro vincitrice della coppa (se è la stessa, la finalista), gara secca in campo neutro, pari: subito i rigori
+    {id:'supercoppa-gr', name:'Supercoppa Ellenica', short:'Supercoppa', kind:'supercup', nation:'gr', drawRule:'pens', start:[8,21],
+      entrants:[{league:'gr-a', pos:[1,1]}, {competition:'coppa-ellenica', winner:true}],
+      phases:[{id:'finale', name:'Finale', type:'knockout', legs:1, finalLegs:1, neutral:true, draw:'seeded'}]},
     // CORONA DEI CAMPIONI: la coppa europea piu' importante (formato 2026-27: 36 squadre, girone unico con 8 partite, 2 avversarie per fascia, prime 8 agli
     // ottavi, 9a-24a agli spareggi, finale a giugno in campo neutro). "first" = le 36 vere del 2026-27. Dalla seconda stagione: posti per classifica
     // (gli accessi 2027-28: 4 alle prime quattro nazioni piu' il 5o posto a Inghilterra e Spagna, 3 Francia, 2 Portogallo, 1 Olanda, Belgio e Turchia),
@@ -2073,8 +2130,8 @@ registerPack({
         {guests:'cz', pos:[1,1]},
         {competition:'corona', winner:true, orElse:{qualify:[{guests:'*', pos:[1,1]}], n:1}},
         {competition:'scettro', winner:true, orElse:{qualify:[{competition:'fr-a', pos:[4,4]},{competition:'pt-a', pos:[3,3]},{competition:'nl-a', pos:[2,2]},{competition:'be-a', pos:[2,2]},{competition:'tr-a', pos:[2,2]}], n:1}},
-        {qualify:[{guests:'*', pos:[1,1]}], n:5},
-        {qualify:[{competition:'fr-a', pos:[4,4]},{competition:'pt-a', pos:[3,3]},{competition:'nl-a', pos:[2,2]},{competition:'be-a', pos:[2,2]},{competition:'tr-a', pos:[2,2]},{guests:'cz', pos:[2,2]},{guests:'gr', pos:[2,2]},{guests:'no', pos:[2,2]},{guests:'at', pos:[2,2]},{guests:'sc', pos:[2,2]}], n:2}],
+        {qualify:[{competition:'gr-a', pos:[1,1]},{guests:'*', pos:[1,1]}], n:5},
+        {qualify:[{competition:'fr-a', pos:[4,4]},{competition:'pt-a', pos:[3,3]},{competition:'nl-a', pos:[2,2]},{competition:'be-a', pos:[2,2]},{competition:'tr-a', pos:[2,2]},{guests:'cz', pos:[2,2]},{competition:'gr-a', pos:[2,2]},{guests:'no', pos:[2,2]},{guests:'at', pos:[2,2]},{guests:'sc', pos:[2,2]}], n:2}],
       phases:[
         {id:'girone', name:'Fase campionato', type:'league', matches:8, pots:4, legs:1, tiebreak:['points','gd','gf','away','wins'],
           advance:[{pos:[1,8], to:'ottavi'}, {pos:[9,24], to:'spareggi'}, {pos:[25,36], to:'out'}]},
@@ -2091,7 +2148,7 @@ registerPack({
         {competition:'medaglione', winner:true, orElse:{qualify:[{out:'corona'}], n:1}},
         {qualify:[{out:'corona'}], n:11},
         {qualify:[{out:'corona'},{competition:'pt-a', pos:[4,4]},{competition:'nl-a', pos:[3,3]},{competition:'coppa-belgica', winner:true, orElse:{competition:'be-a', pos:[3,3]}},{competition:'be-a', pos:[3,3]},
-          {competition:'coppa-anatolica', winner:true, orElse:{competition:'tr-a', pos:[3,3]}},{competition:'tr-a', pos:[3,3]},{guests:'*', pos:[2,2]},{guests:'cz', pos:[3,3]},{guests:'gr', pos:[3,3]},{guests:'no', pos:[3,3]},{guests:'at', pos:[3,3]},{guests:'sc', pos:[3,3]},{guests:'dk', pos:[3,3]}], n:12}],
+          {competition:'coppa-anatolica', winner:true, orElse:{competition:'tr-a', pos:[3,3]}},{competition:'tr-a', pos:[3,3]},{guests:'*', pos:[2,2]},{guests:'cz', pos:[3,3]},{competition:'gr-a', pos:[3,3]},{guests:'no', pos:[3,3]},{guests:'at', pos:[3,3]},{guests:'sc', pos:[3,3]},{guests:'dk', pos:[3,3]}], n:12}],
       phases:[
         {id:'girone', name:'Fase campionato', type:'league', matches:8, pots:4, legs:1, tiebreak:['points','gd','gf','away','wins'],
           advance:[{pos:[1,8], to:'ottavi'}, {pos:[9,24], to:'spareggi'}, {pos:[25,36], to:'out'}]},
@@ -2101,7 +2158,7 @@ registerPack({
       first:['rocca','frutteti','tempesta','foresta-nera','albatros','dea','lancieri','filatoi','bisonti','arcivescovi','azzurroni','fisarmoniche','lacustri','fiordi','colonne','biscottieri','vele-bianche','sirenette','comete','via-antica','merluzzi','brughiere','bucanieri','perline','mele-doro','armigeri','calici','cuori','afroditi','lottatori','marmotte','stambecchi','ambra','bertucce','cestisti','saune'],
       entrants:[{qualify:[{out:'scettro'}], n:12},
         {qualify:[{out:'scettro'},{competition:'coppa-lega-en', winner:true, orElse:{competition:'en-a', pos:[7,7]}},{competition:'it-a', pos:[6,6]},{competition:'es-a', pos:[7,7]},{competition:'de-a', pos:[6,6]},{competition:'fr-a', pos:[6,6]},{competition:'pt-a', pos:[5,5]},
-          {qualify:[{competition:'nl-a', pos:[4,7]}], n:1},{competition:'be-a', pos:[4,4]},{competition:'tr-a', pos:[4,4]},{guests:'*', pos:[1,5]}], n:24}],
+          {qualify:[{competition:'nl-a', pos:[4,7]}], n:1},{competition:'be-a', pos:[4,4]},{competition:'tr-a', pos:[4,4]},{competition:'coppa-ellenica', winner:true, orElse:{competition:'gr-a', pos:[4,4]}},{guests:'*', pos:[1,5]}], n:24}],
       phases:[
         {id:'girone', name:'Fase campionato', type:'league', matches:6, pots:6, legs:1, tiebreak:['points','gd','gf','away','wins'],
           advance:[{pos:[1,8], to:'ottavi'}, {pos:[9,24], to:'spareggi'}, {pos:[25,36], to:'out'}]},
@@ -17233,6 +17290,829 @@ registerPack({
 </script>
 <script>
 'use strict';
+// Swipe Legends · ROSE della LIGA ELLENICA (Grecia, 1° livello, stagione 2026-27), pacchetto di modifica come dati/rose-b.js.
+// Nomi dei giocatori STORPIATI; squadre con nomi inventati (dati/base.js, campionato gr-a).
+// Dati reali dalle rose pubbliche: ruolo, anno di nascita, altezza, nazionalita', numero, valore di mercato ("value", milioni) e scadenza.
+// ovr = forza stimata da valore ed eta'; aspetto dei piu' noti scritto a mano.
+registerPack({
+  format:1, id:'base-rose-gr', name:'Swipe Legends · Rose Liga Ellenica 2026-27', version:'1.0', author:'Swipe Legends',
+  teams:[
+    {id:'marziali', level:68, formation:'4-2-3-1', style:'possesso', players:[
+      {role:'POR',name:'Ricardo Velhi',short:'Velhi',nation:'pt',number:33,look:{height:188},born:1998,ovr:71,value:3.5,contract:2030},
+      {role:'TS',name:'Omar Richerds',short:'Richerds',nation:'en',number:3,look:{skin:5,hair:'black',style:'short',beard:'stubble',height:174},born:1998,ovr:66,value:2,contract:2030},
+      {role:'DC',name:'Bosko Sutali',short:'Sutali',nation:'hr',number:44,look:{height:188},born:2000,ovr:66,value:1.8,contract:2027},
+      {role:'DC',name:'Fabieni',short:'Fabieni',nation:'br',number:4,look:{skin:4,hair:'black',style:'short',beard:'stubble',height:188},born:1991,ovr:66,value:0.45,contract:2027},
+      {role:'TD',name:'Noah Fadigo',short:'Fadigo',nation:'sn',number:27,look:{skin:5,hair:'black',style:'short',beard:'none',height:187},born:1999,ovr:66,value:2,contract:2028},
+      {role:'MED',name:'Uros Racec',short:'Racec',nation:'rs',number:10,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:193},born:1998,ovr:68,value:3,contract:2029},
+      {role:'MED',name:'Tom Dele-Bashiro',short:'Dele-Bashiro',nation:'ng',number:20,look:{height:178},born:1999,ovr:65,value:1.5,contract:2029},
+      {role:'AS',name:'Brumo',short:'Brumo',nation:'pt',number:77,look:{skin:6,hair:'black',style:'short',beard:'stubble',height:173},born:1994,ovr:69,value:2.5,contract:2027},
+      {role:'TRQ',name:'Manu Garcío',short:'Garcío',nation:'es',number:5,look:{skin:1,hair:'darkbrown',style:'short',beard:'stubble',height:169},born:1998,ovr:69,value:4,contract:2029},
+      {role:'AD',name:'Benjamín Gerré',short:'Gerré',nation:'ar',number:7,look:{skin:1,hair:'darkbrown',style:'short',beard:'stubble',height:172},born:2000,ovr:68,value:3.5},
+      {role:'ATT',name:'Loren Merón',short:'Merón',nation:'es',number:80,look:{skin:1,hair:'darkbrown',style:'short',beard:'full',height:185},born:1993,ovr:70,value:2,contract:2027},
+      {role:'ATT',name:'Rafa Mer',short:'Mer',nation:'es',number:17,look:{skin:1,hair:'darkbrown',style:'short',beard:'full',height:191},born:1997,ovr:69,value:4,contract:2027},
+      {role:'ATT',name:'Christian Kouemé',short:'Kouemé',nation:'ci',number:8,look:{skin:6,hair:'black',style:'short',beard:'none',height:193},born:1997,ovr:66,value:1.8,contract:2027},
+      {role:'TRQ',name:'Fredrik Jensan',short:'Jensan',nation:'fi',number:97,look:{skin:0,hair:'blond',style:'short',beard:'stubble',height:183},born:1997,ovr:66,value:2,contract:2028},
+      {role:'AD',name:'Sebastián Palacies',short:'Palacies',nation:'ar',number:34,look:{height:169},born:1992,ovr:66,value:0.7,contract:2028},
+      {role:'ATT',name:'Tino Kadeweri',short:'Kadeweri',nation:'zw',number:9,look:{skin:6,hair:'black',style:'short',beard:'none',height:183},born:1996,ovr:65,value:1.5,contract:2028},
+      {role:'TD',name:'Jérémy Petres',short:'Petres',nation:'fr',number:2,look:{height:183},born:1998,ovr:64,value:1.2,contract:2030},
+      {role:'MED',name:'Martin Honglo',short:'Honglo',nation:'cm',number:18,look:{skin:6,hair:'black',style:'short',beard:'none',height:182},born:1998,ovr:64,value:1.2,contract:2029},
+      {role:'AS',name:'Othmane Boussaed',short:'Boussaed',nation:'be',number:49,look:{skin:3,hair:'black',style:'short',beard:'stubble',height:166},born:2000,ovr:64,value:1.2,contract:2028},
+      {role:'CC',name:'K. Galanopoules',short:'Galanopoules',nation:'gr',number:6,look:{skin:1,hair:'darkbrown',style:'short',beard:'full',height:172},born:1997,ovr:63,value:0.9,contract:2027},
+      {role:'ATT',name:'Migouel Alfarelo',short:'Alfarelo',nation:'fr',number:19,look:{skin:1,hair:'darkbrown',style:'short',beard:'stubble',height:173},born:1997,ovr:61,value:0.6,contract:2028},
+      {role:'AD',name:'Giannis Gianniotes',short:'Gianniotes',nation:'gr',number:70,look:{skin:1,hair:'darkbrown',style:'short',beard:'full',height:174},born:1993,ovr:60,value:0.2,contract:2027},
+      {role:'POR',name:'Lovro Majkec',short:'Majkec',nation:'hr',number:21,look:{height:190},born:1999,ovr:60,value:0.5,contract:2028},
+      {role:'POR',name:'Sokratis Dioudes',short:'Dioudes',nation:'gr',number:1,look:{skin:1,hair:'darkbrown',style:'short',beard:'stubble',height:189},born:1993,ovr:60,value:0.2,contract:2027},
+      {role:'CC',name:'Michalis Voriazides',short:'Voriazides',nation:'gr',number:22,look:{height:179},pot:64,born:2004,ovr:56,value:0.4,contract:2029},
+      {role:'POR',name:'Apostolos Barbopoules',short:'Barbopoules',nation:'gr',number:24,born:2001,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Christos Kamtses',short:'Kamtses',nation:'gr',number:30,look:{height:196},pot:54,born:2007,ovr:50,value:0.025,contract:2029},
+      {role:'CC',name:'Diallo Sanousso',short:'Sanousso',nation:'ci',number:14,look:{height:175},pot:52,born:2006,ovr:50,value:0.025,contract:2029},
+      {role:'TRQ',name:'Konstantinos Charoupes',short:'Charoupes',nation:'gr',number:41,pot:61,born:2007,ovr:50,value:0.15,contract:2027},
+      {role:'TRQ',name:'Mamadou Gneng',short:'Gneng',nation:'sn',number:25,look:{height:180},pot:58,born:2006,ovr:50,value:0.1,contract:2029},
+      {role:'DC',name:'Matar Thiem',short:'Thiem',nation:'sn',number:45,pot:61,born:2008,ovr:50,value:0.1,contract:2030},
+      {role:'CC',name:'S. Papasarafianes',short:'Papasarafianes',nation:'gr',number:29,look:{height:181},pot:60,born:2009,ovr:50,value:0.05,contract:2028}]},
+    {id:'oracoli', level:63, formation:'4-2-3-1', style:'contropiede', players:[
+      {role:'POR',name:'Niv Eliaso',short:'Eliaso',nation:'il',number:55,look:{height:188},pot:65,born:2002,ovr:61,value:0.8,contract:2027},
+      {role:'TS',name:'Marios Viches',short:'Viches',nation:'gr',number:3,look:{height:180},born:2000,ovr:63,value:1,contract:2029},
+      {role:'DC',name:'Jonathan Panzi',short:'Panzi',nation:'en',number:4,look:{skin:5,hair:'black',style:'short',beard:'none',height:188},born:2000,ovr:65,value:1.5,contract:2027},
+      {role:'DC',name:'Norbert Gyömbéro',short:'Gyömbéro',nation:'sk',number:5,look:{skin:1,hair:'darkbrown',style:'buzz',beard:'full',height:189},born:1992,ovr:65,value:0.5,contract:2027},
+      {role:'TD',name:'Alexandru Panteo',short:'Panteo',nation:'ro',number:2,look:{height:179},pot:65,born:2003,ovr:59,value:0.7,contract:2027},
+      {role:'MED',name:'Adrian Șot',short:'Șot',nation:'ro',number:15,look:{height:186},born:1999,ovr:67,value:2.5,contract:2027},
+      {role:'MED',name:'Mohamed Elnany',short:'Elnany',nation:'eg',number:6,look:{skin:3,hair:'black',style:'short',beard:'full',height:180},born:1992,ovr:67,value:0.8,contract:2027},
+      {role:'AS',name:'Agustín Urzo',short:'Urzo',nation:'ar',number:11,look:{height:180},born:2000,ovr:62,value:0.8,contract:2027},
+      {role:'CC',name:'Giannis Kosto',short:'Kosto',nation:'cy',number:18,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:170},born:2000,ovr:64,value:1.2,contract:2028},
+      {role:'AD',name:'Gregorio Rodríguaz',short:'Rodríguaz',nation:'ar',number:27,look:{height:180},born:2000,ovr:61,value:0.7,contract:2027},
+      {role:'ATT',name:'Ognjen Ozegovec',short:'Ozegovec',nation:'rs',number:9,look:{height:180},born:1994,ovr:62,value:0.45,contract:2027},
+      {role:'DC',name:'Panagiotis Liages',short:'Liages',nation:'gr',number:24,look:{height:189},born:1999,ovr:63,value:1,contract:2028},
+      {role:'AD',name:'Moses Cobnen',short:'Cobnen',nation:'ng',number:99,look:{height:178},pot:65,born:2002,ovr:61,value:0.8,contract:2027},
+      {role:'ATT',name:'Aliou Badjo',short:'Badjo',nation:'sn',number:25,look:{height:190},born:1997,ovr:60,value:0.5,contract:2027},
+      {role:'AS',name:'Dimitrios Emmanouilides',short:'Emmanouilides',nation:'gr',number:17,look:{height:175},born:2000,ovr:60,value:0.5,contract:2028},
+      {role:'CC',name:'Georgios Nikes',short:'Nikes',nation:'gr',number:8,look:{height:188},born:1999,ovr:60,value:0.45,contract:2027},
+      {role:'AS',name:'Octavian Popesco',short:'Popesco',nation:'ro',number:30,look:{height:180},pot:64,born:2002,ovr:60,value:0.6,contract:2027},
+      {role:'TRQ',name:'Juan Baozá',short:'Baozá',nation:'ar',number:7,look:{height:177},born:1996,ovr:59,value:0.4,contract:2028},
+      {role:'AS',name:'Panagiotis Symelides',short:'Symelides',nation:'gr',number:31,look:{height:177},born:1992,ovr:59,value:0.125,contract:2028},
+      {role:'TD',name:'Georgios Manthates',short:'Manthates',nation:'gr',number:14,look:{height:174},born:1997,ovr:58,value:0.35,contract:2027},
+      {role:'TRQ',name:'Georgios Vrakes',short:'Vrakes',nation:'gr',number:77,look:{height:180},born:2001,ovr:58,value:0.35,contract:2029},
+      {role:'DC',name:'Giannis Tsivelekides',short:'Tsivelekides',nation:'gr',number:37,look:{height:190},born:1999,ovr:58,value:0.35,contract:2027},
+      {role:'POR',name:'Lucas Anackar',short:'Anackar',nation:'br',number:33,look:{height:187},born:1996,ovr:58,value:0.3,contract:2027},
+      {role:'TRQ',name:'Konstantinos Goumes',short:'Goumes',nation:'gr',number:20,look:{height:175},pot:63,born:2005,ovr:57,value:0.5,contract:2029},
+      {role:'CC',name:'Lamarana Jallew',short:'Jallew',nation:'gm',number:19,look:{height:182},pot:61,born:2002,ovr:57,value:0.3,contract:2028},
+      {role:'DC',name:'Taxiarchis Filen',short:'Filen',nation:'gr',number:22,look:{height:177},pot:63,born:2005,ovr:57,value:0.4,contract:2029},
+      {role:'DC',name:'Georgios Kornezes',short:'Kornezes',nation:'gr',number:23,look:{height:191},born:1998,ovr:56,value:0.2,contract:2027},
+      {role:'POR',name:'Apostolos Tsilingires',short:'Tsilingires',nation:'gr',look:{height:188},born:2000,ovr:55,value:0.15,contract:2027},
+      {role:'AS',name:'Mahamadou Baldi',short:'Baldi',nation:'es',number:21,look:{height:184},pot:66,born:2007,ovr:52,value:0.4,contract:2027},
+      {role:'MED',name:'Mohamed Ndiayi',short:'Ndiayi',nation:'sn',number:66,pot:54,born:2007,ovr:50,value:0.025,contract:2030},
+      {role:'DC',name:'Nikolaos Tsares',short:'Tsares',nation:'gr',number:95,look:{height:185},pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'POR',name:'Stelios Vallindres',short:'Vallindres',nation:'gr',number:12,look:{height:195},pot:51,born:2005,ovr:50,value:0.025,contract:2028}]},
+    {id:'colombi', level:63, formation:'4-2-3-1', style:'equilibrato', players:[
+      {role:'POR',name:'Seny Diang',short:'Diang',nation:'sn',number:88,look:{skin:6,hair:'black',style:'short',beard:'stubble',height:193},born:1994,ovr:64,value:0.8,contract:2027},
+      {role:'TS',name:'Jere Uronan',short:'Uronan',nation:'fi',number:21,look:{skin:0,hair:'blond',style:'short',beard:'stubble',height:177},born:1994,ovr:64,value:0.7,contract:2027},
+      {role:'DC',name:'Hördur Magnússen',short:'Magnússen',nation:'is',number:32,look:{skin:0,hair:'blond',style:'short',beard:'full',height:191},born:1993,ovr:63,value:0.45,contract:2028},
+      {role:'MED',name:'Dani Garcío',short:'Garcío',nation:'es',number:14,look:{skin:1,hair:'darkbrown',style:'short',beard:'full',height:180},born:1990,ovr:68,value:0.6,contract:2027},
+      {role:'TD',name:'Lefteris Lyratzes',short:'Lyratzes',nation:'gr',number:2,look:{height:178},born:2000,ovr:62,value:0.8,contract:2028},
+      {role:'CC',name:'Samuel Moutoussemy',short:'Moutoussemy',nation:'cd',number:8,look:{skin:6,hair:'black',style:'short',beard:'stubble',height:176},born:1996,ovr:64,value:1.2,contract:2027},
+      {role:'CC',name:'Theocharis Tsingares',short:'Tsingares',nation:'gr',number:5,look:{height:175},born:2000,ovr:63,value:0.9,contract:2027},
+      {role:'AS',name:'Steven Zubar',short:'Zubar',nation:'ch',number:7,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:182},born:1991,ovr:66,value:0.5,contract:2027},
+      {role:'TRQ',name:'Cristopher Núñaz',short:'Núñaz',nation:'cr',number:11,look:{height:171},born:1997,ovr:61,value:0.6,contract:2027},
+      {role:'AD',name:'Kelvin Oforo',short:'Oforo',nation:'gh',number:97,look:{height:172},born:2001,ovr:60,value:0.5,contract:2028},
+      {role:'ATT',name:'Juan José Pereo',short:'Pereo',nation:'co',number:9,look:{height:184},born:2000,ovr:61,value:0.7,contract:2028},
+      {role:'AS',name:'Sergenhi',short:'Sergenhi',nation:'br',number:70,look:{height:180},born:1995,ovr:62,value:0.6,contract:2027},
+      {role:'DC',name:'Dimitrios Stavropoules',short:'Stavropoules',nation:'gr',number:4,look:{height:191},born:1997,ovr:61,value:0.6,contract:2029},
+      {role:'DC',name:'Gerasimos Mitogloa',short:'Mitogloa',nation:'gr',number:24,look:{skin:4,hair:'black',style:'short',beard:'none',height:195},born:1999,ovr:61,value:0.6,contract:2027},
+      {role:'POR',name:'Lefteris Choutesiotes',short:'Choutesiotes',nation:'gr',number:1,look:{height:192},born:1994,ovr:61,value:0.4,contract:2028},
+      {role:'TRQ',name:'Stavros Pnevmonides',short:'Pnevmonides',nation:'gr',number:10,pot:70,born:2006,ovr:60,value:1.5,contract:2027},
+      {role:'TD',name:'Mattheos Mountas',short:'Mountas',nation:'gr',number:12,look:{height:177},pot:65,born:2003,ovr:59,value:0.6,contract:2027},
+      {role:'AD',name:'Sotiris Tsiloules',short:'Tsiloules',nation:'gr',number:23,look:{height:185},born:1995,ovr:59,value:0.3,contract:2027},
+      {role:'DC',name:'Dimitrios Tsakmakes',short:'Tsakmakes',nation:'gr',number:44,look:{height:187},born:1999,ovr:58,value:0.3,contract:2027},
+      {role:'AS',name:'Georgios Tzovares',short:'Tzovares',nation:'gr',number:99,look:{height:186},born:1999,ovr:57,value:0.25,contract:2028},
+      {role:'ATT',name:'Panagiotis Tsantiles',short:'Tsantiles',nation:'gr',number:19,look:{height:185},pot:65,born:2004,ovr:57,value:0.5,contract:2028},
+      {role:'CC',name:'Athanasios Karamanes',short:'Karamanes',nation:'gr',number:6,pot:62,born:2003,ovr:56,value:0.35,contract:2028},
+      {role:'TS',name:'Georgios Papadopoules',short:'Papadopoules',nation:'gr',number:16,look:{height:181},pot:60,born:2002,ovr:56,value:0.25,contract:2027},
+      {role:'POR',name:'Vasilios Athanasioa',short:'Athanasioa',nation:'gr',number:31,look:{height:188},born:1999,ovr:56,value:0.2,contract:2027},
+      {role:'CC',name:'Anastasios Kotses',short:'Kotses',nation:'gr',number:30,pot:60,born:2007,ovr:50,value:0.1,contract:2029},
+      {role:'TRQ',name:'Elton Hoxho',short:'Hoxho',nation:'al',number:17,look:{height:182},pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'AS',name:'Konstantinos Bates',short:'Bates',nation:'gr',number:33,pot:55,born:2006,ovr:50,value:0.05,contract:2028},
+      {role:'DC',name:'Petros Tsagdes',short:'Tsagdes',nation:'gr',number:29,pot:55,born:2008,ovr:50,value:0.025,contract:2029},
+      {role:'TRQ',name:'Spyros Abartzides',short:'Abartzides',nation:'gr',number:20,look:{height:185},pot:54,born:2005,ovr:50,value:0.05,contract:2028},
+      {role:'ATT',name:'Vangelis Palioures',short:'Palioures',nation:'gr',number:35,pot:57,born:2009,ovr:50,value:0.025,contract:2028}]},
+    {id:'argonauti', level:62, formation:'4-3-3', style:'verticale', players:[
+      {role:'POR',name:'Alexei Koselav',short:'Koselav',nation:'md',number:55,look:{height:200},born:1993,ovr:61,value:0.25,contract:2027},
+      {role:'TS',name:'Hamza Mandyl',short:'Mandyl',nation:'ma',number:37,look:{skin:4,hair:'black',style:'short',beard:'stubble',height:179},born:1997,ovr:62,value:0.8,contract:2027},
+      {role:'DC',name:'Hatim Es-Saoubo',short:'Es-Saoubo',nation:'ma',number:15,look:{height:189},born:2000,ovr:62,value:0.8,contract:2027},
+      {role:'DC',name:'Derek Agyakwo',short:'Agyakwo',nation:'nl',number:99,look:{height:190},born:2001,ovr:60,value:0.45,contract:2028},
+      {role:'TD',name:'Ronaël Pierre-Gabrial',short:'Pierre-Gabrial',nation:'fr',number:18,look:{skin:5,hair:'black',style:'short',beard:'stubble',height:177},born:1998,ovr:63,value:0.9,contract:2027},
+      {role:'MED',name:'Yvan Neyoa',short:'Neyoa',nation:'cm',number:91,look:{skin:6,hair:'black',style:'short',beard:'none',height:180},born:1997,ovr:65,value:1.5,contract:2027},
+      {role:'TRQ',name:'Rémy Cabello',short:'Cabello',nation:'fr',number:5,look:{skin:1,hair:'darkbrown',style:'short',beard:'stubble',height:172},born:1990,ovr:69,value:0.8,contract:2027},
+      {role:'MED',name:'Dzenis Burnec',short:'Burnec',nation:'ba',number:27,look:{skin:1,hair:'brown',style:'short',beard:'stubble',height:182},born:1998,ovr:63,value:1,contract:2027},
+      {role:'AS',name:'Lazaros Labroa',short:'Labroa',nation:'gr',number:7,look:{height:183},born:1997,ovr:62,value:0.8,contract:2027},
+      {role:'ATT',name:'Jan Hurtadi',short:'Hurtadi',nation:'ve',number:9,look:{skin:5,hair:'black',style:'short',beard:'none',height:183},born:2000,ovr:59,value:0.4,contract:2028},
+      {role:'AD',name:'Joco',short:'Joco',nation:'pt',number:10,look:{height:168},born:1996,ovr:61,value:0.6,contract:2027},
+      {role:'AS',name:'Gustavo Furtadi',short:'Furtadi',nation:'br',number:11,look:{height:180},born:2001,ovr:61,value:0.6,contract:2027},
+      {role:'CC',name:'Keidi Bari',short:'Bari',nation:'al',number:88,look:{skin:1,hair:'darkbrown',style:'short',beard:'stubble',height:174},born:1997,ovr:61,value:0.7,contract:2027},
+      {role:'POR',name:'Marios Siabanes',short:'Siabanes',nation:'gr',number:1,look:{height:188},born:1999,ovr:61,value:0.7,contract:2027},
+      {role:'AD',name:'Xesc Reges',short:'Reges',nation:'es',number:20,look:{height:180},born:1996,ovr:61,value:0.6,contract:2027},
+      {role:'AD',name:'Maximiliano Combo',short:'Combo',nation:'ar',number:8,look:{height:170},born:1994,ovr:60,value:0.3,contract:2027},
+      {role:'TS',name:'Quentin Lecoeuchi',short:'Lecoeuchi',nation:'fr',number:13,look:{height:172},born:1994,ovr:60,value:0.3,contract:2027},
+      {role:'TD',name:'Georgios Myges',short:'Myges',nation:'gr',number:22,look:{height:185},born:1994,ovr:59,value:0.25,contract:2027},
+      {role:'DC',name:'Giannis Karges',short:'Karges',nation:'gr',number:4,look:{height:188},born:1994,ovr:59,value:0.25,contract:2028},
+      {role:'TRQ',name:'Matías Gonzálaz',short:'Gonzálaz',nation:'ar',number:21,look:{height:174},pot:62,born:2002,ovr:58,value:0.4,contract:2028},
+      {role:'TD',name:'Stefanos Katsikes',short:'Katsikes',nation:'gr',number:28,look:{height:181},pot:61,born:2002,ovr:57,value:0.3,contract:2028},
+      {role:'CC',name:'Vasilios Grosdes',short:'Grosdes',nation:'gr',number:17,look:{height:181},pot:61,born:2002,ovr:57,value:0.3,contract:2028},
+      {role:'ATT',name:'Georgios Charalabogloa',short:'Charalabogloa',nation:'gr',number:49,look:{height:180},pot:63,born:2004,ovr:55,value:0.35,contract:2029},
+      {role:'TD',name:'Lefteris Tasioures',short:'Tasioures',nation:'gr',number:72,look:{height:173},pot:61,born:2004,ovr:53,value:0.2,contract:2028},
+      {role:'TRQ',name:'Alexandros Garaveles',short:'Garaveles',nation:'gr',number:30,pot:55,born:2008,ovr:50,value:0.025,contract:2029},
+      {role:'POR',name:'Athanasios Papathanasioa',short:'Papathanasioa',nation:'gr',number:82,look:{height:198},pot:55,born:2006,ovr:50,value:0.05,contract:2027},
+      {role:'MED',name:'Fabio Refatllaro',short:'Refatllaro',nation:'gr',number:89,look:{height:183},pot:63,born:2009,ovr:50,value:0.1,contract:2029},
+      {role:'TS',name:'Konstantinos Lykourines',short:'Lykourines',nation:'gr',number:24,look:{height:180},pot:58,born:2006,ovr:50,value:0.1,contract:2027}]},
+    {id:'titani', level:61, formation:'4-2-3-1', style:'catenaccio', players:[
+      {role:'POR',name:'Yevgeniy Kucherenki',short:'Kucherenki',nation:'ua',number:99,look:{height:192},born:1999,ovr:59,value:0.4,contract:2027},
+      {role:'TS',name:'Christian Manriqui',short:'Manriqui',nation:'es',number:15,look:{height:180},born:1998,ovr:60,value:0.45,contract:2027},
+      {role:'DC',name:'Nikola Stajec',short:'Stajec',nation:'rs',number:49,look:{height:184},born:2001,ovr:60,value:0.45,contract:2027},
+      {role:'DC',name:'Gustav Graneth',short:'Graneth',nation:'se',number:2,look:{height:191},born:1997,ovr:59,value:0.4,contract:2027},
+      {role:'TD',name:'Charalampos Mavries',short:'Mavries',nation:'gr',number:35,look:{height:178},born:1994,ovr:60,value:0.3,contract:2027},
+      {role:'MED',name:'Marvelous Nakambo',short:'Nakambo',nation:'zw',number:6,look:{skin:6,hair:'black',style:'short',beard:'none',height:177},born:1994,ovr:64,value:0.7,contract:2027},
+      {role:'TRQ',name:'Amine Basso',short:'Basso',nation:'ma',number:10,look:{skin:3,hair:'black',style:'short',beard:'stubble',height:173},born:1997,ovr:66,value:2,contract:2028},
+      {role:'AS',name:'Moussa Djenepi',short:'Djenepi',nation:'ml',number:12,look:{skin:6,hair:'black',style:'short',beard:'none',height:177},born:1998,ovr:63,value:0.9,contract:2028},
+      {role:'CC',name:'Giannis Satsies',short:'Satsies',nation:'cy',number:18,look:{height:176},pot:64,born:2002,ovr:60,value:0.6,contract:2027},
+      {role:'AD',name:'Salifou Soumeh',short:'Soumeh',nation:'gn',number:11,look:{height:178},pot:67,born:2003,ovr:61,value:0.9,contract:2027},
+      {role:'ATT',name:'Youssouph Badjo',short:'Badjo',nation:'sn',number:20,look:{skin:6,hair:'black',style:'short',beard:'none',height:192},born:2001,ovr:62,value:0.8,contract:2027},
+      {role:'AS',name:'Diego Esteben',short:'Esteben',nation:'es',number:22,born:2000,ovr:60,value:0.45,contract:2027},
+      {role:'MED',name:'Konstantinos Thymianes',short:'Thymianes',nation:'gr',number:8,look:{height:186},born:2001,ovr:60,value:0.45,contract:2028},
+      {role:'ATT',name:'Kosta Aleksec',short:'Aleksec',nation:'rs',number:14,look:{height:183},born:1998,ovr:60,value:0.45,contract:2027},
+      {role:'CC',name:'Lazar Kojec',short:'Kojec',nation:'rs',number:28,look:{height:190},born:1999,ovr:60,value:0.45,contract:2027},
+      {role:'CC',name:'Novica Erakovec',short:'Erakovec',nation:'me',number:44,look:{height:187},born:1999,ovr:60,value:0.45,contract:2028},
+      {role:'TS',name:'Apostolos Apostolopoules',short:'Apostolopoules',nation:'gr',number:65,look:{height:179},pot:63,born:2002,ovr:59,value:0.45,contract:2027},
+      {role:'AD',name:'Mahala Opoko',short:'Opoko',nation:'gh',number:90,look:{height:172},born:2001,ovr:59,value:0.4,contract:2028},
+      {role:'POR',name:'Vasilios Xenopoules',short:'Xenopoules',nation:'gr',number:23,look:{height:185},born:1998,ovr:58,value:0.3,contract:2028},
+      {role:'ATT',name:'Mateo Mejío',short:'Mejío',nation:'co',number:9,look:{height:181},pot:63,born:2003,ovr:57,value:0.4,contract:2027},
+      {role:'TRQ',name:'Adriano Bregoa',short:'Bregoa',nation:'gr',number:19,pot:65,born:2006,ovr:55,value:0.5,contract:2028},
+      {role:'DC',name:'Elias Olssen',short:'Olssen',nation:'se',number:4,look:{height:192},pot:61,born:2003,ovr:55,value:0.25,contract:2027},
+      {role:'TRQ',name:'Vangelis Nikolaoa',short:'Nikolaoa',nation:'gr',number:77,pot:63,born:2004,ovr:55,value:0.3,contract:2028},
+      {role:'DC',name:'Athanasios Prodromites',short:'Prodromites',nation:'gr',number:5,look:{height:188},pot:62,born:2004,ovr:54,value:0.25,contract:2029},
+      {role:'AS',name:'Lampros Smyrles',short:'Smyrles',nation:'gr',number:7,look:{height:173},pot:62,born:2004,ovr:54,value:0.25,contract:2028},
+      {role:'POR',name:'Michalis Pardales',short:'Pardales',nation:'gr',number:1,look:{height:189},born:2001,ovr:52,value:0.075,contract:2027},
+      {role:'DC',name:'David Galiatses',short:'Galiatses',nation:'gr',number:45,pot:61,born:2006,ovr:51,value:0.2,contract:2027},
+      {role:'ATT',name:'Aristidis Albanes',short:'Albanes',nation:'gr',number:26,pot:54,born:2007,ovr:50,value:0.025,contract:2029},
+      {role:'POR',name:'Efthymios Papazoes',short:'Papazoes',nation:'gr',number:21,pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'CC',name:'Endri Goxhej',short:'Goxhej',nation:'gr',number:25,pot:57,born:2009,ovr:50,value:0.025,contract:2029}]},
+    {id:'arcadi', level:62, formation:'4-4-2', style:'contropiede', players:[
+      {role:'POR',name:'Nikolaos Papadopoules',short:'Papadopoules',nation:'gr',number:1,look:{height:196},born:1990,ovr:61,value:0.125,contract:2027},
+      {role:'TD',name:'Giannis Kotsires',short:'Kotsires',nation:'gr',number:27,look:{height:183},born:1992,ovr:64,value:0.45,contract:2028},
+      {role:'DC',name:'Franz Brorssen',short:'Brorssen',nation:'se',number:16,look:{skin:0,hair:'blond',style:'short',beard:'stubble',height:186},born:1996,ovr:62,value:0.8,contract:2028},
+      {role:'DC',name:'Jordan Silvo',short:'Silvo',nation:'mx',number:32,look:{height:184},born:1994,ovr:61,value:0.4,contract:2028},
+      {role:'TD',name:'Panagiotis Deligiannides',short:'Deligiannides',nation:'gr',number:64,look:{height:177},born:1996,ovr:60,value:0.45,contract:2028},
+      {role:'AS',name:'Benjamin Kimpioko',short:'Kimpioko',nation:'se',number:75,look:{skin:6,hair:'black',style:'short',beard:'none',height:185},born:2000,ovr:59,value:0.4,contract:2028},
+      {role:'MED',name:'Dimitrios Kourbeles',short:'Kourbeles',nation:'gr',number:21,look:{skin:1,hair:'darkbrown',style:'short',beard:'full',height:181},born:1993,ovr:66,value:0.8,contract:2028},
+      {role:'TRQ',name:'Julián Bartoli',short:'Bartoli',nation:'ar',number:7,look:{height:166},born:1996,ovr:62,value:0.8,contract:2027},
+      {role:'AD',name:'Nikolaos Kaltses',short:'Kaltses',nation:'gr',number:20,look:{height:172},born:1990,ovr:61,value:0.125,contract:2027},
+      {role:'ATT',name:'Federico Machedo',short:'Machedo',nation:'it',number:9,look:{skin:1,hair:'darkbrown',style:'short',beard:'full',height:185},born:1991,ovr:61,value:0.15,contract:2027},
+      {role:'ATT',name:'Ricardenhi',short:'Ricardenhi',nation:'br',number:39,look:{height:181},born:2001,ovr:60,value:0.5,contract:2028},
+      {role:'MED',name:'Eder Gonzálaz',short:'Gonzálaz',nation:'es',number:10,look:{height:170},born:1997,ovr:61,value:0.7,contract:2027},
+      {role:'MED',name:'Evgeniy Yablonskey',short:'Yablonskey',nation:'by',number:5,look:{height:184},born:1995,ovr:61,value:0.45,contract:2027},
+      {role:'AD',name:'Franco Orozci',short:'Orozci',nation:'ar',number:19,look:{height:168},pot:64,born:2002,ovr:60,value:0.6,contract:2027},
+      {role:'TRQ',name:'Giannis Bouzoukes',short:'Bouzoukes',nation:'gr',number:8,look:{skin:1,hair:'darkbrown',style:'short',beard:'stubble',height:172},born:1998,ovr:60,value:0.45,contract:2028},
+      {role:'MED',name:'Julián Chicci',short:'Chicci',nation:'ar',number:14,look:{height:187},born:1998,ovr:60,value:0.45,contract:2027},
+      {role:'AD',name:'Kalvin Keto',short:'Keto',nation:'cm',number:11,born:1997,ovr:60,value:0.45,contract:2027},
+      {role:'DC',name:'Nikola Sipcec',short:'Sipcec',nation:'me',number:3,look:{height:192},born:1995,ovr:60,value:0.4,contract:2027},
+      {role:'TS',name:'Alex Mendaz',short:'Mendaz',nation:'es',number:28,look:{height:182},born:2001,ovr:58,value:0.35,contract:2028},
+      {role:'TRQ',name:'Antonis Papakanelles',short:'Papakanelles',nation:'gr',number:44,look:{height:186},pot:64,born:2005,ovr:58,value:0.6,contract:2027},
+      {role:'DC',name:'K. Chrysopoules',short:'Chrysopoules',nation:'gr',number:6,look:{height:193},pot:64,born:2003,ovr:58,value:0.5,contract:2029},
+      {role:'POR',name:'Vasilios Chatziemmanouel',short:'Chatziemmanoue',nation:'gr',number:61,look:{height:187},born:1999,ovr:58,value:0.35,contract:2027},
+      {role:'TRQ',name:'Adrián Riero',short:'Riero',nation:'es',number:23,look:{height:178},born:1996,ovr:57,value:0.25,contract:2027},
+      {role:'TS',name:'Alexandros Terezioa',short:'Terezioa',nation:'gr',number:17,look:{height:181},born:2000,ovr:57,value:0.25,contract:2027},
+      {role:'TRQ',name:'Bruno Péraz',short:'Péraz',nation:'ar',number:80,look:{height:170},pot:61,born:2002,ovr:57,value:0.3,contract:2027},
+      {role:'ATT',name:'Giannis Giterses',short:'Giterses',nation:'gr',number:33,look:{height:186},pot:62,born:2005,ovr:56,value:0.35,contract:2029},
+      {role:'DC',name:'Dimitrios Laskares',short:'Laskares',nation:'gr',number:74,look:{height:185},pot:61,born:2005,ovr:55,value:0.3,contract:2029},
+      {role:'TS',name:'Chrysanthos Gezes',short:'Gezes',nation:'gr',number:22,look:{height:174},pot:58,born:2005,ovr:52,value:0.15,contract:2029},
+      {role:'POR',name:'Spyros Angelides',short:'Angelides',nation:'gr',number:71,look:{height:188},pot:58,born:2005,ovr:52,value:0.15,contract:2028},
+      {role:'MED',name:'Matias Zogo',short:'Zogo',nation:'gr',number:66,look:{height:185},pot:61,born:2009,ovr:50,value:0.075},
+      {role:'POR',name:'Theofilos Kakadiares',short:'Kakadiares',nation:'gr',number:91,look:{height:194},pot:60,born:2007,ovr:50,value:0.125,contract:2030}]},
+    {id:'olivai', level:60, formation:'4-2-3-1', style:'equilibrato', players:[
+      {role:'POR',name:'Giannis Gelies',short:'Gelies',nation:'gr',number:1,look:{height:190},born:1992,ovr:60,value:0.175,contract:2027},
+      {role:'TS',name:'Julio Alonsi',short:'Alonsi',nation:'es',number:17,look:{height:170},born:1998,ovr:61,value:0.6,contract:2028},
+      {role:'DC',name:'Rodriguas',short:'Rodriguas',nation:'br',number:97,look:{height:188},born:1997,ovr:61,value:0.7,contract:2028},
+      {role:'DC',name:'Stefanos Strounges',short:'Strounges',nation:'gr',number:4,look:{height:187},born:1997,ovr:58,value:0.35,contract:2028},
+      {role:'TD',name:'Uros Ignjatovec',short:'Ignjatovec',nation:'rs',number:29,look:{height:171},born:2001,ovr:61,value:0.6,contract:2028},
+      {role:'MED',name:'Marcelino Carreazi',short:'Carreazi',nation:'co',number:21,look:{height:179},born:1999,ovr:62,value:0.8,contract:2028},
+      {role:'MED',name:'Gonzalo Piñeiri',short:'Piñeiri',nation:'ar',number:23,look:{height:176},born:2000,ovr:57,value:0.225,contract:2027},
+      {role:'AS',name:'Arnór Sigurdssen',short:'Sigurdssen',nation:'is',number:10,look:{skin:0,hair:'blond',style:'short',beard:'none',height:177},born:1999,ovr:64,value:1.2,contract:2028},
+      {role:'CC',name:'Juan Cataldo',short:'Cataldo',nation:'ar',number:7,look:{height:172},born:1998,ovr:58,value:0.3,contract:2028},
+      {role:'AD',name:'Kenneth Varges',short:'Varges',nation:'cr',number:77,look:{skin:5,hair:'black',style:'short',beard:'none',height:178},pot:64,born:2002,ovr:60,value:0.7,contract:2027},
+      {role:'ATT',name:'Jovanny Bolíver',short:'Bolíver',nation:'ve',number:9,look:{height:176},born:2001,ovr:61,value:0.7,contract:2027},
+      {role:'AS',name:'Ahmad Mendes Moreiro',short:'Moreiro',nation:'gn',number:20,look:{height:180},born:1995,ovr:60,value:0.35,contract:2027},
+      {role:'TS',name:'Ilias Chatzitheodorides',short:'Chatzitheodori',nation:'gr',number:12,look:{height:171},born:1997,ovr:60,value:0.5,contract:2027},
+      {role:'TD',name:'Petros Kaloutsikides',short:'Kaloutsikides',nation:'gr',number:22,look:{height:180},born:2001,ovr:60,value:0.45,contract:2028},
+      {role:'AS',name:'Josete Mirando',short:'Mirando',nation:'gq',number:11,look:{height:170},born:1998,ovr:58,value:0.35,contract:2027},
+      {role:'AD',name:'Julián Bonetti',short:'Bonetti',nation:'ar',number:32,look:{height:170},born:1994,ovr:58,value:0.2,contract:2027},
+      {role:'POR',name:'Nikola Vasiljevec',short:'Vasiljevec',nation:'rs',number:40,look:{height:202},born:1996,ovr:58,value:0.35,contract:2028},
+      {role:'ATT',name:'Dawid Kurminowsko',short:'Kurminowsko',nation:'pl',number:91,look:{skin:0,hair:'blond',style:'short',beard:'none',height:182},born:1999,ovr:57,value:0.25,contract:2028},
+      {role:'POR',name:'Panagiotis Gines',short:'Gines',nation:'gr',number:26,look:{height:190},born:1999,ovr:57,value:0.25,contract:2027},
+      {role:'DC',name:'Panagiotis Panagiotoa',short:'Panagiotoa',nation:'gr',number:18,look:{height:187},pot:61,born:2002,ovr:57,value:0.3,contract:2027},
+      {role:'CC',name:'Aarón Marten',short:'Marten',nation:'es',number:5,look:{height:175},pot:66,born:2006,ovr:56,value:0.7,contract:2029},
+      {role:'DC',name:'Axel Guessend',short:'Guessend',nation:'fr',number:44,look:{height:192},pot:63,born:2004,ovr:55,value:0.3,contract:2028},
+      {role:'DC',name:'Junior Bakayoki',short:'Bakayoki',nation:'fr',number:19,look:{height:193},born:1994,ovr:55,value:0.1,contract:2028},
+      {role:'MED',name:'Argyrios Liatsikoures',short:'Liatsikoures',nation:'gr',number:8,look:{height:185},pot:64,born:2006,ovr:54,value:0.4,contract:2027},
+      {role:'CC',name:'Djibril Diarro',short:'Diarro',nation:'sn',number:6,look:{height:182},pot:62,born:2004,ovr:54,value:0.25,contract:2028},
+      {role:'CC',name:'Eugene Frimpeng',short:'Frimpeng',nation:'gh',number:16,look:{height:174},pot:59,born:2003,ovr:53,value:0.15,contract:2029},
+      {role:'TRQ',name:'Erik Hamzo',short:'Hamzo',nation:'gr',number:24,pot:66,born:2007,ovr:52,value:0.5,contract:2027},
+      {role:'CC',name:'Ben Zidani',short:'Zidani',nation:'ci',number:14,look:{height:175},pot:57,born:2005,ovr:51,value:0.1,contract:2027},
+      {role:'TS',name:'Dimitrios Naoumes',short:'Naoumes',nation:'gr',number:42,look:{height:180},pot:58,born:2004,ovr:50,value:0.1,contract:2027},
+      {role:'POR',name:'Pavlos Vareles',short:'Vareles',nation:'gr',number:70,pot:55,born:2008,ovr:50,value:0.025,contract:2027},
+      {role:'ATT',name:'Savvas Mouzakes',short:'Mouzakes',nation:'gr',number:64,pot:55,born:2004,ovr:50,value:0.05,contract:2027},
+      {role:'ATT',name:'Stavros Angeles',short:'Angeles',nation:'gr',number:99,born:1999,ovr:50,value:0.05,contract:2027},
+      {role:'DC',name:'Álex Péraz',short:'Péraz',nation:'es',number:3,look:{height:193},pot:52,born:2006,ovr:50,value:0.025,contract:2028}]},
+    {id:'dodici-fatiche', level:62, formation:'4-3-3', style:'riaggressione', players:[
+      {role:'POR',name:'Georgios Athanasiades',short:'Athanasiades',nation:'gr',number:33,look:{height:191},born:1993,ovr:64,value:0.5,contract:2027},
+      {role:'TS',name:'Rob Nizat',short:'Nizat',nation:'be',number:18,look:{height:177},pot:61,born:2002,ovr:57,value:0.3,contract:2027},
+      {role:'DC',name:'Soufiane Chaklo',short:'Chaklo',nation:'ma',number:4,look:{height:188},born:1993,ovr:63,value:0.4,contract:2027},
+      {role:'DC',name:'Rasmus Lauritsan',short:'Lauritsan',nation:'dk',number:44,look:{skin:0,hair:'blond',style:'short',beard:'stubble',height:188},born:1996,ovr:62,value:0.8,contract:2027},
+      {role:'TD',name:'Carles Sorio',short:'Sorio',nation:'es',number:30,look:{height:170},born:1996,ovr:60,value:0.45,contract:2027},
+      {role:'MED',name:'Kylian Kaïboui',short:'Kaïboui',nation:'fr',number:22,look:{skin:5,hair:'black',style:'short',beard:'none',height:179},born:1998,ovr:62,value:0.8,contract:2028},
+      {role:'TRQ',name:'Ivi Lópaz',short:'Lópaz',nation:'es',number:11,look:{height:174},born:1994,ovr:63,value:0.6,contract:2027},
+      {role:'MED',name:'Nemanja Radojo',short:'Radojo',nation:'rs',number:8,look:{skin:1,hair:'darkbrown',style:'short',beard:'full',height:186},born:1993,ovr:61,value:0.3,contract:2027},
+      {role:'AS',name:'Xande Silvo',short:'Silvo',nation:'pt',number:12,look:{height:177},born:1997,ovr:61,value:0.6,contract:2027},
+      {role:'ATT',name:'Elvir Koljec',short:'Koljec',nation:'ba',number:7,look:{skin:1,hair:'darkbrown',style:'short',beard:'stubble',height:194},born:1995,ovr:62,value:0.65,contract:2027},
+      {role:'AD',name:'Yoel Bárcenes',short:'Bárcenes',nation:'pa',number:10,look:{skin:4,hair:'black',style:'short',beard:'stubble',height:175},born:1993,ovr:65,value:0.65,contract:2027},
+      {role:'ATT',name:'Pedro Marquas',short:'Marquas',nation:'pt',number:43,look:{height:181},born:1998,ovr:62,value:0.8,contract:2027},
+      {role:'MED',name:'Jakub Hromado',short:'Hromado',nation:'sk',number:14,look:{height:180},born:1996,ovr:60,value:0.5,contract:2027},
+      {role:'TD',name:'Nano',short:'Nano',nation:'gw',number:31,look:{height:177},born:1994,ovr:60,value:0.3,contract:2027},
+      {role:'POR',name:'Panagiotis Tsintotes',short:'Tsintotes',nation:'gr',number:16,look:{height:194},born:1993,ovr:60,value:0.2,contract:2028},
+      {role:'DC',name:'Piño',short:'Piño',nation:'es',number:21,look:{height:188},born:1994,ovr:60,value:0.3,contract:2028},
+      {role:'DC',name:'Praxitelis Voures',short:'Voures',nation:'gr',number:2,look:{height:183},born:1995,ovr:60,value:0.375,contract:2028},
+      {role:'DC',name:'Yohan Rochi',short:'Rochi',nation:'bj',number:69,look:{skin:1,hair:'darkbrown',style:'short',beard:'full',height:188},born:1997,ovr:60,value:0.5,contract:2027},
+      {role:'CC',name:'Marco Kraenz',short:'Kraenz',nation:'at',number:27,look:{height:180},born:1997,ovr:59,value:0.375,contract:2027},
+      {role:'CC',name:'Vasilios Sourles',short:'Sourles',nation:'gr',number:90,look:{height:183},pot:63,born:2002,ovr:59,value:0.45,contract:2027},
+      {role:'MED',name:'Panagiotis Panagiotides',short:'Panagiotides',nation:'gr',number:20,look:{height:184},born:1998,ovr:58,value:0.35,contract:2027},
+      {role:'DC',name:'Georgios Giannoutses',short:'Giannoutses',nation:'gr',number:94,look:{height:183},born:1998,ovr:57,value:0.25,contract:2027},
+      {role:'ATT',name:'Kristjan Kushto',short:'Kushto',nation:'al',number:9,look:{height:192},born:1997,ovr:57,value:0.25,contract:2027},
+      {role:'TRQ',name:'Orestis Tsintones',short:'Tsintones',nation:'gr',number:5,look:{height:187},born:1999,ovr:57,value:0.25,contract:2027},
+      {role:'TS',name:'Vitor Mear',short:'Mear',nation:'br',number:3,look:{height:180},pot:63,born:2004,ovr:55,value:0.3,contract:2027},
+      {role:'ATT',name:'Adam Zulevec',short:'Zulevec',nation:'sk',number:97,look:{height:198},pot:64,born:2007,ovr:50,value:0.3,contract:2027},
+      {role:'CC',name:'Carlos Rodríguaz',short:'Rodríguaz',nation:'es',number:6,look:{height:190},pot:57,born:2004,ovr:50,value:0.075,contract:2027},
+      {role:'TS',name:'Dani Moñez',short:'Moñez',nation:'es',number:23,look:{height:174},pot:55,born:2006,ovr:50,value:0.05,contract:2027},
+      {role:'POR',name:'Georgios Karakasides',short:'Karakasides',nation:'gr',number:1,pot:55,born:2005,ovr:50,value:0.075,contract:2027},
+      {role:'MED',name:'Nikolaos Anastasiades',short:'Anastasiades',nation:'gr',number:17,pot:51,born:2003,ovr:50,value:0.025,contract:2027}]},
+    {id:'platani', level:61, formation:'4-3-3', style:'possesso', players:[
+      {role:'POR',name:'Moisés Ramíraz',short:'Ramíraz',nation:'ec',number:99,look:{skin:4,hair:'black',style:'short',beard:'none',height:185},born:2000,ovr:62,value:0.8,contract:2027},
+      {role:'TS',name:'Leroy Abando',short:'Abando',nation:'fr',number:23,look:{height:180},born:2000,ovr:60,value:0.45,contract:2027},
+      {role:'DC',name:'Alex Petkev',short:'Petkev',nation:'bg',number:5,look:{height:193},born:1999,ovr:61,value:0.6,contract:2028},
+      {role:'DC',name:'Hugo Souso',short:'Souso',nation:'pt',number:33,look:{height:184},born:1992,ovr:60,value:0.15,contract:2027},
+      {role:'TD',name:'Tiago Mansi',short:'Mansi',nation:'pt',number:48,look:{height:174},born:1999,ovr:63,value:0.9,contract:2027},
+      {role:'MED',name:'Ioannis Kousoules',short:'Kousoules',nation:'cy',number:31,look:{height:182},born:1996,ovr:59,value:0.375,contract:2027},
+      {role:'TRQ',name:'Banny Jr Jr',short:'Banny',nation:'pt',number:8,look:{height:176},born:1997,ovr:62,value:0.8,contract:2027},
+      {role:'TRQ',name:'Jorge Pombi',short:'Pombi',nation:'es',number:6,look:{height:177},born:1994,ovr:60,value:0.275,contract:2028},
+      {role:'AS',name:'Ángelo Sagel',short:'Sagel',nation:'cl',number:28,look:{skin:3,hair:'black',style:'short',beard:'stubble',height:182},born:1993,ovr:62,value:0.35,contract:2027},
+      {role:'ATT',name:'Dimitrios Theodorides',short:'Theodorides',nation:'gr',number:9,look:{height:185},pot:62,born:2002,ovr:58,value:0.4,contract:2029},
+      {role:'AD',name:'Gerson Souso',short:'Souso',nation:'pt',number:10,look:{height:178},pot:64,born:2002,ovr:60,value:0.7,contract:2028},
+      {role:'AS',name:'Jeremy Antonissi',short:'Antonissi',nation:'cw',number:7,look:{skin:5,hair:'black',style:'short',beard:'none',height:177},pot:65,born:2002,ovr:61,value:0.8,contract:2027},
+      {role:'AD',name:'Jordi Mboulo',short:'Mboulo',nation:'cg',number:11,look:{skin:5,hair:'black',style:'short',beard:'none',height:183},born:1999,ovr:60,value:0.5,contract:2027},
+      {role:'POR',name:'A. Anagnostopoules',short:'Anagnostopoule',nation:'gr',number:15,look:{height:186},born:1994,ovr:59,value:0.225,contract:2027},
+      {role:'DC',name:'Clément Joliboes',short:'Joliboes',nation:'fr',number:34,look:{height:192},born:1997,ovr:59,value:0.4,contract:2027},
+      {role:'DC',name:'Roshon van Eijmo',short:'van Eijmo',nation:'cw',number:24,look:{height:186},born:1998,ovr:59,value:0.375,contract:2027},
+      {role:'CC',name:'Giannis Doiranles',short:'Doiranles',nation:'gr',number:4,look:{height:180},pot:62,born:2002,ovr:58,value:0.4,contract:2029},
+      {role:'CC',name:'Imam Jagni',short:'Jagni',nation:'se',number:19,look:{height:184},pot:64,born:2003,ovr:58,value:0.45,contract:2027},
+      {role:'MED',name:'Konstantinos Roukounakes',short:'Roukounakes',nation:'gr',number:17,look:{height:183},born:2001,ovr:58,value:0.3,contract:2029},
+      {role:'DC',name:'Jon de Lues',short:'de Lues',nation:'es',number:3,look:{height:186},pot:63,born:2003,ovr:57,value:0.4,contract:2029},
+      {role:'ATT',name:'Apostolos Christopoules',short:'Christopoules',nation:'gr',number:72,look:{height:186},pot:62,born:2003,ovr:56,value:0.3,contract:2029},
+      {role:'AD',name:'Georgios Kyriopoules',short:'Kyriopoules',nation:'gr',number:18,look:{height:179},pot:63,born:2004,ovr:55,value:0.3,contract:2027},
+      {role:'TD',name:'Konstantinos Apostolakes',short:'Apostolakes',nation:'gr',number:2,look:{height:182},born:1999,ovr:54,value:0.125,contract:2027},
+      {role:'TS',name:'Konstantinos Polykrates',short:'Polykrates',nation:'gr',number:26,look:{height:179},pot:62,born:2006,ovr:52,value:0.25,contract:2028},
+      {role:'AD',name:'Michalis Patires',short:'Patires',nation:'gr',number:20,pot:60,born:2004,ovr:52,value:0.15,contract:2029},
+      {role:'MED',name:'Pavlos Mavroudes',short:'Mavroudes',nation:'gr',number:36,look:{height:180},born:2001,ovr:52,value:0.075,contract:2027},
+      {role:'CC',name:'Alexandros Pothes',short:'Pothes',nation:'gr',number:16,pot:55,born:2006,ovr:50,value:0.05,contract:2028},
+      {role:'POR',name:'Filippos Robarts',short:'Robarts',nation:'gr',number:1,pot:51,born:2005,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Georgios Zygoures',short:'Zygoures',nation:'gr',number:27,pot:54,born:2007,ovr:50,value:0.025,contract:2029},
+      {role:'TD',name:'Konstantinos Lampsies',short:'Lampsies',nation:'gr',number:74,look:{height:177},pot:53,born:2002,ovr:50,value:0.05,contract:2027},
+      {role:'POR',name:'Loukas Stamelles',short:'Stamelles',nation:'gr',number:91,pot:55,born:2008,ovr:50,value:0.025,contract:2029},
+      {role:'DC',name:'Nektarios Kaloskames',short:'Kaloskames',nation:'gr',number:21,pot:57,born:2007,ovr:50,value:0.05,contract:2027},
+      {role:'CC',name:'Vangelis Manganes',short:'Manganes',nation:'gr',number:44,look:{height:177},pot:54,born:2003,ovr:50,value:0.05,contract:2027}]}
+  ]
+});
+</script>
+<script>
+'use strict';
+// Swipe Legends · ROSE della LIGA ELLENICA 2 (Grecia, 2° livello, stagione 2026-27), pacchetto di modifica come dati/rose-b.js.
+// Nomi dei giocatori STORPIATI; squadre con nomi inventati (dati/base.js, campionato gr-b).
+// Dati reali dalle rose pubbliche: ruolo, anno di nascita, altezza, nazionalita', numero, valore di mercato ("value", milioni) e scadenza.
+// ovr = forza stimata da valore ed eta'; aspetto dei piu' noti scritto a mano.
+registerPack({
+  format:1, id:'base-rose-gr-b', name:'Swipe Legends · Rose Liga Ellenica 2 2026-27', version:'1.0', author:'Swipe Legends',
+  teams:[
+    {id:'centauri', level:59, formation:'4-2-3-1', style:'equilibrato', players:[
+      {role:'POR',name:'Athanasios Garaveles',short:'Garaveles',nation:'gr',number:1,look:{height:190},born:1992,ovr:60,value:0.15,contract:2027},
+      {role:'TS',name:'Sebastian Reng',short:'Reng',nation:'se',number:3,look:{height:178},born:1995,ovr:59,value:0.275,contract:2027},
+      {role:'DC',name:'Nikolaos Vafees',short:'Vafees',nation:'gr',number:2,look:{height:187},born:1997,ovr:61,value:0.6,contract:2027},
+      {role:'DC',name:'Triantafyllos Pasalides',short:'Pasalides',nation:'gr',number:4,look:{height:185},born:1996,ovr:60,value:0.45,contract:2027},
+      {role:'TD',name:'Kyriakos Kivrakides',short:'Kivrakides',nation:'gr',number:19,look:{height:170},born:1992,ovr:60,value:0.15,contract:2027},
+      {role:'CC',name:'Stephane Omeongo',short:'Omeongo',nation:'be',number:33,look:{skin:6,hair:'black',style:'short',beard:'none',height:177},born:1996,ovr:59,value:0.4,contract:2027},
+      {role:'MED',name:'Konstantinos Pleges',short:'Pleges',nation:'gr',number:6,look:{height:184},born:1997,ovr:57,value:0.25,contract:2027},
+      {role:'AS',name:'Lucas Poletti',short:'Poletti',nation:'br',number:7,look:{height:181},born:1995,ovr:59,value:0.3,contract:2027},
+      {role:'CC',name:'Pavlos Eppes',short:'Eppes',nation:'gr',number:8,look:{height:185},born:1998,ovr:58,value:0.3,contract:2027},
+      {role:'AD',name:'Georgios Pamlides',short:'Pamlides',nation:'gr',number:14,look:{height:179},born:1993,ovr:60,value:0.2,contract:2027},
+      {role:'ATT',name:'Giannis Loukines',short:'Loukines',nation:'gr',number:25,look:{height:185},born:1991,ovr:61,value:0.175,contract:2027},
+      {role:'ATT',name:'Vasilios Mantzes',short:'Mantzes',nation:'gr',number:9,look:{height:183},born:1991,ovr:61,value:0.15,contract:2027},
+      {role:'DC',name:'Adam Tzanetopoules',short:'Tzanetopoules',nation:'gr',number:55,look:{height:193},born:1995,ovr:59,value:0.3,contract:2027},
+      {role:'AS',name:'Panagiotis Tzimes',short:'Tzimes',nation:'gr',number:10,look:{height:183},born:2001,ovr:59,value:0.4,contract:2027},
+      {role:'AS',name:'Theodosis Macheres',short:'Macheres',nation:'gr',number:53,look:{height:179},born:2000,ovr:59,value:0.4,contract:2027},
+      {role:'CC',name:'Stephen Hammend',short:'Hammend',nation:'gh',number:5,look:{height:170},born:1996,ovr:57,value:0.25,contract:2027},
+      {role:'TRQ',name:'Argyris Dareles',short:'Dareles',nation:'gr',number:26,look:{height:188},pot:62,born:2003,ovr:56,value:0.3,contract:2027},
+      {role:'TD',name:'Juan Manuel Aries',short:'Aries',nation:'ar',number:22,look:{height:170},born:1999,ovr:56,value:0.2,contract:2027},
+      {role:'POR',name:'Themistoklis Tselies',short:'Tselies',nation:'gr',number:34,look:{height:183},born:1997,ovr:56,value:0.2,contract:2027},
+      {role:'CC',name:'Achilleas Salamoures',short:'Salamoures',nation:'gr',number:21,look:{height:175},born:2000,ovr:55,value:0.175,contract:2027},
+      {role:'DC',name:'Christos Sioutes',short:'Sioutes',nation:'gr',number:40,look:{height:191},pot:59,born:2002,ovr:55,value:0.2,contract:2027},
+      {role:'AS',name:'Víctor Farnándaz',short:'Farnándaz',nation:'es',number:11,look:{height:174},born:1998,ovr:55,value:0.175,contract:2027},
+      {role:'ATT',name:'Aristidis Venetes',short:'Venetes',nation:'gr',number:17,pot:52,born:2004,ovr:50,value:0.025,contract:2027},
+      {role:'AD',name:'Christos Ligdes',short:'Ligdes',nation:'gr',number:18,pot:55,born:2006,ovr:50,value:0.05,contract:2027},
+      {role:'TS',name:'Christos Makrygiannes',short:'Makrygiannes',nation:'gr',number:30,look:{height:181},pot:58,born:2006,ovr:50,value:0.1,contract:2027},
+      {role:'TD',name:'Efstathios Panikides',short:'Panikides',nation:'gr',number:23,look:{height:181},pot:55,born:2006,ovr:50,value:0.05,contract:2027},
+      {role:'AD',name:'Emmanouil Tsobanes',short:'Tsobanes',nation:'gr',number:27,look:{height:180},pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Fotis Chachoules',short:'Chachoules',nation:'gr',number:88,look:{height:185},pot:52,born:2004,ovr:50,value:0.025,contract:2027},
+      {role:'POR',name:'Giannis Saltes',short:'Saltes',nation:'gr',number:43,pot:50,born:2002,ovr:50,value:0.025,contract:2027},
+      {role:'TRQ',name:'Leonidas Raies',short:'Raies',nation:'gr',number:77,pot:61,born:2008,ovr:50,value:0.1,contract:2027},
+      {role:'CC',name:'Marios Kalaitsides',short:'Kalaitsides',nation:'gr',number:59,look:{height:176},pot:57,born:2006,ovr:50,value:0.075,contract:2027}]},
+    {id:'leoni-di-pietra', level:59, formation:'4-2-3-1', style:'contropiede', players:[
+      {role:'POR',name:'Francisco Tinaglino',short:'Tinaglino',nation:'uy',number:77,look:{height:190},born:1998,ovr:59,value:0.4,contract:2027},
+      {role:'TS',name:'Marios Tsaouses',short:'Tsaouses',nation:'gr',number:14,look:{height:175},born:2000,ovr:60,value:0.45,contract:2028},
+      {role:'DC',name:'Epaminondas Pantelakes',short:'Pantelakes',nation:'gr',number:22,look:{height:187},born:1995,ovr:60,value:0.4,contract:2027},
+      {role:'DC',name:'Theocharis Iliades',short:'Iliades',nation:'gr',number:5,look:{height:185},born:1996,ovr:58,value:0.35,contract:2027},
+      {role:'TD',name:'Stelios Kitsioa',short:'Kitsioa',nation:'gr',number:70,look:{height:175},born:1993,ovr:61,value:0.25,contract:2027},
+      {role:'MED',name:'Paschalis Staikes',short:'Staikes',nation:'gr',number:26,look:{height:178},born:1996,ovr:58,value:0.35,contract:2027},
+      {role:'TRQ',name:'Alex Teixeiro',short:'Teixeiro',nation:'br',number:10,look:{height:173},born:1990,ovr:61,value:0.125,contract:2027},
+      {role:'AS',name:'Giannis Pases',short:'Pases',nation:'gr',number:19,look:{height:184},born:1990,ovr:61,value:0.125,contract:2027},
+      {role:'TRQ',name:'Ilias Tselies',short:'Tselies',nation:'gr',number:38,look:{height:171},born:1997,ovr:59,value:0.4,contract:2027},
+      {role:'AD',name:'Theodoros Vernardes',short:'Vernardes',nation:'gr',number:27,look:{height:183},born:1997,ovr:57,value:0.25,contract:2027},
+      {role:'ATT',name:'Konstantinos Kotsopoules',short:'Kotsopoules',nation:'gr',number:97,look:{height:177},born:1997,ovr:57,value:0.25,contract:2027},
+      {role:'TRQ',name:'Jorganhi',short:'Jorganhi',nation:'gw',number:17,look:{height:171},born:1995,ovr:59,value:0.275,contract:2027},
+      {role:'CC',name:'Angelos Ikonomoa',short:'Ikonomoa',nation:'gr',number:8,look:{height:170},born:1995,ovr:58,value:0.25,contract:2027},
+      {role:'TS',name:'Maximiliano Moreiro',short:'Moreiro',nation:'uy',number:69,look:{height:173},born:1994,ovr:58,value:0.2,contract:2027},
+      {role:'TD',name:'Stathis Tachates',short:'Tachates',nation:'gr',number:2,look:{height:177},born:2001,ovr:57,value:0.275,contract:2027},
+      {role:'POR',name:'Stefanos Souloukes',short:'Souloukes',nation:'gr',number:1,look:{height:195},born:2001,ovr:57,value:0.25,contract:2027},
+      {role:'DC',name:'Aristotelis Karasalides',short:'Karasalides',nation:'gr',number:4,look:{height:188},born:1991,ovr:56,value:0.05,contract:2027},
+      {role:'DC',name:'Manolis Aliatides',short:'Aliatides',nation:'gr',number:33,look:{height:185},born:1995,ovr:55,value:0.125,contract:2027},
+      {role:'CC',name:'Viktor Rumyantsav',short:'Rumyantsav',nation:'gr',number:63,look:{height:185},pot:63,born:2004,ovr:55,value:0.3,contract:2028},
+      {role:'TS',name:'Yoël Armougem',short:'Armougem',nation:'fr',number:31,look:{height:178},born:1998,ovr:55,value:0.175,contract:2027},
+      {role:'AD',name:'Alexandros Adem',short:'Adem',nation:'gr',number:79,look:{height:182},pot:60,born:2005,ovr:54,value:0.2,contract:2027},
+      {role:'AS',name:'Alexandros Maskanakes',short:'Maskanakes',nation:'gr',number:7,look:{height:173},pot:61,born:2004,ovr:53,value:0.2,contract:2027},
+      {role:'TD',name:'Charalabos Georgiades',short:'Georgiades',nation:'gr',number:23,look:{height:183},pot:57,born:2005,ovr:51,value:0.125,contract:2028},
+      {role:'TD',name:'Manolis Sbokes',short:'Sbokes',nation:'gr',number:72,look:{height:183},pot:57,born:2003,ovr:51,value:0.1,contract:2027},
+      {role:'CC',name:'Christopher Bitzies',short:'Bitzies',nation:'au',number:21,pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Efstathios Stefanides',short:'Stefanides',nation:'gr',number:62,pot:60,born:2011,ovr:50,value:0.025},
+      {role:'ATT',name:'Giannis Tsilingires',short:'Tsilingires',nation:'gr',number:78,pot:57,born:2009,ovr:50,value:0.025,contract:2029},
+      {role:'AD',name:'Grigorios Politakes',short:'Politakes',nation:'gr',number:93,look:{height:183},pot:55,born:2006,ovr:50,value:0.05,contract:2029},
+      {role:'AS',name:'Ilias Moysides',short:'Moysides',nation:'gr',number:47,pot:54,born:2005,ovr:50,value:0.05,contract:2027},
+      {role:'POR',name:'Michalis Pourliotopoules',short:'Pourliotopoule',nation:'gr',number:55,look:{height:188},pot:54,born:2007,ovr:50,value:0.025,contract:2028},
+      {role:'DC',name:'Stavros Momtsies',short:'Momtsies',nation:'gr',number:44,pot:57,born:2009,ovr:50,value:0.025,contract:2029},
+      {role:'TS',name:'Stavros Vasilakes',short:'Vasilakes',nation:'gr',number:34,pot:60,born:2008,ovr:50,value:0.075,contract:2027},
+      {role:'DC',name:'Stefanos Ouliares',short:'Ouliares',nation:'gr',number:46,pot:57,born:2009,ovr:50,value:0.025},
+      {role:'CC',name:'Stergios Koutroveles',short:'Koutroveles',nation:'gr',number:45,pot:60,born:2011,ovr:50,value:0.025},
+      {role:'POR',name:'Thomas-Paisios Arabatzes',short:'Arabatzes',nation:'gr',number:40,pot:57,born:2009,ovr:50,value:0.025,contract:2029},
+      {role:'CC',name:'Vasilios Varsames',short:'Varsames',nation:'gr',number:73,pot:54,born:2007,ovr:50,value:0.025,contract:2028},
+      {role:'POR',name:'Viktoras Sakalides',short:'Sakalides',nation:'gr',number:13,look:{height:195},pot:54,born:2003,ovr:50,value:0.05,contract:2027}]},
+    {id:'fenici', level:58, formation:'4-4-2', style:'equilibrato', players:[
+      {role:'POR',name:'Jaume Valans',short:'Valans',nation:'es',number:13,look:{height:187},born:1996,ovr:55,value:0.15,contract:2027},
+      {role:'TS',name:'Nikola Vukajlovec',short:'Vukajlovec',nation:'rs',number:77,look:{height:182},born:1996,ovr:60,value:0.45,contract:2027},
+      {role:'DC',name:'Nikolaos Golies',short:'Golies',nation:'gr',number:14,look:{height:185},born:1993,ovr:60,value:0.2,contract:2027},
+      {role:'DC',name:'Stefanos Evangeloa',short:'Evangeloa',nation:'gr',number:41,look:{height:185},born:1998,ovr:58,value:0.3,contract:2027},
+      {role:'TD',name:'Abdul Rahman Ouas',short:'Ouas',nation:'sy',number:2,look:{height:175},born:1998,ovr:58,value:0.3,contract:2027},
+      {role:'AS',name:'Júnior Mendieto',short:'Mendieto',nation:'ar',number:32,look:{height:170},born:1993,ovr:61,value:0.25,contract:2027},
+      {role:'TRQ',name:'Iván Molines',short:'Molines',nation:'ar',number:61,look:{height:180},born:1997,ovr:57,value:0.25,contract:2027},
+      {role:'CC',name:'Hamed Kader Fofano',short:'Fofano',nation:'ci',number:80,pot:63,born:2004,ovr:55,value:0.3,contract:2027},
+      {role:'AD',name:'Ibrahima Ndiayi',short:'Ndiayi',nation:'sn',number:72,look:{height:180},born:1994,ovr:60,value:0.275,contract:2027},
+      {role:'ATT',name:'Dimitrios Diamantakes',short:'Diamantakes',nation:'gr',number:16,look:{height:184},born:1993,ovr:60,value:0.2,contract:2027},
+      {role:'ATT',name:'Cedric Omoiguo',short:'Omoiguo',nation:'ng',number:9,look:{height:181},born:1994,ovr:57,value:0.15,contract:2027},
+      {role:'TD',name:'Athanasios Papageorgioa',short:'Papageorgioa',nation:'gr',number:22,look:{height:183},born:1987,ovr:58,value:0.025,contract:2027},
+      {role:'AD',name:'Mateus Santes',short:'Santes',nation:'br',number:79,look:{height:176},born:1999,ovr:58,value:0.3,contract:2027},
+      {role:'TS',name:'Vasilios Vitles',short:'Vitles',nation:'gr',number:31,look:{height:180},born:1993,ovr:58,value:0.125,contract:2027},
+      {role:'AS',name:'Yair Castri',short:'Castri',nation:'co',number:27,look:{height:177},born:1997,ovr:58,value:0.3,contract:2027},
+      {role:'AS',name:'Georgios Manousakes',short:'Manousakes',nation:'gr',number:10,look:{height:180},born:1998,ovr:56,value:0.2,contract:2027},
+      {role:'ATT',name:'Khayon Edwerds',short:'Edwerds',nation:'jm',number:47,look:{height:180},pot:62,born:2003,ovr:56,value:0.35,contract:2027},
+      {role:'AS',name:'Óscar Pincho',short:'Pincho',nation:'es',number:28,look:{height:171},born:1996,ovr:56,value:0.2,contract:2027},
+      {role:'MED',name:'Brian Benítaz',short:'Benítaz',nation:'ar',number:20,look:{height:173},born:1996,ovr:55,value:0.15,contract:2027},
+      {role:'MED',name:'Ilias Iliades',short:'Iliades',nation:'gr',number:8,look:{height:178},born:2001,ovr:55,value:0.15,contract:2027},
+      {role:'CC',name:'Tilemachos Karabes',short:'Karabes',nation:'gr',number:23,look:{height:178},born:2001,ovr:55,value:0.175,contract:2027},
+      {role:'POR',name:'Vasilios Tsimopoules',short:'Tsimopoules',nation:'gr',number:37,look:{height:190},born:2000,ovr:55,value:0.175,contract:2027},
+      {role:'POR',name:'K. Theodoropoules',short:'Theodoropoules',nation:'gr',number:21,look:{height:198},born:1990,ovr:54,value:0.025,contract:2027},
+      {role:'CC',name:'Lucas Shlimen',short:'Shlimen',nation:'iq',number:6,look:{height:182},pot:60,born:2003,ovr:54,value:0.2,contract:2027},
+      {role:'DC',name:'Christos Nones',short:'Nones',nation:'gr',number:4,look:{height:191},born:1991,ovr:53,value:0.025,contract:2027},
+      {role:'AS',name:'Anastasios Tselies',short:'Tselies',nation:'gr',number:11,look:{height:172},pot:56,born:2002,ovr:52,value:0.1,contract:2027},
+      {role:'ATT',name:'Ierotheos Dritses',short:'Dritses',nation:'gr',number:30,born:2000,ovr:52,value:0.075,contract:2027},
+      {role:'ATT',name:'Michalis Tsoumanes',short:'Tsoumanes',nation:'gr',number:88,look:{height:190},pot:56,born:2002,ovr:52,value:0.1,contract:2027},
+      {role:'TS',name:'Ilias Simantirakes',short:'Simantirakes',nation:'gr',number:3,look:{height:175},pot:57,born:2005,ovr:51,value:0.1,contract:2027},
+      {role:'TD',name:'Konstantinos Karypides',short:'Karypides',nation:'gr',number:19,pot:59,born:2004,ovr:51,value:0.125,contract:2027},
+      {role:'DC',name:'P. Anastasopoules',short:'Anastasopoules',nation:'gr',number:55,look:{height:186},pot:57,born:2003,ovr:51,value:0.1,contract:2027},
+      {role:'AD',name:'Athanasios Papadakes',short:'Papadakes',nation:'gr',number:7,look:{height:182},pot:54,born:2003,ovr:50,value:0.05,contract:2027},
+      {role:'AS',name:'Christos Esketzes',short:'Esketzes',nation:'gr',number:65,pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'ATT',name:'Christos Poulies',short:'Poulies',nation:'gr',number:18,pot:55,born:2008,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Denis Thomej',short:'Thomej',nation:'gr',number:5,pot:54,born:2005,ovr:50,value:0.05,contract:2027},
+      {role:'POR',name:'Ermis Koumentakis-Fokes',short:'Fokes',nation:'gr',number:91,pot:55,born:2008,ovr:50,value:0.025,contract:2027},
+      {role:'CC',name:'Panagiotis Ninikes',short:'Ninikes',nation:'gr',number:17,pot:51,born:2005,ovr:50,value:0.025,contract:2027},
+      {role:'AS',name:'Vasilios Biotes',short:'Biotes',nation:'gr',number:74,look:{height:184},pot:54,born:2007,ovr:50,value:0.025,contract:2027}]},
+    {id:'ionici', level:59, formation:'4-2-3-1', style:'possesso', players:[
+      {role:'POR',name:'Álex Cranenx',short:'Cranenx',nation:'be',number:1,look:{height:197},born:1995,ovr:57,value:0.2,contract:2027},
+      {role:'TS',name:'Vasco Gadelhi',short:'Gadelhi',nation:'pt',number:18,look:{height:182},born:1999,ovr:58,value:0.3,contract:2027},
+      {role:'DC',name:'Richard Jensan',short:'Jensan',nation:'fi',number:29,look:{skin:0,hair:'blond',style:'short',beard:'stubble',height:185},born:1996,ovr:59,value:0.4,contract:2027},
+      {role:'DC',name:'Anastasios Avlonites',short:'Avlonites',nation:'gr',number:5,look:{height:190},born:1990,ovr:57,value:0.05,contract:2027},
+      {role:'TD',name:'Spyros Venardes',short:'Venardes',nation:'gr',number:77,look:{height:182},born:1999,ovr:58,value:0.3,contract:2027},
+      {role:'MED',name:'Angelos Liases',short:'Liases',nation:'gr',number:6,look:{height:185},born:2000,ovr:58,value:0.3,contract:2027},
+      {role:'CC',name:'Jorge Díez',short:'Díez',nation:'uy',number:11,look:{height:169},born:1989,ovr:58,value:0.05,contract:2027},
+      {role:'AS',name:'Jonathan Morsey',short:'Morsey',nation:'sl',number:25,look:{skin:5,hair:'black',style:'short',beard:'stubble',height:177},born:1997,ovr:59,value:0.4,contract:2027},
+      {role:'TRQ',name:'Rafail Pettes',short:'Pettes',nation:'gr',number:32,look:{height:182},born:1996,ovr:59,value:0.4,contract:2027},
+      {role:'AD',name:'Savvas Mourges',short:'Mourges',nation:'gr',number:23,look:{height:173},born:1998,ovr:59,value:0.4,contract:2027},
+      {role:'ATT',name:'Rubén Sobrini',short:'Sobrini',nation:'es',number:9,look:{height:185},born:1992,ovr:62,value:0.25,contract:2027},
+      {role:'ATT',name:'Georgios Manales',short:'Manales',nation:'gr',number:27,look:{height:182},born:1994,ovr:61,value:0.4,contract:2027},
+      {role:'TRQ',name:'Zisis Chatzistraves',short:'Chatzistraves',nation:'gr',number:20,look:{height:170},born:1999,ovr:59,value:0.4,contract:2027},
+      {role:'AS',name:'Dimitrios Koloves',short:'Koloves',nation:'gr',number:10,look:{height:184},born:1993,ovr:58,value:0.15,contract:2027},
+      {role:'AS',name:'Ioan Yakovlav',short:'Yakovlav',nation:'ee',number:7,look:{height:169},born:1998,ovr:57,value:0.275,contract:2027},
+      {role:'CC',name:'Filip Bainovec',short:'Bainovec',nation:'rs',number:31,look:{height:178},born:1996,ovr:56,value:0.2,contract:2027},
+      {role:'DC',name:'Kyriakos Aslanides',short:'Aslanides',nation:'gr',number:4,look:{height:184},pot:60,born:2002,ovr:56,value:0.25,contract:2027},
+      {role:'AS',name:'Miguel Taveras',short:'Taveras',nation:'pt',number:90,look:{height:188},born:1999,ovr:56,value:0.2,contract:2027},
+      {role:'TRQ',name:'Georgios Stoupes',short:'Stoupes',nation:'gr',number:8,look:{height:175},born:1994,ovr:55,value:0.1,contract:2027},
+      {role:'DC',name:'Theodoros Zoulies',short:'Zoulies',nation:'gr',number:24,look:{height:186},pot:60,born:2003,ovr:54,value:0.2,contract:2027},
+      {role:'POR',name:'Dimitrios Skafides',short:'Skafides',nation:'gr',number:99,look:{height:185},born:1999,ovr:53,value:0.1,contract:2027},
+      {role:'TD',name:'K. Christopoules',short:'Christopoules',nation:'gr',number:2,look:{height:174},born:2000,ovr:52,value:0.075,contract:2027},
+      {role:'DC',name:'Alexandros Boures',short:'Boures',nation:'gr',number:26,pot:58,born:2006,ovr:50,value:0.1,contract:2028},
+      {role:'CC',name:'Alexandros Pavlopoules',short:'Pavlopoules',nation:'gr',number:22,look:{height:182},pot:57,born:2007,ovr:50,value:0.05,contract:2028},
+      {role:'AS',name:'Alexios Bairamides',short:'Bairamides',nation:'gr',number:44,look:{height:182},pot:63,born:2009,ovr:50,value:0.1,contract:2028},
+      {role:'ATT',name:'Angelos Georgogiannes',short:'Georgogiannes',nation:'gr',number:28,pot:51,born:2005,ovr:50,value:0.025,contract:2027},
+      {role:'TD',name:'Dimitrios Tsantiles',short:'Tsantiles',nation:'gr',number:21,look:{height:194},pot:54,born:2005,ovr:50,value:0.05,contract:2027},
+      {role:'AD',name:'Giannis Alexandrakes',short:'Alexandrakes',nation:'gr',number:14,look:{height:177},pot:53,born:2002,ovr:50,value:0.05,contract:2027},
+      {role:'CC',name:'Giannis Theochares',short:'Theochares',nation:'gr',number:70,pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'POR',name:'Theofanis Papavasilioa',short:'Papavasilioa',nation:'gr',number:46,pot:54,born:2007,ovr:50,value:0.025,contract:2029},
+      {role:'AD',name:'Ulrich Fokem',short:'Fokem',nation:'cm',number:17,look:{height:182},pot:60,born:2006,ovr:50,value:0.15,contract:2028}]},
+    {id:'torrette', level:54, formation:'4-2-3-1', style:'possesso', players:[
+      {role:'POR',name:'Vasilios Nikolakoules',short:'Nikolakoules',nation:'gr',number:81,look:{height:187},pot:60,born:2005,ovr:54,value:0.25,contract:2029},
+      {role:'TS',name:'Bedri Dungo',short:'Dungo',nation:'gr',number:37,look:{height:177},pot:61,born:2007,ovr:50,value:0.15,contract:2029},
+      {role:'DC',name:'Dimitrios Kottes',short:'Kottes',nation:'gr',number:90,look:{height:190},pot:62,born:2005,ovr:56,value:0.35,contract:2027},
+      {role:'DC',name:'Georgios Sideres',short:'Sideres',nation:'gr',number:44,look:{height:184},pot:59,born:2002,ovr:55,value:0.2,contract:2027},
+      {role:'TD',name:'Georgios Koupenes',short:'Koupenes',nation:'gr',number:98,look:{height:177},pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'MED',name:'Athanasios Leonidopoules',short:'Leonidopoules',nation:'gr',number:42,look:{height:185},born:1996,ovr:57,value:0.25,contract:2027},
+      {role:'MED',name:'Giannis Sarres',short:'Sarres',nation:'gr',number:96,look:{height:192},pot:66,born:2007,ovr:52,value:0.5,contract:2029},
+      {role:'AS',name:'Adrian Carageo',short:'Carageo',nation:'ro',number:36,look:{height:182},pot:63,born:2005,ovr:57,value:0.45,contract:2028},
+      {role:'AD',name:'Hicham Kanes',short:'Kanes',nation:'ma',number:30,look:{height:180},born:1997,ovr:58,value:0.3,contract:2027},
+      {role:'AD',name:'Giannis Tsifoutes',short:'Tsifoutes',nation:'gr',number:61,look:{height:171},pot:60,born:2007,ovr:50,value:0.1,contract:2028},
+      {role:'ATT',name:'Mark Sifnees',short:'Sifnees',nation:'gr',number:49,look:{height:192},born:1996,ovr:55,value:0.175,contract:2027},
+      {role:'AS',name:'Axel Galeani',short:'Galeani',nation:'py',number:88,look:{height:175},pot:63,born:2006,ovr:53,value:0.3,contract:2027},
+      {role:'DC',name:'Vasilios Pasachides',short:'Pasachides',nation:'gr',number:58,look:{height:178},pot:59,born:2005,ovr:53,value:0.175,contract:2027},
+      {role:'DC',name:'Pavel Apetenek',short:'Apetenek',nation:'by',number:15,look:{height:193},pot:66,born:2007,ovr:52,value:0.4,contract:2029},
+      {role:'TRQ',name:'A. Papanikopoules',short:'Papanikopoules',nation:'gr',number:74,look:{height:175},pot:54,born:2007,ovr:50,value:0.025,contract:2028},
+      {role:'MED',name:'Abasiekeme Ikobeng',short:'Ikobeng',nation:'ng',number:48,look:{height:178},pot:57,born:2006,ovr:50,value:0.075,contract:2027},
+      {role:'DC',name:'Alkiviadis Avrabes',short:'Avrabes',nation:'gr',number:95,look:{height:187},pot:57,born:2006,ovr:50,value:0.075,contract:2027},
+      {role:'CC',name:'Christos Kostogloa',short:'Kostogloa',nation:'gr',number:45,look:{height:170},pot:57,born:2009,ovr:50,value:0.025,contract:2029},
+      {role:'POR',name:'Efstathios Beleres',short:'Beleres',nation:'gr',number:62,look:{height:190},pot:54,born:2007,ovr:50,value:0.025,contract:2029},
+      {role:'CC',name:'Evagjelos Gjoko',short:'Gjoko',nation:'gr',number:76,look:{height:178},pot:60,born:2008,ovr:50,value:0.075,contract:2028},
+      {role:'TRQ',name:'K. Toursounides',short:'Toursounides',nation:'gr',number:38,pot:55,born:2008,ovr:50,value:0.025,contract:2028},
+      {role:'TS',name:'Konstantinos Vyrsokines',short:'Vyrsokines',nation:'gr',number:51,look:{height:178},pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'TRQ',name:'Mohamed Yassine Azzooz',short:'Azzooz',nation:'ma',number:57,pot:54,born:2007,ovr:50,value:0.025,contract:2028},
+      {role:'ATT',name:'Paschalis Styles',short:'Styles',nation:'gr',number:80,look:{height:180},pot:57,born:2007,ovr:50,value:0.05,contract:2027},
+      {role:'TD',name:'Pavlos Tsiotes',short:'Tsiotes',nation:'gr',number:67,look:{height:182},pot:58,born:2007,ovr:50,value:0.075,contract:2028},
+      {role:'MED',name:'Pedro Biasotti',short:'Biasotti',nation:'pt',number:40,look:{height:185},pot:55,born:2006,ovr:50,value:0.05,contract:2027},
+      {role:'ATT',name:'Vangelis Gravvanes',short:'Gravvanes',nation:'gr',number:70,look:{height:178},pot:61,born:2007,ovr:50,value:0.15,contract:2028},
+      {role:'CC',name:'Vasilios Eleftheriades',short:'Eleftheriades',nation:'gr',number:82,look:{height:180},pot:58,born:2007,ovr:50,value:0.075,contract:2027},
+      {role:'TRQ',name:'Vasilios Papageorgioa',short:'Papageorgioa',nation:'gr',number:43,look:{height:175},pot:55,born:2006,ovr:50,value:0.05,contract:2027},
+      {role:'POR',name:'Vasilios Tsintsoles',short:'Tsintsoles',nation:'gr',number:73,look:{height:183},pot:52,born:2006,ovr:50,value:0.025,contract:2027}]},
+    {id:'belvedere', level:59, formation:'4-3-3', style:'verticale', players:[
+      {role:'POR',name:'Elhan Kastrato',short:'Kastrato',nation:'al',number:36,look:{skin:1,hair:'darkbrown',style:'short',beard:'stubble',height:189},born:1997,ovr:60,value:0.45,contract:2027},
+      {role:'TS',name:'Diamantis Chouchoumes',short:'Chouchoumes',nation:'gr',number:3,look:{height:183},born:1994,ovr:60,value:0.3,contract:2028},
+      {role:'DC',name:'Sebastian Mladan',short:'Mladan',nation:'ro',number:5,look:{height:186},born:1991,ovr:62,value:0.2,contract:2027},
+      {role:'DC',name:'Giannis Sotirakes',short:'Sotirakes',nation:'gr',number:19,look:{height:181},born:1995,ovr:57,value:0.2,contract:2027},
+      {role:'TD',name:'Konstantinos Provydakes',short:'Provydakes',nation:'gr',number:24,look:{height:175},born:1996,ovr:58,value:0.3,contract:2027},
+      {role:'MED',name:'Theofanis Tzandares',short:'Tzandares',nation:'gr',number:32,look:{height:182},born:1993,ovr:59,value:0.175,contract:2028},
+      {role:'TRQ',name:'Lucas Villafañaz',short:'Villafañaz',nation:'ar',number:11,look:{height:171},born:1991,ovr:61,value:0.175,contract:2027},
+      {role:'CC',name:'Kevin Bautisto',short:'Bautisto',nation:'es',number:8,look:{height:187},born:1998,ovr:58,value:0.3,contract:2028},
+      {role:'ATT',name:'José Romi',short:'Romi',nation:'ve',number:9,look:{height:195},born:1993,ovr:60,value:0.2,contract:2027},
+      {role:'ATT',name:'Theodoros Tsirigotes',short:'Tsirigotes',nation:'gr',number:13,look:{height:183},born:2000,ovr:58,value:0.3,contract:2028},
+      {role:'AD',name:'Giannis Varkes',short:'Varkes',nation:'gr',number:14,look:{height:178},born:1998,ovr:57,value:0.25,contract:2027},
+      {role:'TS',name:'Antonis Anastasioa',short:'Anastasioa',nation:'gr',number:12,look:{height:170},born:1996,ovr:57,value:0.25,contract:2027},
+      {role:'TS',name:'Filimon Frosynes',short:'Frosynes',nation:'gr',number:22,look:{height:174},born:2001,ovr:57,value:0.25,contract:2027},
+      {role:'MED',name:'Iraklis Garoufalies',short:'Garoufalies',nation:'gr',number:6,look:{height:185},born:1993,ovr:57,value:0.1,contract:2027},
+      {role:'ATT',name:'Michalis Manies',short:'Manies',nation:'gr',number:33,look:{height:189},born:1990,ovr:57,value:0.05,contract:2027},
+      {role:'TD',name:'Konstantinos Panagoa',short:'Panagoa',nation:'gr',number:21,look:{height:175},born:1998,ovr:56,value:0.2,contract:2027},
+      {role:'CC',name:'Christos Kourfalides',short:'Kourfalides',nation:'gr',number:39,look:{height:178},pot:59,born:2002,ovr:55,value:0.2,contract:2028},
+      {role:'DC',name:'Michalis Stamatoules',short:'Stamatoules',nation:'gr',number:15,look:{height:195},pot:61,born:2003,ovr:55,value:0.25,contract:2029},
+      {role:'POR',name:'Symeon Papadopoules',short:'Papadopoules',nation:'gr',number:60,look:{height:193},born:2000,ovr:55,value:0.175,contract:2027},
+      {role:'SP',name:'Candas Fiogbi',short:'Fiogbi',nation:'bj',number:7,look:{height:176},pot:60,born:2005,ovr:54,value:0.2,contract:2029},
+      {role:'AS',name:'Rodrigo Lópaz',short:'Lópaz',nation:'py',number:10,look:{height:174},pot:58,born:2002,ovr:54,value:0.175,contract:2028},
+      {role:'DC',name:'Christos Kosides',short:'Kosides',nation:'gr',number:4,look:{height:185},pot:59,born:2005,ovr:53,value:0.175,contract:2027},
+      {role:'AD',name:'Vasilios Kontonikes',short:'Kontonikes',nation:'gr',number:17,look:{height:183},pot:59,born:2005,ovr:53,value:0.175,contract:2027},
+      {role:'AS',name:'Alexis Golfines',short:'Golfines',nation:'gr',number:20,look:{height:181},pot:60,born:2004,ovr:52,value:0.175,contract:2027},
+      {role:'POR',name:'Angelos Angelopoules',short:'Angelopoules',nation:'gr',number:1,look:{height:189},pot:57,born:2003,ovr:51,value:0.1,contract:2027},
+      {role:'TRQ',name:'Manolis Faitakes',short:'Faitakes',nation:'gr',number:28,look:{height:175},pot:57,born:2005,ovr:51,value:0.1,contract:2027},
+      {role:'DC',name:'Vasilios Prekatas',short:'Prekatas',nation:'gr',number:74,look:{height:186},pot:57,born:2005,ovr:51,value:0.1,contract:2027},
+      {role:'DC',name:'Wiktor Matyjewecz',short:'Matyjewecz',nation:'pl',number:2,look:{height:191},pot:59,born:2004,ovr:51,value:0.125,contract:2027},
+      {role:'TS',name:'Konstantinos Armenes',short:'Armenes',nation:'gr',number:23,pot:54,born:2005,ovr:50,value:0.05,contract:2027},
+      {role:'TRQ',name:'Orgest Ormenej',short:'Ormenej',nation:'al',number:30,look:{height:178},pot:51,born:2005,ovr:50,value:0.025,contract:2028},
+      {role:'POR',name:'Panormitis Kaliares',short:'Kaliares',nation:'gr',number:31,look:{height:183},pot:51,born:2005,ovr:50,value:0.025,contract:2027}]},
+    {id:'piccoli-allori', level:54, formation:'4-2-3-1', style:'pressing-alto', players:[
+      {role:'POR',name:'Alexandros Tsobanides',short:'Tsobanides',nation:'gr',number:76,look:{height:187},pot:60,born:2004,ovr:52,value:0.175,contract:2030},
+      {role:'TS',name:'Apostolos Martines',short:'Martines',nation:'gr',number:80,look:{height:181},born:2001,ovr:56,value:0.2,contract:2028},
+      {role:'DC',name:'Nikolaos Gotzamanides',short:'Gotzamanides',nation:'gr',number:33,look:{height:189},born:2001,ovr:58,value:0.35,contract:2027},
+      {role:'DC',name:'Konstantinos Tanoules',short:'Tanoules',nation:'gr',number:50,look:{height:190},pot:60,born:2005,ovr:54,value:0.25,contract:2027},
+      {role:'TD',name:'Athanasios Koutsogoules',short:'Koutsogoules',nation:'gr',number:72,look:{height:184},pot:63,born:2004,ovr:55,value:0.3,contract:2028},
+      {role:'TRQ',name:'Christos Liatses',short:'Liatses',nation:'gr',number:55,look:{height:178},pot:60,born:2003,ovr:54,value:0.2,contract:2027},
+      {role:'CC',name:'Alexandros Moysiades',short:'Moysiades',nation:'gr',number:62,pot:57,born:2009,ovr:50,value:0.025},
+      {role:'AD',name:'Nikolaos Zougles',short:'Zougles',nation:'gr',number:79,look:{height:180},pot:64,born:2003,ovr:58,value:0.45,contract:2027},
+      {role:'TRQ',name:'Christos Darvires',short:'Darvires',nation:'gr',number:78,look:{height:186},pot:54,born:2007,ovr:50,value:0.025},
+      {role:'AD',name:'Petros Kolokotrones',short:'Kolokotrones',nation:'gr',number:65,look:{height:170},pot:61,born:2007,ovr:50,value:0.15,contract:2028},
+      {role:'ATT',name:'Bilal Mazher',short:'Mazher',nation:'eg',number:26,look:{height:182},pot:61,born:2003,ovr:55,value:0.25,contract:2027},
+      {role:'POR',name:'Anastasios Kabagiovanes',short:'Kabagiovanes',nation:'gr',number:86,pot:54,born:2007,ovr:50,value:0.025,contract:2028},
+      {role:'DC',name:'Antonis Damo',short:'Damo',nation:'al',number:64,pot:57,born:2006,ovr:50,value:0.075},
+      {role:'TRQ',name:'Christos Kapelles',short:'Kapelles',nation:'gr',number:67,look:{height:178},pot:55,born:2008,ovr:50,value:0.025,contract:2029},
+      {role:'AS',name:'Diamanti Legiso',short:'Legiso',nation:'gr',number:87,look:{height:184},pot:57,born:2006,ovr:50,value:0.075,contract:2028},
+      {role:'DC',name:'Dimitrios Retses',short:'Retses',nation:'gr',number:54,look:{height:188},pot:55,born:2004,ovr:50,value:0.05,contract:2027},
+      {role:'POR',name:'Georgios Kourakles',short:'Kourakles',nation:'gr',number:61,pot:58,born:2006,ovr:50,value:0.1,contract:2027},
+      {role:'TD',name:'Georgios Siozies',short:'Siozies',nation:'gr',number:75,look:{height:180},pot:64,born:2009,ovr:50,value:0.15,contract:2029},
+      {role:'DC',name:'Giannis Rolakes',short:'Rolakes',nation:'gr',number:98,pot:57,born:2006,ovr:50,value:0.075,contract:2027},
+      {role:'TRQ',name:'Giuliani',short:'Giuliani',nation:'br',number:93,pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'POR',name:'Iason Georgakopoules',short:'Georgakopoules',nation:'gr',number:92,look:{height:187},pot:58,born:2007,ovr:50,value:0.075,contract:2027},
+      {role:'CC',name:'Konstantin Plesh',short:'Plesh',nation:'ua',number:83,pot:60,born:2007,ovr:50,value:0.1,contract:2027},
+      {role:'ATT',name:'Konstantinos Angelakes',short:'Angelakes',nation:'gr',number:81,look:{height:197},pot:63,born:2007,ovr:50,value:0.2,contract:2029},
+      {role:'ES',name:'Nektarios Alafakes',short:'Alafakes',nation:'gr',number:58,look:{height:173},pot:60,born:2006,ovr:50,value:0.175},
+      {role:'DC',name:'Nikolaos Avramoules',short:'Avramoules',nation:'gr',number:88,pot:61,born:2008,ovr:50,value:0.1,contract:2030},
+      {role:'ATT',name:'Panagiotis Santes',short:'Santes',nation:'gr',number:74,pot:60,born:2007,ovr:50,value:0.1,contract:2029},
+      {role:'TRQ',name:'Paschalis Toufakes',short:'Toufakes',nation:'gr',number:89,pot:60,born:2006,ovr:50,value:0.175,contract:2027},
+      {role:'AD',name:'Taiye Abdulateef Yusof',short:'Yusof',nation:'ng',number:57,look:{height:185},pot:58,born:2006,ovr:50,value:0.1,contract:2028},
+      {role:'TD',name:'Theodoros Venetes',short:'Venetes',nation:'gr',number:68,pot:55,born:2008,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Vasilios Karkatsales',short:'Karkatsales',nation:'gr',number:82,pot:54,born:2007,ovr:50,value:0.025,contract:2027}]},
+    {id:'tessali', level:57, formation:'4-2-3-1', style:'equilibrato', players:[
+      {role:'POR',name:'Nikolaos Melisses',short:'Melisses',nation:'gr',number:1,look:{height:193},born:1993,ovr:59,value:0.175,contract:2027},
+      {role:'TS',name:'Ahmed Ouattara Kossonoa',short:'Kossonoa',nation:'ci',number:12,look:{height:181},pot:64,born:2003,ovr:58,value:0.45,contract:2028},
+      {role:'DC',name:'Kyriakos Mazoulouxes',short:'Mazoulouxes',nation:'gr',number:18,look:{height:183},born:1997,ovr:56,value:0.2,contract:2027},
+      {role:'DC',name:'Timotheos Tselepides',short:'Tselepides',nation:'gr',number:5,look:{height:186},born:1996,ovr:55,value:0.15,contract:2027},
+      {role:'TD',name:'Emanuel Sakec',short:'Sakec',nation:'at',number:66,look:{height:177},born:1991,ovr:56,value:0.05,contract:2027},
+      {role:'MED',name:'Damián Silvo',short:'Silvo',nation:'uy',number:6,look:{height:179},born:2001,ovr:58,value:0.35,contract:2027},
+      {role:'MED',name:'Angelos Tsingares',short:'Tsingares',nation:'gr',number:37,look:{height:173},born:1999,ovr:57,value:0.25,contract:2027},
+      {role:'AS',name:'Christos Albanes',short:'Albanes',nation:'gr',number:14,look:{height:184},born:1994,ovr:57,value:0.15,contract:2027},
+      {role:'TRQ',name:'K. Papageorgioa',short:'Papageorgioa',nation:'gr',number:8,look:{height:175},born:1995,ovr:60,value:0.35,contract:2027},
+      {role:'AD',name:'Vangelis Nikokyrakes',short:'Nikokyrakes',nation:'gr',number:20,look:{height:175},born:2001,ovr:58,value:0.3,contract:2027},
+      {role:'ATT',name:'Andreas Makres',short:'Makres',nation:'cy',number:33,look:{height:171},born:1995,ovr:58,value:0.25,contract:2027},
+      {role:'ATT',name:'Argyris Kabetses',short:'Kabetses',nation:'gr',number:11,look:{height:186},born:1999,ovr:57,value:0.25,contract:2027},
+      {role:'TS',name:'Michalis Bouses',short:'Bouses',nation:'gr',number:23,look:{height:182},born:1999,ovr:57,value:0.25,contract:2027},
+      {role:'POR',name:'Theodoros Venetikides',short:'Venetikides',nation:'gr',number:21,look:{height:192},born:2001,ovr:57,value:0.25,contract:2027},
+      {role:'ATT',name:'Dimitrios Pinakes',short:'Pinakes',nation:'gr',number:17,look:{height:178},born:2001,ovr:55,value:0.15,contract:2027},
+      {role:'CC',name:'Luca Andrado',short:'Andrado',nation:'ar',number:57,look:{height:177},born:2001,ovr:55,value:0.175,contract:2028},
+      {role:'TRQ',name:'Christos Lelekes',short:'Lelekes',nation:'gr',number:19,look:{height:174},pot:60,born:2003,ovr:54,value:0.2,contract:2027},
+      {role:'TS',name:'Alexandros Parres',short:'Parres',nation:'gr',number:28,look:{height:182},born:1998,ovr:53,value:0.1,contract:2027},
+      {role:'CC',name:'G. Konstantakopoules',short:'Konstantakopou',nation:'gr',number:10,look:{height:182},pot:60,born:2004,ovr:52,value:0.15,contract:2027},
+      {role:'TD',name:'Georgios Agapakes',short:'Agapakes',nation:'gr',number:2,look:{height:180},born:2001,ovr:52,value:0.075,contract:2027},
+      {role:'DC',name:'Spyros Risvanes',short:'Risvanes',nation:'gr',number:88,look:{height:196},born:1994,ovr:52,value:0.05,contract:2027},
+      {role:'DC',name:'Michalis Gargales',short:'Gargales',nation:'gr',number:16,look:{height:193},pot:57,born:2005,ovr:51,value:0.1,contract:2027},
+      {role:'CC',name:'Apostolis Kyriakides',short:'Kyriakides',nation:'gr',number:77,pot:57,born:2009,ovr:50,value:0.025,contract:2027},
+      {role:'ATT',name:'Athanasios Dabizes',short:'Dabizes',nation:'gr',number:9,look:{height:189},pot:57,born:2004,ovr:50,value:0.075,contract:2027},
+      {role:'POR',name:'Dimitrios Goumes',short:'Goumes',nation:'gr',number:34,look:{height:191},pot:56,born:2003,ovr:50,value:0.075,contract:2027},
+      {role:'DC',name:'Giannis Karagiannides',short:'Karagiannides',nation:'gr',number:24,look:{height:185},pot:60,born:2007,ovr:50,value:0.1,contract:2027},
+      {role:'ATT',name:'Konstantinos Basdekes',short:'Basdekes',nation:'gr',number:74,pot:55,born:2008,ovr:50,value:0.025,contract:2027},
+      {role:'TS',name:'Konstantinos Grozes',short:'Grozes',nation:'gr',number:3,pot:57,born:2007,ovr:50,value:0.05,contract:2029},
+      {role:'ATT',name:'Nikolaos Nitses',short:'Nitses',nation:'gr',number:87,pot:57,born:2006,ovr:50,value:0.075,contract:2028},
+      {role:'SP',name:'Nikolaos Ztoupes',short:'Ztoupes',nation:'gr',number:99,look:{height:176},pot:61,born:2009,ovr:50,value:0.075,contract:2029}]},
+    {id:'retsinai', level:58, formation:'4-4-2', style:'palla-lunga', players:[
+      {role:'POR',name:'Christos Theodorakes',short:'Theodorakes',nation:'gr',number:1,look:{height:189},born:1996,ovr:55,value:0.175,contract:2027},
+      {role:'TS',name:'Faustino Dettlar',short:'Dettlar',nation:'ar',number:37,look:{height:177},born:1998,ovr:57,value:0.25,contract:2027},
+      {role:'DC',name:'Pepe Castañi',short:'Castañi',nation:'es',number:15,look:{height:185},born:1998,ovr:59,value:0.4,contract:2027},
+      {role:'DC',name:'Dimitrios Stamoa',short:'Stamoa',nation:'gr',number:5,look:{height:185},born:1991,ovr:56,value:0.05,contract:2027},
+      {role:'TD',name:'Konstantinos Tsaknes',short:'Tsaknes',nation:'gr',number:26,look:{height:187},pot:58,born:2002,ovr:54,value:0.175,contract:2028},
+      {role:'AS',name:'Sabá',short:'Sabá',nation:'br',number:92,look:{height:182},born:1992,ovr:60,value:0.15,contract:2027},
+      {role:'CC',name:'Pavlos Kyriakides',short:'Kyriakides',nation:'gr',number:19,look:{height:182},born:1991,ovr:58,value:0.075,contract:2027},
+      {role:'TRQ',name:'Nemanja Milojevec',short:'Milojevec',nation:'gr',number:23,look:{height:183},born:1998,ovr:59,value:0.4,contract:2027},
+      {role:'AD',name:'Iván Federico Müllar',short:'Müllar',nation:'ar',number:7,look:{height:185},born:1999,ovr:58,value:0.35,contract:2027},
+      {role:'ATT',name:'Youssef El Arabo',short:'El Arabo',nation:'ma',number:9,look:{height:183},born:1987,ovr:61,value:0.05,contract:2027},
+      {role:'ATT',name:'Vangelis Alexopoules',short:'Alexopoules',nation:'gr',number:17,look:{height:184},born:1995,ovr:58,value:0.25,contract:2027},
+      {role:'ATT',name:'Alexander Johanssen',short:'Johanssen',nation:'se',number:16,look:{height:189},born:1995,ovr:57,value:0.175,contract:2027},
+      {role:'TS',name:'Gertjan Bushej',short:'Bushej',nation:'al',number:30,look:{height:180},born:2000,ovr:57,value:0.225,contract:2028},
+      {role:'TRQ',name:'Javier Mendozo',short:'Mendozo',nation:'ar',number:33,look:{height:171},born:1992,ovr:57,value:0.075,contract:2027},
+      {role:'ATT',name:'Alexandros Voiles',short:'Voiles',nation:'gr',number:73,look:{height:187},born:2000,ovr:56,value:0.2,contract:2027},
+      {role:'TRQ',name:'Charalabos Pavlides',short:'Pavlides',nation:'gr',number:10,look:{height:179},born:1991,ovr:56,value:0.05,contract:2027},
+      {role:'MED',name:'Fatjon Andono',short:'Andono',nation:'al',number:64,look:{height:185},born:1991,ovr:56,value:0.05,contract:2027},
+      {role:'CC',name:'Giannis Ikonomides',short:'Ikonomides',nation:'gr',number:88,look:{height:181},born:1998,ovr:56,value:0.2,contract:2027},
+      {role:'TRQ',name:'Lucas Necol',short:'Necol',nation:'ar',number:11,look:{height:171},born:1999,ovr:55,value:0.15,contract:2027},
+      {role:'CC',name:'N. Konstantakopoules',short:'Konstantakopou',nation:'gr',number:21,look:{height:183},born:1998,ovr:55,value:0.175,contract:2027},
+      {role:'POR',name:'Panagiotis Avgerines',short:'Avgerines',nation:'gr',number:68,look:{height:197},pot:61,born:2003,ovr:55,value:0.25,contract:2027},
+      {role:'AS',name:'Edvin Bećiroveć',short:'Bećiroveć',nation:'se',number:8,look:{height:181},born:2000,ovr:54,value:0.125,contract:2027},
+      {role:'DC',name:'A. Markopouliotes',short:'Markopouliotes',nation:'gr',number:4,look:{height:184},born:1996,ovr:52,value:0.075,contract:2027},
+      {role:'DC',name:'Pavlos Smales',short:'Smales',nation:'gr',number:3,look:{height:189},pot:60,born:2004,ovr:52,value:0.175,contract:2028},
+      {role:'DC',name:'Stelios Ritsotakes',short:'Ritsotakes',nation:'gr',number:13,look:{height:187},pot:57,born:2003,ovr:51,value:0.1,contract:2027},
+      {role:'AS',name:'A. Panagiotakopoules',short:'Panagiotakopou',nation:'gr',number:28,look:{height:184},pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'POR',name:'Alexandros Exarches',short:'Exarches',nation:'gr',number:74,look:{height:193},pot:55,born:2005,ovr:50,value:0.075,contract:2027},
+      {role:'ATT',name:'Athanasios Zapatines',short:'Zapatines',nation:'gr',number:99,look:{height:180},pot:51,born:2005,ovr:50,value:0.025,contract:2027},
+      {role:'TD',name:'Iason Skarlatides',short:'Skarlatides',nation:'gr',number:2,look:{height:174},pot:52,born:2006,ovr:50,value:0.025,contract:2028},
+      {role:'CC',name:'Ilias Petrates',short:'Petrates',nation:'gr',number:47,look:{height:187},pot:55,born:2005,ovr:50,value:0.075,contract:2027},
+      {role:'CC',name:'Leonardos Kopanides',short:'Kopanides',nation:'gr',number:6,pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'MED',name:'Mariano Geraz',short:'Geraz',nation:'ar',number:22,look:{height:173},pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Nikolaos Nikoletopoules',short:'Nikoletopoules',nation:'gr',number:14,look:{height:189},pot:55,born:2005,ovr:50,value:0.075,contract:2027},
+      {role:'POR',name:'Stamatis Kantarakes',short:'Kantarakes',nation:'gr',number:12,look:{height:185},pot:54,born:2007,ovr:50,value:0.025,contract:2027}]},
+    {id:'delta-d-oro', level:56, formation:'4-4-2', style:'catenaccio', players:[
+      {role:'POR',name:'Lefteris Astres',short:'Astres',nation:'gr',number:14,look:{height:188},born:1997,ovr:56,value:0.2,contract:2027},
+      {role:'TS',name:'Odysseas Lyberakes',short:'Lyberakes',nation:'gr',number:34,look:{height:176},born:1998,ovr:57,value:0.275,contract:2027},
+      {role:'DC',name:'Fotis Pantekides',short:'Pantekides',nation:'gr',number:30,look:{height:186},born:1997,ovr:57,value:0.25,contract:2027},
+      {role:'DC',name:'Frédéric Miyengo',short:'Miyengo',nation:'cm',number:3,look:{height:188},born:1999,ovr:54,value:0.125,contract:2027},
+      {role:'TD',name:'Savvas Topalides',short:'Topalides',nation:'gr',number:22,look:{height:169},born:1997,ovr:56,value:0.2,contract:2027},
+      {role:'AS',name:'Dusan Stoiljkovec',short:'Stoiljkovec',nation:'rs',number:17,look:{height:183},born:1994,ovr:60,value:0.3,contract:2027},
+      {role:'CC',name:'Dimitrios Thomaides',short:'Thomaides',nation:'gr',number:18,look:{height:170},born:2000,ovr:56,value:0.2,contract:2027},
+      {role:'CC',name:'Anastasios Sapountzes',short:'Sapountzes',nation:'gr',number:10,look:{height:179},pot:58,born:2002,ovr:54,value:0.15,contract:2027},
+      {role:'AD',name:'Antonis Trimmates',short:'Trimmates',nation:'gr',number:20,look:{height:176},born:1999,ovr:55,value:0.175,contract:2027},
+      {role:'ATT',name:'Petros Giakoumakes',short:'Giakoumakes',nation:'gr',number:9,look:{height:179},born:1992,ovr:60,value:0.15,contract:2027},
+      {role:'ATT',name:'Franco Sheo',short:'Sheo',nation:'ar',number:97,look:{height:185},born:1997,ovr:52,value:0.075,contract:2027},
+      {role:'AS',name:'Vasilios Kostiko',short:'Kostiko',nation:'gr',number:11,look:{height:174},born:1999,ovr:57,value:0.25,contract:2027},
+      {role:'TS',name:'Georgios Maidanes',short:'Maidanes',nation:'gr',number:23,look:{height:170},born:1998,ovr:56,value:0.2,contract:2027},
+      {role:'MED',name:'Kyriakos Giaxes',short:'Giaxes',nation:'gr',number:6,look:{height:185},born:2001,ovr:55,value:0.15,contract:2027},
+      {role:'TS',name:'Filippos Dimitriades',short:'Dimitriades',nation:'gr',number:31,look:{height:182},pot:58,born:2002,ovr:54,value:0.15,contract:2027},
+      {role:'AS',name:'Mikaël Cantavi',short:'Cantavi',nation:'ht',number:70,look:{height:175},born:1996,ovr:54,value:0.125,contract:2027},
+      {role:'AD',name:'Geron Tocko',short:'Tocko',nation:'al',number:12,look:{height:178},born:1999,ovr:53,value:0.1,contract:2027},
+      {role:'MED',name:'Dylan Tutondo',short:'Tutondo',nation:'ch',number:44,look:{height:187},pot:58,born:2003,ovr:52,value:0.125,contract:2027},
+      {role:'ATT',name:'Franko Sabljec',short:'Sabljec',nation:'ba',number:77,look:{height:195},pot:58,born:2003,ovr:52,value:0.125,contract:2027},
+      {role:'POR',name:'Jorgo Muco',short:'Muco',nation:'al',number:1,look:{height:188},born:1998,ovr:52,value:0.075,contract:2027},
+      {role:'DC',name:'Eleftherios Giones',short:'Giones',nation:'gr',number:33,look:{height:192},pot:57,born:2005,ovr:51,value:0.1,contract:2027},
+      {role:'DC',name:'Pavlos Dermitzakes',short:'Dermitzakes',nation:'gr',number:5,pot:57,born:2005,ovr:51,value:0.125,contract:2027},
+      {role:'TRQ',name:'Renild Kasemo',short:'Kasemo',nation:'al',number:7,look:{height:181},pot:57,born:2003,ovr:51,value:0.1,contract:2027},
+      {role:'ATT',name:'Antonios Dermitzakes',short:'Dermitzakes',nation:'gr',number:99,look:{height:188},pot:58,born:2004,ovr:50,value:0.1,contract:2027},
+      {role:'TRQ',name:'Aristidis Stavropoules',short:'Stavropoules',nation:'gr',number:88,look:{height:180},pot:55,born:2005,ovr:50,value:0.075,contract:2027},
+      {role:'DC',name:'Fotis Chaves',short:'Chaves',nation:'gr',number:21,pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'CC',name:'Konstantinos Baltes',short:'Baltes',nation:'gr',number:19,pot:56,born:2003,ovr:50,value:0.075,contract:2027},
+      {role:'AS',name:'Konstantinos Vryzes',short:'Vryzes',nation:'gr',number:93,look:{height:169},pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'CC',name:'Ozer Memetogloa',short:'Memetogloa',nation:'gr',number:8,pot:51,born:2005,ovr:50,value:0.025,contract:2027}]},
+    {id:'arcadini', level:56, formation:'4-4-2', style:'equilibrato', players:[
+      {role:'POR',name:'Giannis Nikopolides',short:'Nikopolides',nation:'gr',number:43,look:{height:188},born:2000,ovr:57,value:0.25,contract:2028},
+      {role:'TS',name:'Konstantinos Pomones',short:'Pomones',nation:'gr',number:29,pot:58,born:2002,ovr:54,value:0.175,contract:2027},
+      {role:'DC',name:'K. Triantafyllopoules',short:'Triantafyllopo',nation:'gr',number:13,look:{height:185},born:1993,ovr:59,value:0.175,contract:2027},
+      {role:'DC',name:'Christos Gromitsares',short:'Gromitsares',nation:'gr',number:34,look:{height:185},born:1991,ovr:56,value:0.05,contract:2027},
+      {role:'MED',name:'Konstantinos Bouloules',short:'Bouloules',nation:'gr',number:12,look:{height:173},born:1993,ovr:59,value:0.175,contract:2027},
+      {role:'CC',name:'Dimitrios Metaxes',short:'Metaxes',nation:'gr',number:24,look:{height:180},pot:62,born:2003,ovr:56,value:0.3,contract:2028},
+      {role:'CC',name:'Theodoros Kalogires',short:'Kalogires',nation:'gr',number:36,look:{height:175},pot:62,born:2004,ovr:54,value:0.25,contract:2028},
+      {role:'TRQ',name:'Dimitrios Grammenes',short:'Grammenes',nation:'gr',number:99,look:{height:184},pot:61,born:2003,ovr:55,value:0.25,contract:2027},
+      {role:'AD',name:'Angelos Kolo',short:'Kolo',nation:'gr',number:30,look:{height:180},born:1999,ovr:57,value:0.25,contract:2028},
+      {role:'ATT',name:'Alberto Simono',short:'Simono',nation:'al',number:96,look:{height:182},born:1996,ovr:56,value:0.2,contract:2027},
+      {role:'ATT',name:'Alexandro Fernándaz',short:'Fernándaz',nation:'es',number:77,look:{height:180},pot:60,born:2003,ovr:54,value:0.2,contract:2027},
+      {role:'AD',name:'Hagan Frimpeng',short:'Frimpeng',nation:'gh',number:40,look:{height:178},pot:60,born:2002,ovr:56,value:0.25,contract:2027},
+      {role:'TRQ',name:'Iason Kyrkes',short:'Kyrkes',nation:'gr',number:79,look:{height:169},pot:59,born:2003,ovr:53,value:0.15,contract:2028},
+      {role:'AD',name:'Nikolaos Spyrakes',short:'Spyrakes',nation:'gr',number:90,look:{height:179},pot:61,born:2004,ovr:53,value:0.2,contract:2028},
+      {role:'DC',name:'Charalabos Katsogiannes',short:'Katsogiannes',nation:'gr',number:57,look:{height:188},pot:51,born:2003,ovr:50,value:0.025,contract:2028},
+      {role:'CC',name:'Charalampos Kallanxho',short:'Kallanxho',nation:'gr',number:37,pot:60,born:2006,ovr:50,value:0.175,contract:2028},
+      {role:'MED',name:'Christoforos Kolimatses',short:'Kolimatses',nation:'gr',number:26,look:{height:175},pot:58,born:2006,ovr:50,value:0.1,contract:2028},
+      {role:'MED',name:'Daniel Armstreng',short:'Armstreng',nation:'fi',number:49,look:{height:187},pot:55,born:2005,ovr:50,value:0.075,contract:2028},
+      {role:'DC',name:'Dimitrios Karadales',short:'Karadales',nation:'gr',number:31,look:{height:192},pot:62,born:2008,ovr:50,value:0.125,contract:2029},
+      {role:'SP',name:'Ianis Dobresco',short:'Dobresco',nation:'ro',number:68,look:{height:180},pot:55,born:2008,ovr:50,value:0.025,contract:2029},
+      {role:'TS',name:'Konstantinos Roumeliotes',short:'Roumeliotes',nation:'gr',number:73,pot:55,born:2005,ovr:50,value:0.075},
+      {role:'AS',name:'Marios Dervisho',short:'Dervisho',nation:'gr',number:78,pot:55,born:2006,ovr:50,value:0.05,contract:2027},
+      {role:'TRQ',name:'Nikitas Synolakes',short:'Synolakes',nation:'gr',number:70,pot:55,born:2006,ovr:50,value:0.05,contract:2027},
+      {role:'AS',name:'Sarantos Vasilakopoules',short:'Vasilakopoules',nation:'gr',number:69,pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Spyros Chatzikyriakes',short:'Chatzikyriakes',nation:'gr',number:84,look:{height:189},pot:55,born:2004,ovr:50,value:0.05,contract:2028},
+      {role:'AD',name:'Stelios Papageorgioa',short:'Papageorgioa',nation:'gr',pot:50,born:2002,ovr:50,value:0.025,contract:2027},
+      {role:'POR',name:'Vasilios Archontakakes',short:'Archontakakes',nation:'gr',number:55,look:{height:195},pot:58,born:2006,ovr:50,value:0.1}]},
+    {id:'cicladi', level:55, formation:'4-4-2', style:'contropiede', players:[
+      {role:'POR',name:'Ilias Karargyres',short:'Karargyres',nation:'gr',number:44,look:{height:185},pot:59,born:2002,ovr:55,value:0.2,contract:2027},
+      {role:'TD',name:'Spyros Kostopoules',short:'Kostopoules',nation:'gr',number:27,look:{height:175},born:2000,ovr:56,value:0.2,contract:2027},
+      {role:'DC',name:'Apostolos Diamantes',short:'Diamantes',nation:'gr',number:67,look:{height:187},born:2000,ovr:57,value:0.25,contract:2027},
+      {role:'DC',name:'Spyros Vlaches',short:'Vlaches',nation:'gr',number:21,look:{height:189},born:1996,ovr:56,value:0.2,contract:2027},
+      {role:'TD',name:'Stefanos Zafires',short:'Zafires',nation:'gr',number:22,look:{height:181},pot:58,born:2003,ovr:52,value:0.125,contract:2027},
+      {role:'AS',name:'Markos Nini',short:'Nini',nation:'gr',number:7,look:{height:182},pot:59,born:2002,ovr:55,value:0.2,contract:2027},
+      {role:'CC',name:'Orestis Kreco',short:'Kreco',nation:'gr',number:8,look:{height:177},born:2001,ovr:56,value:0.2,contract:2027},
+      {role:'MED',name:'Antonis Papasavves',short:'Papasavves',nation:'gr',number:6,look:{height:185},born:1995,ovr:56,value:0.15,contract:2027},
+      {role:'AD',name:'Aristidis Andrikopoules',short:'Andrikopoules',nation:'gr',number:17,pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'ATT',name:'Oche Ochowecho',short:'Ochowecho',nation:'ng',number:99,look:{height:179},born:2001,ovr:57,value:0.25,contract:2027},
+      {role:'ATT',name:'Aleksandr Sapovalev',short:'Sapovalev',nation:'ee',look:{height:174},pot:61,born:2003,ovr:55,value:0.25,contract:2027},
+      {role:'MED',name:'Paris Babes',short:'Babes',nation:'gr',number:29,look:{height:172},born:1999,ovr:56,value:0.2,contract:2027},
+      {role:'ATT',name:'Emiljano Bullaro',short:'Bullaro',nation:'al',number:9,look:{height:190},born:2001,ovr:55,value:0.15,contract:2027},
+      {role:'ATT',name:'Felipe Felicia',short:'Felicia',nation:'br',number:28,look:{height:184},pot:59,born:2002,ovr:55,value:0.2,contract:2027},
+      {role:'TRQ',name:'Vasilios Tsiantoules',short:'Tsiantoules',nation:'gr',number:10,look:{height:182},pot:59,born:2002,ovr:55,value:0.2,contract:2027},
+      {role:'DC',name:'Georgios Goges',short:'Goges',nation:'gr',number:4,look:{height:194},born:2001,ovr:53,value:0.1,contract:2027},
+      {role:'ATT',name:'Georgios Gemistes',short:'Gemistes',nation:'gr',number:14,look:{height:180},born:1994,ovr:52,value:0.05,contract:2027},
+      {role:'POR',name:'Alkinoos Katsarees',short:'Katsarees',nation:'gr',number:37,look:{height:185},pot:55,born:2008,ovr:50,value:0.025,contract:2027},
+      {role:'TRQ',name:'Christos Paleologoa',short:'Paleologoa',nation:'gr',number:47,look:{height:172},pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'TRQ',name:'Christos Prevezianes',short:'Prevezianes',nation:'gr',number:18,look:{height:175},pot:55,born:2005,ovr:50,value:0.075,contract:2027},
+      {role:'TS',name:'Demir Zaho',short:'Zaho',nation:'al',number:19,look:{height:176},pot:53,born:2002,ovr:50,value:0.05,contract:2027},
+      {role:'TRQ',name:'Garabet Takesien',short:'Takesien',nation:'gr',number:30,look:{height:177},pot:55,born:2006,ovr:50,value:0.05,contract:2027},
+      {role:'POR',name:'Giannis Sourdes',short:'Sourdes',nation:'gr',number:55,look:{height:191},born:2001,ovr:50,value:0.05,contract:2027},
+      {role:'AD',name:'King Faisel',short:'Faisel',nation:'gh',number:11,look:{height:174},pot:57,born:2004,ovr:50,value:0.075,contract:2027},
+      {role:'TS',name:'Nikolaos Koutsoudakes',short:'Koutsoudakes',nation:'cy',number:74,look:{height:176},pot:58,born:2007,ovr:50,value:0.075,contract:2028},
+      {role:'TD',name:'Tiago Andini',short:'Andini',nation:'ar',number:25,look:{height:170},pot:51,born:2003,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Zacharias Venakes',short:'Venakes',nation:'gr',number:3,look:{height:187},pot:54,born:2007,ovr:50,value:0.025,contract:2027}]},
+    {id:'torri-d-elide', level:56, formation:'4-4-2', style:'catenaccio', players:[
+      {role:'POR',name:'Makis Giannikogloa',short:'Giannikogloa',nation:'gr',number:1,look:{height:189},born:1993,ovr:55,value:0.075,contract:2027},
+      {role:'TS',name:'Georgios Saramantes',short:'Saramantes',nation:'gr',number:3,look:{height:170},born:1992,ovr:57,value:0.075,contract:2027},
+      {role:'DC',name:'Rodrigo Erramuspi',short:'Erramuspi',nation:'ar',number:23,look:{height:191},born:1990,ovr:59,value:0.075,contract:2027},
+      {role:'DC',name:'Ilias Evangeloa',short:'Evangeloa',nation:'gr',number:15,look:{height:184},born:1997,ovr:57,value:0.25,contract:2027},
+      {role:'TD',name:'Alexandros Kardares',short:'Kardares',nation:'gr',number:2,born:2001,ovr:53,value:0.1,contract:2027},
+      {role:'AS',name:'Dimitrios Mavries',short:'Mavries',nation:'gr',number:7,look:{height:176},born:1996,ovr:58,value:0.35,contract:2027},
+      {role:'CC',name:'Nicolás Czornomez',short:'Czornomez',nation:'ar',number:29,look:{height:180},born:1995,ovr:57,value:0.2,contract:2027},
+      {role:'MED',name:'Kaloudis Lemones',short:'Lemones',nation:'gr',number:6,look:{height:174},born:1995,ovr:57,value:0.175,contract:2027},
+      {role:'AD',name:'Frixos Grives',short:'Grives',nation:'gr',number:77,look:{height:178},born:2000,ovr:55,value:0.175,contract:2027},
+      {role:'ATT',name:'Konstantinos Doumtsies',short:'Doumtsies',nation:'gr',number:9,look:{height:182},born:1997,ovr:57,value:0.25,contract:2027},
+      {role:'ATT',name:'Georgios Nalitzes',short:'Nalitzes',nation:'gr',number:47,look:{height:178},pot:51,born:2005,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Konstantinos Dimitrioa',short:'Dimitrioa',nation:'gr',number:4,look:{height:186},born:1999,ovr:56,value:0.2,contract:2027},
+      {role:'TRQ',name:'Angelos Chanto',short:'Chanto',nation:'jo',number:10,look:{height:186},born:1989,ovr:55,value:0.025,contract:2027},
+      {role:'AD',name:'Giannis Sardeles',short:'Sardeles',nation:'gr',number:20,look:{height:172},born:2000,ovr:55,value:0.175,contract:2027},
+      {role:'CC',name:'Gonzalo Muscio',short:'Muscio',nation:'ar',number:19,look:{height:176},born:2000,ovr:55,value:0.15,contract:2027},
+      {role:'AS',name:'Aristidis Kokkores',short:'Kokkores',nation:'gr',number:72,look:{height:168},born:1998,ovr:53,value:0.1,contract:2027},
+      {role:'CC',name:'Adriano Skenderej',short:'Skenderej',nation:'gr',number:26,look:{height:174},born:2000,ovr:52,value:0.075,contract:2027},
+      {role:'AS',name:'Manssour Fofano',short:'Fofano',nation:'ci',number:17,look:{height:175},pot:56,born:2002,ovr:52,value:0.1,contract:2027},
+      {role:'POR',name:'Adam Tsekoures',short:'Tsekoures',nation:'gr',number:21,look:{height:193},pot:55,born:2002,ovr:51,value:0.075,contract:2027},
+      {role:'TRQ',name:'Aidon Sheho',short:'Sheho',nation:'al',number:34,pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'MED',name:'Alexandros Dano',short:'Dano',nation:'gr',number:18,pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Chrysovalantis Manes',short:'Manes',nation:'gr',number:16,pot:51,born:2005,ovr:50,value:0.025,contract:2027},
+      {role:'POR',name:'Georgios Birbiles',short:'Birbiles',nation:'gr',number:50,pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'AD',name:'Giannis Daskalopoules',short:'Daskalopoules',nation:'gr',number:24,pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'TRQ',name:'Giannis Ferekides',short:'Ferekides',nation:'gr',number:8,look:{height:180},pot:54,born:2003,ovr:50,value:0.05,contract:2027},
+      {role:'TD',name:'Jon Prifto',short:'Prifto',nation:'gr',number:22,look:{height:189},pot:58,born:2007,ovr:50,value:0.075,contract:2027},
+      {role:'CC',name:'Manolis Koulousies',short:'Koulousies',nation:'gr',number:14,pot:51,born:2005,ovr:50,value:0.025,contract:2027},
+      {role:'AS',name:'Odysseas Lazares',short:'Lazares',nation:'gr',number:11,look:{height:176},pot:51,born:2005,ovr:50,value:0.025,contract:2027},
+      {role:'MED',name:'Tirivashe Chirikwawi',short:'Chirikwawi',nation:'zw',number:12,born:1999,ovr:50,value:0.025,contract:2027}]},
+    {id:'traci', level:55, formation:'4-4-2', style:'sviluppo-laterale', players:[
+      {role:'POR',name:'Fotis Sgoures',short:'Sgoures',nation:'gr',number:33,look:{height:188},pot:59,born:2002,ovr:55,value:0.2,contract:2027},
+      {role:'TS',name:'Aristotelis Kollares',short:'Kollares',nation:'gr',number:12,look:{height:184},born:1995,ovr:56,value:0.15,contract:2027},
+      {role:'DC',name:'Angelos Zioules',short:'Zioules',nation:'gr',number:20,look:{height:188},born:1995,ovr:57,value:0.2,contract:2027},
+      {role:'DC',name:'Juan Larreo',short:'Larreo',nation:'ar',number:3,look:{height:183},born:1993,ovr:57,value:0.1,contract:2027},
+      {role:'TD',name:'Paraskevas Doumanes',short:'Doumanes',nation:'gr',number:24,look:{height:174},born:2000,ovr:57,value:0.25,contract:2027},
+      {role:'TS',name:'Giannis Pechlivanopoules',short:'Pechlivanopoul',nation:'gr',number:6,look:{height:177},born:1994,ovr:54,value:0.075,contract:2027},
+      {role:'TRQ',name:'Andreas Athanasakopoules',short:'Athanasakopoul',nation:'gr',number:21,look:{height:181},born:2001,ovr:58,value:0.35,contract:2027},
+      {role:'MED',name:'Christos Voutses',short:'Voutses',nation:'gr',number:8,look:{height:178},born:2001,ovr:56,value:0.2,contract:2027},
+      {role:'ED',name:'Florian Debrovo',short:'Debrovo',nation:'gr',number:22,pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'ATT',name:'Vasilios Gordeziano',short:'Gordeziano',nation:'ge',number:46,look:{height:185},pot:58,born:2002,ovr:54,value:0.175,contract:2027},
+      {role:'ATT',name:'Apostolos Sarantides',short:'Sarantides',nation:'gr',number:9,look:{height:189},born:1998,ovr:53,value:0.1,contract:2027},
+      {role:'MED',name:'G. Papakonstantinoa',short:'Papakonstantin',nation:'gr',number:7,look:{height:190},born:2001,ovr:55,value:0.15,contract:2027},
+      {role:'MED',name:'Nikolaos Peies',short:'Peies',nation:'gr',number:5,look:{height:183},born:1999,ovr:55,value:0.15,contract:2027},
+      {role:'MED',name:'Vangelis Anastasopoules',short:'Anastasopoules',nation:'gr',number:27,look:{height:166},born:1994,ovr:55,value:0.1,contract:2027},
+      {role:'DC',name:'Athanasios Giannarakes',short:'Giannarakes',nation:'gr',number:14,look:{height:186},born:1999,ovr:52,value:0.075,contract:2027},
+      {role:'POR',name:'Panagiotis Paiteres',short:'Paiteres',nation:'gr',number:1,look:{height:188},born:1997,ovr:52,value:0.075,contract:2027},
+      {role:'TD',name:'Aleksey Chayko',short:'Chayko',nation:'gr',number:30,look:{height:176},pot:54,born:2005,ovr:50,value:0.05,contract:2027},
+      {role:'POR',name:'Charalabos Tasides',short:'Tasides',nation:'gr',number:31,born:2001,ovr:50,value:0.025,contract:2027},
+      {role:'AS',name:'Chilem Williams Ignatios',short:'Ignatios',nation:'ng',number:17,look:{height:180},pot:55,born:2006,ovr:50,value:0.05,contract:2027},
+      {role:'TRQ',name:'Christos Pachoumes',short:'Pachoumes',nation:'gr',number:10,born:2000,ovr:50,value:0.05,contract:2027},
+      {role:'DC',name:'Christos Sapnares',short:'Sapnares',nation:'gr',number:4,pot:51,born:2003,ovr:50,value:0.025,contract:2027},
+      {role:'AS',name:'Georgios Notes',short:'Notes',nation:'gr',number:64,look:{height:177},pot:55,born:2005,ovr:50,value:0.075,contract:2027},
+      {role:'AS',name:'Georgios Zonies',short:'Zonies',nation:'gr',number:11,look:{height:168},pot:54,born:2003,ovr:50,value:0.05,contract:2027},
+      {role:'DC',name:'Koroneos Sevastides',short:'Sevastides',nation:'gr',number:25,pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'ATT',name:'Kyriakos Pachoumes',short:'Pachoumes',nation:'gr',number:77,pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'ES',name:'Santiago Patrono',short:'Patrono',nation:'ar',number:26,look:{height:174},pot:53,born:2002,ovr:50,value:0.05,contract:2027},
+      {role:'CC',name:'Sarantis Tselebakes',short:'Tselebakes',nation:'gr',number:16,look:{height:178},pot:51,born:2005,ovr:50,value:0.025,contract:2027},
+      {role:'CC',name:'Stefanos Routses',short:'Routses',nation:'gr',number:19,look:{height:170},pot:51,born:2003,ovr:50,value:0.025,contract:2027}]},
+    {id:'tartarughe', level:57, formation:'4-4-2', style:'equilibrato', players:[
+      {role:'POR',name:'Adebayo Adeleyi',short:'Adeleyi',nation:'ng',number:24,look:{height:186},born:2000,ovr:58,value:0.3,contract:2027},
+      {role:'TS',name:'Stavros Petavrakes',short:'Petavrakes',nation:'gr',number:3,look:{height:176},born:1992,ovr:60,value:0.15,contract:2027},
+      {role:'DC',name:'Miguel Rodriguas',short:'Rodriguas',nation:'pt',number:30,look:{height:189},born:1993,ovr:54,value:0.05},
+      {role:'DC',name:'Gurjinder Sengh',short:'Sengh',nation:'gr',number:17,look:{height:186},born:1997,ovr:52,value:0.075,contract:2027},
+      {role:'TD',name:'Konstantinos Gyftomitres',short:'Gyftomitres',nation:'gr',number:14,look:{height:178},pot:58,born:2007,ovr:50,value:0.075,contract:2027},
+      {role:'CC',name:'K. Panagiotoudes',short:'Panagiotoudes',nation:'gr',number:68,look:{height:180},born:1994,ovr:59,value:0.25,contract:2027},
+      {role:'TRQ',name:'Juan Neiro',short:'Neiro',nation:'ar',number:10,look:{height:179},born:1989,ovr:60,value:0.075,contract:2027},
+      {role:'MED',name:'Nikolaos Anastasopoules',short:'Anastasopoules',nation:'gr',number:23,look:{height:186},born:1993,ovr:55,value:0.075,contract:2027},
+      {role:'AD',name:'Paschalis Kasses',short:'Kasses',nation:'gr',number:31,look:{height:180},born:1991,ovr:60,value:0.125,contract:2027},
+      {role:'ATT',name:'João Márea',short:'Márea',nation:'gw',number:28,look:{height:185},born:1993,ovr:58,value:0.15,contract:2027},
+      {role:'ATT',name:'Maximiliano Cuadro',short:'Cuadro',nation:'ar',number:7,look:{height:173},born:1995,ovr:57,value:0.175,contract:2027},
+      {role:'ATT',name:'Dani Selmo',short:'Selmo',nation:'es',number:80,look:{height:186},born:2001,ovr:55,value:0.15,contract:2027},
+      {role:'AS',name:'Kareem Ben-Kmayel',short:'Ben-Kmayel',nation:'en',number:70,look:{height:178},pot:59,born:2002,ovr:55,value:0.2,contract:2027},
+      {role:'AS',name:'Christos Kryparakes',short:'Kryparakes',nation:'gr',number:11,look:{height:174},pot:60,born:2003,ovr:54,value:0.2,contract:2027},
+      {role:'MED',name:'Ergys Kaçi',short:'Kaçi',nation:'al',number:26,look:{height:171},born:1993,ovr:54,value:0.05,contract:2027},
+      {role:'ATT',name:'Michalis Bastakes',short:'Bastakes',nation:'gr',number:21,look:{height:192},born:1996,ovr:53,value:0.1,contract:2027},
+      {role:'MED',name:'Iván Silvo',short:'Silvo',nation:'ar',number:19,look:{height:184},born:1994,ovr:52,value:0.05,contract:2027},
+      {role:'ATT',name:'Pavlos Chatzidimitrioa',short:'Chatzidimitrio',nation:'gr',number:99,pot:57,born:2005,ovr:51,value:0.1,contract:2027},
+      {role:'ATT',name:'Argyris Marnezes',short:'Marnezes',nation:'gr',number:9,pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'CC',name:'Dimitrios Ananiades',short:'Ananiades',nation:'gr',number:77,pot:54,born:2003,ovr:50,value:0.05,contract:2027},
+      {role:'POR',name:'Ilias Gogakes',short:'Gogakes',nation:'gr',number:13,pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'TS',name:'Konstantinos Lazarides',short:'Lazarides',nation:'gr',number:18,look:{height:173},pot:53,born:2002,ovr:50,value:0.05,contract:2027},
+      {role:'POR',name:'Konstantinos Tsoges',short:'Tsoges',nation:'gr',number:66,look:{height:190},born:2001,ovr:50,value:0.05,contract:2027},
+      {role:'CC',name:'Nikolaos Loles',short:'Loles',nation:'gr',number:8,look:{height:187},pot:54,born:2005,ovr:50,value:0.05,contract:2027},
+      {role:'DC',name:'Panagiotis Tsitskes',short:'Tsitskes',nation:'gr',number:85,look:{height:188},pot:57,born:2006,ovr:50,value:0.075,contract:2027},
+      {role:'TD',name:'Theofanis Roibes',short:'Roibes',nation:'gr',number:72,pot:52,born:2004,ovr:50,value:0.025,contract:2027}]},
+    {id:'lira-d-oro', level:54, formation:'4-2-3-1', style:'verticale', players:[
+      {role:'POR',name:'Ilias Kyritses',short:'Kyritses',nation:'gr',number:97,look:{height:185},born:1997,ovr:56,value:0.2,contract:2027},
+      {role:'TS',name:'Georgios Manolakes',short:'Manolakes',nation:'gr',number:77,look:{height:181},born:1999,ovr:56,value:0.2,contract:2027},
+      {role:'DC',name:'Zog Djalosho',short:'Djalosho',nation:'al',number:44,look:{height:192},born:2000,ovr:54,value:0.125,contract:2027},
+      {role:'DC',name:'Dimitrios Sgoures',short:'Sgoures',nation:'gr',number:3,born:2000,ovr:52,value:0.075,contract:2027},
+      {role:'TD',name:'Panagiotis Xygores',short:'Xygores',nation:'gr',number:23,born:2001,ovr:53,value:0.1,contract:2027},
+      {role:'MED',name:'Donaldo Acko',short:'Acko',nation:'al',number:24,look:{height:179},born:1997,ovr:56,value:0.2,contract:2027},
+      {role:'MED',name:'Georgios Prountzes',short:'Prountzes',nation:'gr',number:8,pot:60,born:2003,ovr:54,value:0.2,contract:2027},
+      {role:'AS',name:'Alexandros Kedikogloa',short:'Kedikogloa',nation:'gr',number:11,look:{height:185},pot:58,born:2004,ovr:50,value:0.1,contract:2027},
+      {role:'CC',name:'Alexandros Piastopoules',short:'Piastopoules',nation:'gr',number:6,look:{height:173},born:1996,ovr:53,value:0.1,contract:2027},
+      {role:'AD',name:'Georgios Marines',short:'Marines',nation:'gr',number:72,look:{height:172},born:2000,ovr:55,value:0.15,contract:2027},
+      {role:'ATT',name:'Jean-Baptiste Léi',short:'Léi',nation:'fr',number:29,look:{height:192},born:1996,ovr:55,value:0.15,contract:2027},
+      {role:'AD',name:'Konstantinos Voriazides',short:'Voriazides',nation:'gr',number:19,pot:58,born:2002,ovr:54,value:0.15,contract:2027},
+      {role:'ATT',name:'Themistoklis Patrines',short:'Patrines',nation:'gr',number:9,look:{height:182},born:2001,ovr:54,value:0.125,contract:2027},
+      {role:'MED',name:'Thomas Karaberes',short:'Karaberes',nation:'gr',number:10,look:{height:186},pot:56,born:2002,ovr:52,value:0.1,contract:2027},
+      {role:'DC',name:'Thomas Tsiboukes',short:'Tsiboukes',nation:'gr',number:5,look:{height:185},born:1999,ovr:52,value:0.075,contract:2027},
+      {role:'ATT',name:'Juan Cruz Kapref',short:'Kapref',nation:'ar',number:25,look:{height:169},born:1995,ovr:51,value:0.05,contract:2027},
+      {role:'AD',name:'Vasilios Athanasiea',short:'Athanasiea',nation:'gr',number:67,pot:57,born:2005,ovr:51,value:0.1,contract:2027},
+      {role:'TRQ',name:'Alexandros Lafkes',short:'Lafkes',nation:'gr',number:80,look:{height:172},pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'ATT',name:'Alexandros Rizes',short:'Rizes',nation:'gr',number:7,pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'TS',name:'Athanasios Papathanasiea',short:'Papathanasiea',nation:'gr',number:31,pot:52,born:2006,ovr:50,value:0.025,contract:2027},
+      {role:'ATT',name:'Dimitrios Kyriakides',short:'Kyriakides',nation:'gr',number:34,look:{height:187},pot:51,born:2003,ovr:50,value:0.025,contract:2027},
+      {role:'AS',name:'Dragoslav Burkec',short:'Burkec',nation:'at',number:14,look:{height:171},born:2000,ovr:50,value:0.025,contract:2027},
+      {role:'POR',name:'Evangelos Trigatzes',short:'Trigatzes',nation:'gr',number:33,look:{height:188},pot:52,born:2004,ovr:50,value:0.025,contract:2027},
+      {role:'AD',name:'Georgios Ganopoules',short:'Ganopoules',nation:'gr',number:17,pot:51,born:2005,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Georgios Samlides',short:'Samlides',nation:'gr',number:4,pot:57,born:2009,ovr:50,value:0.025,contract:2027},
+      {role:'TS',name:'Georgios Tsapakides',short:'Tsapakides',nation:'gr',number:21,look:{height:176},pot:56,born:2003,ovr:50,value:0.075,contract:2027},
+      {role:'AD',name:'Giannis Spandonides',short:'Spandonides',nation:'gr',number:76,look:{height:180},pot:55,born:2008,ovr:50,value:0.025,contract:2027},
+      {role:'CC',name:'Ilias Drigakes',short:'Drigakes',nation:'gr',number:88,look:{height:184},pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'ATT',name:'K. Moschopoules',short:'Moschopoules',nation:'gr',number:20,pot:55,born:2008,ovr:50,value:0.025,contract:2027},
+      {role:'TD',name:'Konstantinos Mytilinees',short:'Mytilinees',nation:'gr',number:22,pot:54,born:2007,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Mateo Péraz',short:'Péraz',nation:'ar',number:2,look:{height:189},born:2001,ovr:50,value:0.05,contract:2027},
+      {role:'MED',name:'Spyros Zacharioudakes',short:'Zacharioudakes',nation:'gr',number:16,pot:51,born:2005,ovr:50,value:0.025,contract:2027},
+      {role:'DC',name:'Stefan Radec',short:'Radec',nation:'rs',number:28,look:{height:193},pot:50,born:2002,ovr:50,value:0.025,contract:2027},
+      {role:'MED',name:'Stelios Almasides',short:'Almasides',nation:'gr',number:46,look:{height:174},pot:55,born:2005,ovr:50,value:0.075,contract:2027},
+      {role:'ATT',name:'Tafsir Diep',short:'Diep',nation:'sn',number:30,look:{height:188},pot:60,born:2008,ovr:50,value:0.075,contract:2027},
+      {role:'TS',name:'Thomaz Kenedo',short:'Kenedo',nation:'br',number:50,look:{height:183},pot:56,born:2003,ovr:50,value:0.075,contract:2027},
+      {role:'POR',name:'Vangelis Syllektes',short:'Syllektes',nation:'gr',number:1,look:{height:181},born:2000,ovr:50,value:0.025,contract:2027}]}
+  ]
+});
+</script>
+<script>
+'use strict';
 // Swipe Legends · ROSE delle SQUADRE OSPITI (club di altri paesi che giocano solo le coppe europee, stagione 2026-27; campo "guests" in dati/base.js).
 // Nomi dei giocatori STORPIATI. Dati reali dalle rose pubbliche: ruolo, nascita, altezza, nazionalita, numero, valore, scadenza; forza stimata da valore ed eta.
 // Quando arriva il campionato di un paese le sue squadre passano li con lo stesso id.
@@ -29382,6 +30262,7 @@ const INFO={
     'Corona dei Campioni: 36 squadre d’Europa. Il primo anno ci sono le partecipanti già decise, poi ci si qualifica col campionato (la zona blu della classifica). Otto partite in un girone unico: le prime 8 vanno agli ottavi, dalla 9ª alla 24ª agli spareggi. La finale è a giugno, dopo il campionato.',
     'Coppa dello Scettro (zona arancione) e Coppa del Medaglione (zona grigia): le altre due coppe d’Europa, 36 squadre ciascuna, di giovedì. Nella prima entrano anche le vincitrici delle coppe nazionali e chi esce dalle qualificazioni della Corona; nella seconda chi esce da quelle dello Scettro (partite del girone: 6). Chi vince lo Scettro va nella Corona dell’anno dopo, chi vince il Medaglione nello Scettro. Ad agosto la Supercoppa d’Europa: campione della Corona contro vincitrice dello Scettro.',
     'Qualificazioni europee: se la tua posizione non dà l’ingresso diretto si gioca in estate (turni di andata e ritorno tra luglio e agosto, anche durante il precampionato). Chi perde l’ultimo turno scende nella coppa dopo, chi perde prima ha uno spareggio per la coppa dopo.',
+    'Alcuni campionati (Grecia) dopo la stagione regolare si dividono in gironi finali: scudetto, Europa e salvezza. Si gioca solo contro le squadre del proprio girone; nella classifica le righe gialle separano i gironi.',
     'Ranking europeo (Coppe › Ranking europeo): ogni nazione somma i punti delle ultime 5 stagioni nelle coppe d’Europa. La classifica decide quanti posti ha ogni campionato, con un anno di ritardo; le due nazioni migliori della stagione hanno un posto in più nella Corona l’anno dopo.',
     'Morale (colonna nella Rosa): sale con vittorie, bei voti e gol, scende a chi gioca poco pur sentendosi titolare, a chi metti tra i cedibili e con le sconfitte. Alto dà un piccolo aiuto agli attributi e alla forma, basso li toglie; chi resta scontento chiede di essere ceduto. Una volta a stagione puoi «Parlargli» dalla sua scheda; il rinnovo lo rende contento.',
     'Allenamento (Rosa › Allenamento): focus della squadra (fisico, tecnica, difesa, tattica, riposo) e intensità decidono come si cresce in estate, quanta energia si recupera tra le partite e quanti infortuni in allenamento. Fino a 5 piani personali: migliorare un attributo, imparare un ruolo o uno stile personale. Chi gioca e si allena con lo stile della squadra ci si abitua: dopo un po\' ha più intesa con quello stile.',
@@ -29571,7 +30452,7 @@ function snCreate(slot,teamIdx,legs){
   const ids=L.teams.map(t=>t.id), seed=(Date.now()&0xffffff)^0x51a5, r=prng(seed);
   const first=snRoundRobin(ids,r), rounds=first.map(m=>({m:m.map(([h,a])=>({h,a}))}));
   if(legs===2) first.forEach(m=>rounds.push({m:m.map(([h,a])=>({h:a,a:h}))}));
-  snSchedule(rounds,SEASONM.year,r,L);
+  snSchedule(spAdd(rounds,L,ids.length,legs),SEASONM.year,r,L);   // spAdd: gironi finali (32v)
   SN={v:SEASONM.v, slot, team:T.id, league:L.id, lname:L.name, teams:ids, legs, seed, rounds, round:0, pl:{}, done:false, created:Date.now()};
   if(snMode==='career'){ carInitSN(); SN.v=CAR.v; }   // carriera: più stagioni di fila (32f-carriera.js)
   for(const id of ids){ const X=snT(id), D=SN.pl[id]={}; for(const it of snInfo(X)) D[it.q.name]={f:snRollForm(it.ch,null),fit:100}; }
@@ -29791,7 +30672,7 @@ function snFinishRound(endE){
   const D=SN.pl[SN.team]||{};
   for(const n in D) D[n].fit=endE[n]!=null?Math.min(100,Math.round(endE[n]+(SN.kind==='cup'?CUPM.fitRec:FITR.rec)+(carOn()?t6Rec():0))):100;   // carriera: allenamento (32j)
   mkRoundTick();   // mercato di metà stagione (32d-mercato.js)
-  snLastRound=SN.round; SN.round++;
+  snLastRound=SN.round; SN.round++; spStep();   // gironi finali (32v)
   if(SN.kind==='cup') cupProgress();   // coppa: classifiche, sorteggi, fase successiva (32e-coppa.js)
   else if(SN.round>=SN.rounds.length){ SN.done=true; SN.awards=snAwards(SN); }
   mkAfterRound();   // apertura del mercato, bilancio di fine stagione
@@ -29810,16 +30691,17 @@ function snH2H(S,rows){
     if(tot&&done===tot) g.forEach(r=>{ const v=ix[r.id]; r.hh=v[0]*1e6+v[1]*1e3+v[2]; });
   }
 }
-function snTable(S=SN){
-  const rows={}; for(const id of S.teams) rows[id]={id,g:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,last:[]};
-  for(const R of S.rounds) for(const m of R.m) if(m.r){
+function snTable(S=SN){ const k=spAt(S); return k>=0&&S.rounds[k].m.length?spTable(S,k):snTableOf(S,S.rounds,S.teams); }   // gironi finali: 32v
+function snTableOf(S,RS,ids){
+  const rows={}; for(const id of ids) rows[id]={id,g:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,last:[]};
+  for(const R of RS) for(const m of R.m) if(m.r){
     const [a,b]=m.r, H=rows[m.h], A=rows[m.a]; if(!H||!A) continue;
     H.g++; A.g++; H.gf+=a; H.ga+=b; A.gf+=b; A.ga+=a;
     if(a>b){ H.w++; A.l++; H.pts+=3; H.last.push('V'); A.last.push('P'); } else if(a<b){ A.w++; H.l++; A.pts+=3; A.last.push('V'); H.last.push('P'); } else { H.d++; A.d++; H.pts++; A.pts++; H.last.push('N'); A.last.push('N'); }
   }
   const name=id=>(snT(id)||{name:id}).name;
   const tb=S.kind!=='cup'&&(LEAGUES.find(l=>l.id===S.league)||{}).tiebreak, wf=tb==='wins';   // a pari punti prima le vittorie (Belgio)
-  if(tb==='h2h') snH2H(S,Object.values(rows));   // scontri diretti (Turchia)
+  if(tb==='h2h') snH2H({rounds:RS},Object.values(rows));   // scontri diretti (Turchia)
   return Object.values(rows).sort((x,y)=>y.pts-x.pts||(wf?y.w-x.w:0)||(tb==='h2h'?y.hh-x.hh:0)||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||name(x.id).localeCompare(name(y.id)));
 }
 const snPos=(S,id)=>snTable(S).findIndex(r=>r.id===id)+1;
@@ -30054,6 +30936,7 @@ function snTableRows(rows,from,x,y,w,rh,fs,compact,tap){
   rows.forEach((r,k)=>{
     const yy=y+rh*(k+1), i=from+k, me=r.id===SN.team, T=snT(r.id);
     if(tap) snBtns.push({r:{x,y:yy-rh/2,w,h:rh},id:'team',tid:r.id});
+    if(k&&SN.kind!=='cup'&&spLine(L,i,n)){ ctx.fillStyle='rgba(255,201,60,.55)'; ctx.fillRect(x,yy-rh/2-0.5,w,1); }   // gironi finali
     if(me){ ctx.fillStyle='rgba(255,201,60,.14)'; rrect(ctx,x,yy-rh/2,w,rh,4); ctx.fill(); }
     if(SN.kind!=='cup') snZoneMark(L,i,n,x,yy,rh,zt?snZoneOf(L,zt,i):undefined);   // zona (32r)
     const col=me?SNC.me:'#ffffff';
@@ -30089,13 +30972,14 @@ function drawSnCal(){
   if(snView==='cal'&&!SN.olv&&SN.kind==='career'&&carCalDraw()) return;   // carriera: turno di coppa nel Calendario (32g)
   const isRound=snView==='round', ri=isRound?snLastRound:clamp(snPage,0,SN.rounds.length-1); if(!isRound) snPage=ri;
   const R=SN.rounds[ri]; if(!R){ snView='hub'; return; }
-  const cupL=SN.kind==='cup';
-  const top=snPageHead(cupL?(isRound?(SN.cc&&SN.cname?`${SN.cname} · ${R.label}`:`Risultati · ${R.label}`):SN.cc?`${SN.cname} · ${R.label}`:`${R.label} (${ri+1}/${SN.rounds.length})`):isRound?`Risultati · giornata ${ri+1}`:`Giornata ${ri+1} di ${SN.rounds.length}`), u=Math.min(W/844,H/390), pad=16;
+  const cupL=SN.kind==='cup', spN=R.sp?' · gironi finali':'';
+  const top=snPageHead(cupL?(isRound?(SN.cc&&SN.cname?`${SN.cname} · ${R.label}`:`Risultati · ${R.label}`):SN.cc?`${SN.cname} · ${R.label}`:`${R.label} (${ri+1}/${SN.rounds.length})`):isRound?`Risultati · giornata ${ri+1}${spN}`:`Giornata ${ri+1} di ${SN.rounds.length}${spN}`), u=Math.min(W/844,H/390), pad=16;
   const nc=R.m.length>10?2:1, per=Math.ceil(R.m.length/nc);
   const fs=Math.round(clamp(12*u*(nc>1?0.9:1),9,18)), bh=Math.round(clamp(32*u,28,50)), avail=H-top-pad-bh-10, rh=Math.min(fs*2.3,avail/Math.max(1,per+0.8));
   const w0=Math.min(W-pad*2,760*u+40), w=nc>1?(W-pad*2-16-12)/2:w0, x0=nc>1?pad+8:W/2-w0/2;
   for(let c=0;c<nc;c++) snPanel(x0+c*(w+12)-8,top+4,w+16,rh*(Math.min(per,R.m.length-c*per)+0.3));
-  { const ds=R.m.map(m=>snMD(R,m)).sort(), a=ds[0], b=ds[ds.length-1];
+  if(!R.m.length) text('Le partite si decidono alla fine della stagione regolare.',W/2,top+avail*0.3,fs,SNC.dim,{weight:700});
+  else { const ds=R.m.map(m=>snMD(R,m)).sort(), a=ds[0], b=ds[ds.length-1];
     text(`${SN.cc?'':R.mw?'Turno infrasettimanale · ':''}${a===b?snDate(a):`${snDate(a).replace(/ [a-z]+$/,a.slice(5,7)===b.slice(5,7)?'':'$&')} – ${snDate(b)}`}`,W/2,top-4,Math.round(fs*0.9),SNC.dim,{weight:700}); }
   R.m.forEach((m,k0)=>{
     const k=k0%per, x=x0+Math.floor(k0/per)*(w+12);
@@ -32855,7 +33739,7 @@ function carNewSeason(){
   const S=SN, mk=S.mk, ids=S.teams, seed=(Date.now()&0xffffff)^0x3c4a^S.year, r=prng(seed);
   const first=snRoundRobin(ids,r), rounds=first.map(m=>({m:m.map(([h,a])=>({h,a}))}));
   if(S.legs===2) first.forEach(m=>rounds.push({m:m.map(([h,a])=>({h:a,a:h}))}));
-  snSchedule(rounds,S.year,r,LEAGUES.find(l=>l.id===S.league));
+  { const L=LEAGUES.find(l=>l.id===S.league); snSchedule(spAdd(rounds,L,ids.length,S.legs),S.year,r,L); }   // spAdd: gironi finali (32v)
   Object.assign(S,{seed,rounds,round:0,done:false,awards:null,pm:null,pl:{}});
   for(const id of ids){ const D=S.pl[id]={}; for(const it of snInfo(snT(id))) D[it.q.name]={f:snRollForm(it.ch,null),fit:100}; }
   Object.assign(mk,{preWk:0,wk:0,inbox:[],neg:{},list:{},ll:{},promise:{},alerts:[],unread:0,end:null,clw:null,exp:{},chg:{}});
@@ -36126,8 +37010,8 @@ function olRounds(lid){
   const H=carHost(), O=olGet(lid), key=`${H.year}|${lid}|${O.s}`, c=olCal[lid]; if(c&&c.key===key) return c.R;
   const r=prng(O.s), first=snRoundRobin(H.world.lg[lid],r), R=first.map(m=>({m:m.map(([h,a])=>({h,a}))}));
   first.forEach(m=>R.push({m:m.map(([h,a])=>({h:a,a:h}))}));
-  snSchedule(R,H.year,r,LEAGUES.find(l=>l.id===lid));
-  for(let i=0;i<O.k;i++) R[i].m.forEach((m,k)=>{ const s=O.r[i]; m.r=[parseInt(s[k*2],36),parseInt(s[k*2+1],36)]; m.sc=(O.sc[i]||[])[k]||[]; });
+  const L=LEAGUES.find(l=>l.id===lid), ids=H.world.lg[lid], SP={teams:ids,rounds:R,league:lid}; snSchedule(spAdd(R,L,ids.length,2),H.year,r,L);
+  for(let i=0;i<=O.k&&i<R.length;i++){ if(R[i].sp&&!R[i].m.length) spFill(SP,O.s); if(i<O.k) R[i].m.forEach((m,k)=>{ const s=O.r[i]; m.r=[parseInt(s[k*2],36),parseInt(s[k*2+1],36)]; m.sc=(O.sc[i]||[])[k]||[]; }); }
   olCal[lid]={key,R}; return R;
 }
 // crea i calendari che mancano (stagione nuova, carriera di prima, campionati aggiunti dai pacchetti) e recupera le giornate passate
@@ -36155,7 +37039,7 @@ function olPlay(lid,lim){
     for(const m of Q.m) for(const t of [m.h,m.a]){ const D=SN.pl[t]||{};   // forma della settimana; record piccoli nel salvataggio
       for(const n in D){ const x=D[n], i=mkI(n); if(i) x.f=snRollForm(i.ch,last[t+'|'+n]); if(x.f==='normale') delete x.f; if(x.fit===100) delete x.fit; if(x.rs) x.rs=Math.round(x.rs*10)/10; for(const k of ['inj','sus']) if(!x[k]) delete x[k]; } }
     O.r[O.k]=s; O.sc[O.k]=Q.m.map(m=>m.sc); delete O.sc[O.k-OLG.keep]; if(R[O.k-OLG.keep]) R[O.k-OLG.keep].m.forEach(m=>{ m.sc=[]; });
-    O.k++;
+    O.k++; if(R[O.k]&&R[O.k].sp&&!R[O.k].m.length) spFill({teams:SN.world.lg[lid],rounds:R,league:lid},O.s);   // gironi finali (32v)
   }
 }
 // la "stagione" di un altro campionato: la tua carriera vista con le sue squadre, giornate e risultati
@@ -36714,6 +37598,59 @@ function albTap(b){
   else if(b.id[4]==='L') ALB.lp+=d; else if(b.id[4]==='P') ALB.pg+=d;
   return true;
 }
+</script>
+<script>
+'use strict';
+// Swipe Legends · CAMPIONATI CHE SI DIVIDONO IN GIRONI FINALI (14/12/2026, con la Liga Ellenica)
+// (parte del gioco: i file in js/ si caricano in ordine di numero, vedi index.html)
+//
+// Campo "split" del campionato: [{name, pos:[da,a], carry}], dall'alto in basso, tutte le posizioni comprese. Finita la stagione
+// regolare (andata e ritorno) ogni gruppo gioca andata e ritorno al suo interno; carry = quanti punti si portano dietro (1 tutti,
+// 0.5 la metà, arrotondata per eccesso). Chi è in un gruppo non può più uscirne: la classifica finale è un gruppo sotto l'altro.
+// Le giornate dei gironi finali ci sono dall'inizio con la loro data ma vuote (R.sp=1, R.m=[]); le partite si scrivono (spFill)
+// quando si chiude l'ultima giornata regolare. I gruppi più piccoli hanno meno partite, sparse tra le giornate: in mezzo si riposa.
+// Per gli altri campionati della Carriera (32q) è tutto uguale: gironi e partite si rifanno dal seme del campionato.
+
+const spLen=g=>{ const n=g.pos[1]-g.pos[0]+1; return (n-1+n%2)*2; };
+const spOf=(L,n)=>L&&Array.isArray(L.split)&&L.split[L.split.length-1].pos[1]===n?L.split:null;
+// aggiunge le giornate vuote (prima di snSchedule, che dà le date)
+function spAdd(rounds,L,n,legs){ const G=legs===2&&spOf(L,n); if(G) for(let k=Math.max(...G.map(spLen));k>0;k--) rounds.push({m:[],sp:1}); return rounds; }
+const spAt=S=>S.kind==='cup'?-1:S.rounds.findIndex(R=>R.sp);   // prima giornata dei gironi finali (-1: formula normale)
+const spOn=S=>{ const k=spAt(S); return k>=0&&S.rounds[k].m.length>0; };   // gironi già formati
+
+// scrive le partite dei gironi finali. S={teams,rounds,league}
+function spFill(S,seed){
+  const k0=spAt(S); if(k0<0||S.rounds[k0].m.length) return false; const G=spOf(LEAGUES.find(l=>l.id===S.league),S.teams.length); if(!G) return false;
+  const T=snTable(S).map(r=>r.id), r=prng((seed^0x5b17)&0xffffff), K=S.rounds.length-k0;
+  for(const g of G){ const ids=T.slice(g.pos[0]-1,g.pos[1]), a=snRoundRobin(ids,r), all=a.concat(a.map(m=>m.map(([h,w])=>[w,h]))), n=all.length;
+    all.forEach((ms,j)=>{ const R=S.rounds[k0+K-1-Math.round((n-1-j)*(K-1)/Math.max(1,n-1))]; for(const [h,w] of ms) R.m.push({h,a:w}); }); }
+  for(let i=k0;i<S.rounds.length;i++){ const R=S.rounds[i], last=i===S.rounds.length-1, A=S.rounds[i-1]||{}, Z=S.rounds[i+1]||{}, t=carDt(R.date), T0=R.mw?SCHED.mw:SCHED.wk, sl=R.m.map((_,k)=>T0[k%T0.length]);
+    for(let k=sl.length-1;k>0;k--){ const j=Math.floor(r()*(k+1)); [sl[k],sl[j]]=[sl[j],sl[k]]; }
+    R.m.forEach((m,k)=>{ let s=last?[0,SEASONM.last]:sl[k]; if(!R.mw&&!last){ if(s[0]===1&&Z.mw) s=[-1,s[1]]; else if(s[0]===-2&&A.mw) s=[0,s[1]]; } m.dt=carIsoD(t+s[0]*864e5); m.hr=s[1]; }); }
+  return true;
+}
+// la tua stagione: chiusa l'ultima giornata regolare (snFinishRound)
+function spStep(){
+  if(SN.kind==='cup'||SN.round!==spAt(SN)||!spFill(SN,SN.seed)) return;
+  const G=spOf(LEAGUES.find(l=>l.id===SN.league),SN.teams.length), T=snTable(), p=T.findIndex(r=>r.id===SN.team)+1, g=G.find(g=>p>=g.pos[0]&&p<=g.pos[1]);
+  if(SN.kind==='career') for(const C of SN.cups||[]) for(const R of C.rounds) for(const m of R.m) if(!m.r&&(m.h===SN.team||m.a===SN.team)) carIn(C,()=>euGap([m]));   // niente partita di campionato attaccata a una di coppa
+  const s=`Stagione regolare finita: ${p}ª. Ora il ${g.name}: ${spLen(g)} partite contro le squadre dalla ${g.pos[0]}ª alla ${g.pos[1]}ª${g.carry<1?', coi punti dimezzati':''}.`;
+  if(SN.mk){ mkAlert(s); mkNews(s); }
+}
+// classifica coi gironi finali: base = classifica della stagione regolare (non cambia più: tenuta da parte)
+const spBase=new WeakMap();
+function spTable(S,k){
+  let B=spBase.get(S.rounds); if(!B||B.k!==k){ B={k,T:snTableOf(S,S.rounds.slice(0,k),S.teams)}; spBase.set(S.rounds,B); }
+  const L=LEAGUES.find(l=>l.id===S.league), G=spOf(L,S.teams.length)||[{pos:[1,S.teams.length],carry:1}], R=S.rounds.slice(k), out=[];
+  G.forEach((g,gi)=>{ const own=B.T.slice(g.pos[0]-1,g.pos[1]), ix={}; own.forEach((r,i)=>{ ix[r.id]=i; });
+    const X=snTableOf(S,R,own.map(r=>r.id)).map(x=>{ const b=own[ix[x.id]], o={id:x.id,grp:gi,pts:Math.ceil(b.pts*(g.carry==null?1:g.carry))+x.pts,last:b.last.concat(x.last)}; for(const q of ['g','w','d','l','gf','ga']) o[q]=b[q]+x[q]; return o; });
+    if(L&&L.tiebreak==='h2h') snH2H({rounds:R},X);
+    out.push(...X.sort((x,y)=>y.pts-x.pts||(y.hh||0)-(x.hh||0)||ix[x.id]-ix[y.id])); });   // pari: scontri diretti dei gironi finali, poi la stagione regolare
+  return out;
+}
+// riga sottile tra un gruppo e l'altro in classifica (anche prima della divisione): true se sopra la posizione i comincia un gruppo
+const spLine=(L,i,n)=>i>0&&!!(spOf(L,n)||[]).some(g=>g.pos[0]===i+1);
+const spTxt=(L,n)=>{ const G=spOf(L,n); return G?`Dopo la stagione regolare: ${G.map(g=>`${g.name} ${g.pos[0]}ª–${g.pos[1]}ª${g.carry<1?' (punti dimezzati)':''}`).join(', ')}`:''; };
 </script>
 <script>
 'use strict';
