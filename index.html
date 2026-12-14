@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='174';</script>
+<script>window.SL_WEB='175';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -38299,7 +38299,7 @@ function carResolve(list,used){
     if(x.pos){ from=x.pos[0]; to=x.pos[1]; }
     const want=to==null?pool.length:to-from+1;
     let c1=pool.slice(from-1).filter(free);
-    if(c1.length<want) c1=c1.concat(pool.slice(0,from-1).filter(free).reverse());
+    if(x.exact) c1=pool.slice(from-1,to==null?undefined:to).filter(free); else if(c1.length<want) c1=c1.concat(pool.slice(0,from-1).filter(free).reverse());
     for(const id of c1.slice(0,want)){ used.add(id); out.push(id); }
   }
   return out;
@@ -38484,7 +38484,7 @@ function carCupStep(){
   for(let g=0;g<500;g++){
     const nx=carCupNext(H); if(!nx){ H.cupNow=null; return; }
     const mine=nx.R.m.some(m=>m.h===H.team||m.a===H.team);
-    if(mine&&(!H.done||nx.C.comp.finalDate)&&!carSackOpen()){   // (la finale europea si gioca a campionato finito)
+    if(mine&&!carSackOpen()){   // anche a campionato finito (finale europea, o una coppa rimasta indietro)
       H.cupNow=H.cups.indexOf(nx.C); return; }
     carIn(nx.C,()=>{ if(mine){ const t=carCupSimMine(); if(t) mkAlert(t); } else carCupRound({}); });
   }
@@ -38511,6 +38511,7 @@ function carCupsSummer(rep){
   }
   rkSeason(rep); H.cups=(H.cups||[]).filter(C=>!C.q);   // ranking delle nazioni (32t)
   const rest=carCupsAbroad(P);   // coppe delle altre nazioni della carriera
+  P.euw=euPoAll(P,rep);   // playoff per le coppe europee (32w)
   H.car.prev=P; H.car.cupPrize=prize;
   const last=H.car.hist[H.car.hist.length-1]; if(last){ last.cups=(H.cups||[]).map(C=>[C.cname,C.champ,!C.comp.nation||C.teams.some(t=>H.teams.includes(t))?1:0]); last.mycups=mine; }
   lhCups((H.cups||[]).map(C=>[C.cname,C.champ,C.comp.nation||'',C.id,...carIn(C,albFinal)]).concat(rest));   // storia dei campionati (32l)
@@ -40078,7 +40079,7 @@ const POM={days:[4,8,11,15,18], hr:20.75};   // giorni dopo l'ultima giornata di
 function poSt(){ const H=carHost(); return H&&H.kind==='career'&&H.car&&H.car.po&&H.car.po.y===H.year?H.car.po:null; }
 const poPro=P=>(LEAGUES.find(l=>l.id===P.lid)||{}).promote||0;
 const poKind=P=>P.fmt==='out'?'Playout':P.fmt==='rel'||(P.sp&&P.fmt==='fr')?'Spareggio':'Playoff';
-const poTit=P=>P.fmt==='nl'&&P.hi?`Playoff ${P.uname}`:`${poKind(P)} ${P.sp&&P.fmt==='fr'?P.uname:P.lname}`;
+const poTit=P=>P.fmt==='eu'?`Playoff ${P.cupn} · ${P.lname}`:P.fmt==='nl'&&P.hi?`Playoff ${P.uname}`:`${poKind(P)} ${P.sp&&P.fmt==='fr'?P.uname:P.lname}`;
 const poNm=id=>(snT(id)||{name:id}).name;
 // classifica simulata di un campionato per la stagione in corso (una sola volta: la usano playoff e promozioni)
 function carSimTab(lid){
@@ -40175,6 +40176,7 @@ function poInit(){
     if(relFr(D)){ const tu=poTabOf(H,U.id), td=poTabOf(H,D.id); if(frHi(U,tu)!==H.team&&!frSeeds(D,td).includes(H.team)) continue; const P=frMake(U,D,tu,td); if(P){ H.car.po=P; return P; } continue; }
     const x=relPairs(U,D,poTabOf(H,U.id),poTabOf(H,D.id)).find(p=>p[0]===H.team||p[1]===H.team);
     if(x){ const P=poBuildRel(U,x[0],x[1],poPtsOf(H,U.id,x[0]),poPtsOf(H,D.id,x[1]),x[2],x[3],Math.max(d0,...[U,D].map(X=>{ const R=X.id!==H.league&&olGet(X.id)?olRounds(X.id):null; return R&&R.length?carDt(R[R.length-1].date):0; }))); H.car.po=P; return P; } }
+  { const P=euPoInit(L,d0); if(P){ H.car.po=P; return P; } }   // playoff per le coppe europee (32w)
   if(!(L.playoff>0)) return null;
   if(L.poGroup){
     const G=carPoGroup(L), tabs={}, pts={}; for(const g of G){ tabs[g.id]=resElig(g,poTabOf(H,g.id)); for(const id of tabs[g.id]) pts[id]=poPtsOf(H,g.id,id); }
@@ -40225,6 +40227,7 @@ function poNextRound(P){
   if(P.fmt==='fr') return poNextFr(P);
   if(P.fmt==='nl') return poNextNl(P);
   if(P.fmt==='tr') return poNextTr(P);
+  if(P.fmt==='eu') return poNextEu(P);
   const al=P.alive.slice().sort((x,y)=>poRk(P,x)-poRk(P,y)), k=al.length;
   if(k<=1){ P.win=al[0]||null; P.done=true; return; }
   const en=P.fmt==='en', legs=P.fmt==='d'||P.fmt==='pl'||(en&&k===2)?1:2;   // all'inglese la finale è secca in campo neutro
@@ -40327,7 +40330,8 @@ function poStep(P,sim){
       else { P.alive.push(...R.ties.map(t=>t.w)); poNextRound(P); } }
   }
   if(P.done&&!P.told&&!P.quiet){ P.told=1;
-    if(P.fmt==='nl') mkAlert(P.win===me?(P.hi===me?`Salvi! Avete vinto i playoff: restate in ${P.uname}.`:`Promossi${P.uname?` in ${P.uname}`:''}! Avete vinto i playoff.`):P.hi===me?`Retrocessi: i playoff li vince ${poNm(P.win)}.`:`Playoff: ${P.win===P.hi?`${poNm(P.win)} resta in ${P.uname}`:`sale ${poNm(P.win)}`}.`);
+    if(P.fmt==='eu') mkAlert(P.win===me?`Playoff vinti! L’anno prossimo giocherete le qualificazioni della ${P.cupl}.`:`Playoff: il posto per la ${P.cupl} va a ${poNm(P.win)}.`);
+    else if(P.fmt==='nl') mkAlert(P.win===me?(P.hi===me?`Salvi! Avete vinto i playoff: restate in ${P.uname}.`:`Promossi${P.uname?` in ${P.uname}`:''}! Avete vinto i playoff.`):P.hi===me?`Retrocessi: i playoff li vince ${poNm(P.win)}.`:`Playoff: ${P.win===P.hi?`${poNm(P.win)} resta in ${P.uname}`:`sale ${poNm(P.win)}`}.`);
     else if(P.hi) mkAlert(P.win===me?(P.hi===me?`Salvi! Avete vinto lo spareggio: restate in ${P.uname}.`:`Promossi! Avete vinto lo spareggio per la ${P.uname}.`):P.hi===me?`Retrocessi: lo spareggio lo vince ${poNm(P.win)}.`:P.fmt==='rel'||P.rounds[P.rounds.length-1].ties[0].lo===me?`Niente promozione: lo spareggio lo vince ${poNm(P.win)}.`:`Spareggio della ${P.uname}: ${P.win===P.hi?`${poNm(P.win)} si salva`:`sale ${poNm(P.win)}`}.`);
     else if(P.fmt==='out') mkAlert(P.win===me?`Salvi! Avete vinto il playout della ${P.lname}.`:P.lose===me?`Retrocessi: il playout della ${P.lname} è andato a ${poNm(P.win)}.`:`Playout della ${P.lname}: retrocede ${poNm(P.lose)}.`);
     else if(P.fmt==='d') mkAlert(P.win===me?`Playoff della ${P.lname} vinti! Se in Lega C si libera un posto, il ripescaggio tocca prima alle vincenti come voi.`:`Playoff della ${P.lname}: li vince ${poNm(P.win)}.`);
@@ -40430,8 +40434,10 @@ function drawCarPo(){
     const won=P.win===me, B=[];
     if(P.hi) B.push([`La tua squadra · ${poNm(me)}`,!P.done?'Eliminata dai playoff.':won?(P.hi===me?`Salvi: restate in ${P.uname}.`:`Promossa in ${P.uname}!`):P.hi===me?'Retrocessi.':'Niente promozione.',won?'#7ee081':'#ff8a8a']);
     else if(out) B.push([`La tua squadra · ${poNm(me)}`,P.done?(won?'Salvi!':'Retrocessi.'):'',won?'#7ee081':'#ff8a8a']);
+    else if(P.fmt==='eu') B.push([`La tua squadra · ${poNm(me)}`,won?`Playoff vinti! In estate giocate le qualificazioni della ${P.cupl}.`:`Eliminata${P.done?`: il posto va a ${poNm(P.win)}`:' dai playoff'}. Niente coppe europee per questa strada.`,won?'#7ee081':'#ff8a8a']);
     else B.push([`La tua squadra · ${poNm(me)}`,P.done?(won?(P.fmt==='d'?'Playoff vinti: avete la precedenza se in Lega C si libera un posto (si sa in estate).':'Promossa! Avete vinto i playoff.'):`Eliminata. ${P.fmt==='d'?'Vince':'Sale'} ${poNm(P.win)}.`):'Eliminata dai playoff.',won?'#7ee081':'#ff8a8a']);
     const how=P.fmt==='c'?'Fase a gironi in gara secca (pari: passa la meglio piazzata), poi fase nazionale andata e ritorno con le terze, il posto della coppa (alla migliore 11ª) e le seconde (pari: passa la testa di serie), poi Final Four con supplementari e rigori.'
+      :P.fmt==='eu'?`Vale un posto nelle qualificazioni della ${P.cupl}. ${P.vs?(P.seeds.length>2?`Semifinale in gara secca in casa della ${P.lab[P.vs]}, poi finale andata e ritorno contro la ${P.lab[P.seeds[0]]}, che gioca il ritorno in casa.`:'Gara secca in casa della meglio piazzata.'):'Gare secche in casa della meglio piazzata.'} Se è pari: supplementari e rigori.`
       :P.fmt==='en'?`Dalla ${poPro(P)+1}ª alla ${poPro(P)+P.seeds.length}ª: le ultime quattro si sfidano in gara secca in casa della meglio piazzata, semifinali andata e ritorno con le prime due, finale secca in campo neutro. Se è pari: supplementari e rigori.`
       :P.fmt==='d'?`Dalla ${poPro(P)+1}ª alla ${poPro(P)+P.seeds.length}ª, gare secche in casa della meglio piazzata (supplementari, poi passa lei). Non danno la promozione diretta: chi vince ha la precedenza se in estate una squadra di Lega C non si iscrive.`
       :P.fmt==='es'?`Quattro squadre dopo le prime ${poPro(P)}: semifinali e finale andata e ritorno, ritorno in casa della meglio piazzata. Se il totale è pari: supplementari, poi passa la meglio piazzata (niente rigori).`
@@ -41474,16 +41480,16 @@ function euEntr(c0){
   const e=n=>E.includes(n)?1:0, dir=(n,i)=>(EU_DIR[i]||0)+e(n), cl=(n,i)=>(i<5?4:i===5?3:i<15?2:1)+e(n);
   if(c0.access===1){
     const A=[], B=[];
-    R.forEach((n,i)=>{ const d=dir(n,i); if(d) out.push(src(n,1,d)); if(i>=10&&!d) A.push(src(n,1,1)); if(i>=4&&i<15) B.push(src(n,cl(n,i),cl(n,i))); });
+    R.forEach((n,i)=>{ const d=dir(n,i); if(d) out.push(src(n,1,d)); if(i>=10&&!d) A.push({...src(n,1,1),exact:true}); if(i>=4&&i<15) B.push({...src(n,cl(n,i),cl(n,i)),exact:true}); });   // exact: proprio quella posizione (A e B si usano due volte: chi è già passato non fa entrare la squadra dopo)
     out.push({competition:c0.id,winner:true,orElse:{qualify:A,n:1}},{competition:S.id,winner:true,orElse:{qualify:B,n:1}},{qualify:A,n:5},{qualify:B,n:2});
   } else if(c0.access===2){
     const Q=[{out:'corona'}];
     R.forEach((n,i)=>{ const x=cl(n,i)+1; if(i<7) out.push(cup(n,x,S)); if(i<5) out.push(src(n,x,x)); else if(i<7) Q.push(src(n,x,x)); else if(i<12) Q.push(cup(n,x,S),src(n,x,x)); else Q.push(cup(n,x,S)); });
     out.push({competition:M.id,winner:true,orElse:{qualify:[{out:'corona'}],n:1}},{qualify:[{out:'corona'}],n:11},{qualify:Q,n:12});
   } else {
-    const Q=[{out:'scettro'}];
-    R.forEach((n,i)=>{ const L=rkLeague(n), y=cl(n,i)+(i<12?2:1); Q.push(i<5?cup(n,y,M):L&&L.euPlayoff?{qualify:[src(n,y,y+L.euPlayoff-1)],n:1}:L?src(n,y,y):{guests:n,pos:[1,5]});
-      if(L&&L.euPlayoffVs) Q.push({qualify:[src(n,y+1,y+(L.euPlayoffN||1)),src(n,L.euPlayoffVs,L.euPlayoffVs)],n:1}); });   // spareggio alla danese: la prima senza posto contro la 7ª
+    const Q=[{out:'scettro'}], W=H.car.prev.euw||{};   // W: chi ha vinto i playoff per la Conference (32w); senza (carriere di prima, campionati fuori) si simula qui
+    R.forEach((n,i)=>{ const L=rkLeague(n), y=cl(n,i)+(i<12?2:1); Q.push(i<5?cup(n,y,M):L&&L.euPlayoff?W[L.id]?{team:W[L.id]}:{qualify:[src(n,y,y+L.euPlayoff-1)],n:1}:L?src(n,y,y):{guests:n,pos:[1,5]});
+      if(L&&L.euPlayoffVs) Q.push(W[L.id]?{team:W[L.id]}:{qualify:[src(n,y+1,y+(L.euPlayoffN||1)),src(n,L.euPlayoffVs,L.euPlayoffVs)],n:1}); });   // spareggio alla danese: la prima senza posto contro la 7ª
     for(const T of TEAMS) if(T.cupNation&&!T.guest) Q.push({team:T.id});   // squadre di un paese senza campionato: ci provano ogni anno dalle qualificazioni
     out.push({qualify:[{out:'scettro'}],n:12},{qualify:Q,n:24});
   }
@@ -41745,6 +41751,62 @@ function spTable(S,k){
 // riga sottile tra un gruppo e l'altro in classifica (anche prima della divisione): true se sopra la posizione i comincia un gruppo
 const spLine=(L,i,n)=>i>0&&!!(spOf(L,n)||[]).some(g=>g.pos[0]===i+1);
 const spTxt=(L,n)=>{ const G=spOf(L,n); return G?`Dopo la stagione regolare: ${G.map(g=>`${g.name} ${g.pos[0]}ª–${g.pos[1]}ª${g.carry<1?' (punti dimezzati)':''}`).join(', ')}`:''; };
+</script>
+<script>
+'use strict';
+// Swipe Legends · PLAYOFF PER LE COPPE EUROPEE, giocabili (richiesta dell'utente: "voglio che tutte le partite siano giocabili")
+// (parte del gioco: i file in js/ si caricano in ordine di numero, vedi index.html)
+//
+// In alcuni campionati l'ultimo posto per le qualificazioni della terza coppa europea (access 3, il Medaglione) si decide con i playoff a fine stagione:
+//  - campo "euPlayoff" (Olanda, 4): le prime quattro senza posto in Europa, semifinali e finale in gara secca in casa della meglio piazzata;
+//  - campo "euPlayoffVs" (Danimarca, 7): la prima senza posto contro la 7ª, gara secca in casa della meglio piazzata;
+//  - "euPlayoffVs" con "euPlayoffN":2 (Austria): semifinale secca in casa della 7ª contro la seconda senza posto, poi finale andata e ritorno con la prima.
+// Sempre supplementari e rigori. Chi ha già il posto si conta con lo stesso ordine degli ingressi (euEntr in 32t): primi posti, vincitrice della coppa nazionale, ecc.
+// Motore e schermata sono quelli dei playoff (32k): P.fmt 'eu' in SN.car.po. Gli altri campionati si simulano in estate (euPoAll, da carCupsSummer): la vincente
+// va in SN.car.prev.euw[campionato] e da lì nelle qualificazioni.
+const euPoHas=L=>!!L&&(L.level||1)===1&&(L.euPlayoff>1||L.euPlayoffVs>0);
+const euPoCup=()=>COMPETITIONS.find(c=>c.access===3)||null;
+// coppa nazionale che dà il posto nella seconda coppa europea
+function euPoNat(n){ const f=l=>{ for(const x of l||[]){ if(x.qualify){ const w=f(x.qualify); if(w) return w; } else if(x.winner&&(COMPETITIONS.find(c=>c.id===x.competition)||{}).nation===n) return x.competition; } return null; }; return f((COMPETITIONS.find(c=>c.access===2)||{}).entrants); }
+// squadre dei playoff: {seeds dalla meglio piazzata, vs}. tab = classifica finale, champ(id coppa) = vincitrice
+function euPoTeams(L,tab,champ){
+  const pl=rkEurope(L); if(!pl||!euPoCup()) return null;
+  const T=tab.filter(id=>snT(id)&&!(snT(id)||{}).reserveOf&&!(snT(id)||{}).cupNation), s=new Set(), take=k=>{ for(const id of T){ if(k<=0) break; if(!s.has(id)){ s.add(id); k--; } } };
+  const eu=k=>{ const c=COMPETITIONS.find(x=>x.access===k), w=c&&champ(c.id); if(w) s.add(w); };
+  take(pl[0]); eu(1); eu(2);   // le vincitrici delle coppe europee hanno già un posto
+  const nc=euPoNat(L.nation), w=nc&&champ(nc); if(w&&!s.has(w)) s.add(w); else take(1);
+  take(pl[1]-1); eu(3); take(pl[2]);
+  const rest=T.filter(id=>!s.has(id));
+  if(L.euPlayoffVs){ const n=L.euPlayoffN||1, up=rest.slice(0,n), vs=rest.find(id=>!up.includes(id)&&tab.indexOf(id)+1>=L.euPlayoffVs); return up.length===n&&vs?{seeds:[...up,vs],vs}:null; }
+  let n=2; while(n*2<=L.euPlayoff) n*=2; return rest.length>=n?{seeds:rest.slice(0,n),vs:null}:null;
+}
+function euPoBuild(L,tab,champ,d0){
+  const x=euPoTeams(L,tab,champ); if(!x) return null; const H=carHost(), c=euPoCup(), pts={}, lab={}; for(const id of x.seeds){ pts[id]=poPtsOf(H,L.id,id); lab[id]=`${tab.indexOf(id)+1}ª`; }
+  const P={y:H.year, fmt:'eu', lid:L.id, lname:L.name, cupn:c.short||c.name, cupl:c.name, vs:x.vs, seeds:x.seeds, pts, lab, rounds:[], lines:[], win:null, done:false, d0, di:0, alive:x.vs?[x.vs]:x.seeds.slice(), q:x.vs?x.seeds.slice(0,-1):[]};
+  poNextRound(P); return P;
+}
+function poNextEu(P){
+  if(P.vs){ const w=P.alive.pop(); P.alive=[]; if(!P.q.length){ P.win=w; P.done=true; return; }
+    const hi=P.q.pop(), fin=!P.q.length, two=fin&&P.seeds.length>2;   // finale andata e ritorno solo se prima c'è la semifinale
+    P.rounds.push({label:fin?'Finale':P.q.length===1?'Semifinale':'Turno',legs:two?2:1,ties:[two?poTie(P,hi,w,2,[poDate(P),poDate(P)],{pen:1}):fin?poTie(P,hi,w,1,[poDate(P)],{pen:1}):poTie(P,w,hi,1,[poDate(P)],{pen:1})]}); return; }
+  const al=P.alive.slice().sort((x,y)=>poRk(P,x)-poRk(P,y)), k=al.length; P.alive=[]; if(k<=1){ P.win=al[0]||null; P.done=true; return; }
+  const ds=[poDate(P)], ties=[]; for(let i=0;i<k/2;i++) ties.push(poTie(P,al[i],al[k-1-i],1,ds,{pen:1}));
+  P.rounds.push({label:k===2?'Finale':k===4?'Semifinali':'Turno',legs:1,ties});
+}
+// la tua squadra è in questi playoff? (da poInit in 32k, a campionato finito). Si comincia dopo la tua ultima partita di coppa
+function euPoInit(L,d0){
+  const H=carHost(); if(!euPoHas(L)) return null;
+  const P=euPoBuild(L,poTabOf(H,L.id),id=>((H.cups||[]).find(c=>c.id===id&&!c.q)||{}).champ||null,Math.max(d0,...carMyDays(null))); return P&&P.seeds.includes(H.team)?P:null;
+}
+// estate: tutti i campionati della carriera che li fanno. P0 = classifiche e vincitrici della stagione finita
+function euPoAll(P0,rep){
+  const H=SN, out={}; for(const lid in H.world.lg){ const L=LEAGUES.find(l=>l.id===lid); if(!euPoHas(L)||!P0.tabs[lid]) continue;
+    const PP=H.car.po; let P=PP&&PP.fmt==='eu'&&PP.lid===lid&&PP.y===H.year?PP:null;
+    if(!P){ P=euPoBuild(L,P0.tabs[lid],id=>P0.cups[id]||null,carDt(H.rounds[H.rounds.length-1].date)); if(!P) continue; P.quiet=1; }
+    poStep(P,true); if(!P.win) continue; out[lid]=P.win;
+    if(rep){ rep.po=rep.po||[]; rep.po.push([`${L.name} (playoff ${P.cupn})`,`${P.lines.join(' · ')} · ${poNm(P.win)} alle qualificazioni della ${P.cupl}`]); } }
+  return out;
+}
 </script>
 <script>
 'use strict';
