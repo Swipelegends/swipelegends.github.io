@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='177';</script>
+<script>window.SL_WEB='178';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -1102,7 +1102,7 @@ registerPack({
 ],
   // CAMPIONATI: nation = id della nazione · level = gradino della piramide (1 = massima serie) · group = girone (facoltativo)
   leagues:[{
-    id:'it-a', name:'LEGA A', nation:'it', level:1, bench:12, promote:0, relegate:3,
+    id:'it-a', name:'LEGA A', nation:'it', tiebreak:'h2h', level:1, bench:12, promote:0, relegate:3,
     teams:[
       {id:'dea', name:'Dea',             abbr:'DEA', sym:'🏹', home:['stripes','#111111','#1f5fc4','#111111','#111111','#1f5fc4'], away:['plain','#f4f4f4','#1f5fc4','#f4f4f4','#f4f4f4','#111111'], third:['plain','#2b2f36','#2ec4b6','#2b2f36','#2b2f36','#2ec4b6']},
       {id:'aquile', name:'Aquile',          abbr:'AQU', sym:'🦅', home:['plain','#8ccbee','#f4f4f4','#f4f4f4','#8ccbee','#f4f4f4'],   away:['plain','#13213f','#8ccbee','#13213f','#13213f','#8ccbee'], third:['band','#f4f4f4','#8ccbee','#f4f4f4','#f4f4f4','#13213f']},
@@ -1127,7 +1127,7 @@ registerPack({
     ],
   },{
     // LEGA B (2° livello): 2 promosse dirette + una dai playoff (dal 3° all'8° posto); le ultime 3 retrocedono, la 4ª retrocessa esce dal playout 16ª–17ª (andata e ritorno; non si gioca con 5 o più punti di distacco)
-    id:'it-b', name:'LEGA B', nation:'it', level:2, bench:12, promote:2, playoff:6, relegate:3, playout:[[16,17]], playoutGap:5,
+    id:'it-b', name:'LEGA B', nation:'it', tiebreak:'h2h', level:2, bench:12, promote:2, playoff:6, relegate:3, playout:[[16,17]], playoutGap:5,
     teams:[
       {id:'torri', name:'Torri',           abbr:'TRR', sym:'🗼', home:['stripes','#0a0a0a','#1f4fb4','#0a0a0a','#0a0a0a','#1f4fb4'], away:['plain','#f4f4f4','#1f4fb4','#f4f4f4','#f4f4f4','#0a0a0a'], third:['plain','#c9a227','#0a0a0a','#0a0a0a','#c9a227','#0a0a0a']},
       {id:'rosanero', name:'Rosanero',        abbr:'RSN', sym:'🦅', home:['plain','#f3a6c0','#111111','#111111','#f3a6c0','#111111'],   away:['plain','#111111','#f3a6c0','#111111','#111111','#f3a6c0'], third:['plain','#f4f4f4','#f3a6c0','#f4f4f4','#f4f4f4','#111111']},
@@ -1153,7 +1153,7 @@ registerPack({
   },{
     // LEGA C (3° livello), girone A: sale la prima; dal 2° al 10° posto i playoff dei tre gironi insieme (poGroup), che promuovono una squadra.
     // Scendono in Lega D l'ultima e le perdenti dei playout 16ª-19ª e 17ª-18ª (non si giocano se il distacco supera gli 8 punti).
-    id:'it-ca', name:'LEGA C', group:'A', nation:'it', level:3, bench:12, promote:1, playoff:9, poGroup:'it-c', poCup:'coppa-c', wageCap:{share:[[2026,0.5],[2027,0.45]], player:0.114, total:0.162}, relegate:1, playout:[[16,19],[17,18]], playoutGap:9,
+    id:'it-ca', name:'LEGA C', group:'A', nation:'it', tiebreak:'h2h', level:3, bench:12, promote:1, playoff:9, poGroup:'it-c', poCup:'coppa-c', wageCap:{share:[[2026,0.5],[2027,0.45]], player:0.114, total:0.162}, relegate:1, playout:[[16,19],[17,18]], playoutGap:9,
     teams:[
       {id:'signorine', reserveOf:'vecchia-signora', name:'Signorine', abbr:'SIG', sym:'⭐', home:['stripes','#111111','#f4f4f4','#111111','#111111','#c9a227'], away:['plain','#f4f4f4','#111111','#f4f4f4','#f4f4f4','#111111'], third:['plain','#1b1b22','#111111','#1b1b22','#1b1b22','#111111']},
       {id:'leonesse', name:'Leonesse', abbr:'LNS', sym:'🦁', home:['band','#1d4ea3','#f4f4f4','#f4f4f4','#1d4ea3','#f4f4f4'], away:['plain','#f4f4f4','#1d4ea3','#f4f4f4','#f4f4f4','#1d4ea3'], third:['plain','#1b1b22','#1d4ea3','#1b1b22','#1b1b22','#1d4ea3']},
@@ -1179,7 +1179,7 @@ registerPack({
   },{
     // LEGA C (3° livello), girone B: sale la prima; dal 2° al 10° posto i playoff dei tre gironi insieme (poGroup), che promuovono una squadra.
     // Scendono in Lega D l'ultima e le perdenti dei playout 16ª-19ª e 17ª-18ª (non si giocano se il distacco supera gli 8 punti).
-    id:'it-cb', name:'LEGA C', group:'B', nation:'it', level:3, bench:12, promote:1, playoff:9, poGroup:'it-c', poCup:'coppa-c', wageCap:{share:[[2026,0.5],[2027,0.45]], player:0.114, total:0.162}, relegate:1, playout:[[16,19],[17,18]], playoutGap:9,
+    id:'it-cb', name:'LEGA C', group:'B', nation:'it', tiebreak:'h2h', level:3, bench:12, promote:1, playoff:9, poGroup:'it-c', poCup:'coppa-c', wageCap:{share:[[2026,0.5],[2027,0.45]], player:0.114, total:0.162}, relegate:1, playout:[[16,19],[17,18]], playoutGap:9,
     teams:[
       {id:'ninfe', reserveOf:'dea', name:'Ninfe', abbr:'NIN', sym:'🌙', home:['stripes','#111111','#1d4ea3','#111111','#111111','#1d4ea3'], away:['plain','#f4f4f4','#111111','#f4f4f4','#f4f4f4','#111111'], third:['plain','#1b1b22','#111111','#1b1b22','#1b1b22','#111111']},
       {id:'arsenalotti', name:'Arsenalotti', abbr:'ARS', sym:'🚢', home:['plain','#f4f4f4','#111111','#111111','#f4f4f4','#111111'], away:['plain','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], third:['plain','#1b1b22','#f4f4f4','#1b1b22','#1b1b22','#f4f4f4']},
@@ -1205,7 +1205,7 @@ registerPack({
   },{
     // LEGA C (3° livello), girone C: sale la prima; dal 2° al 10° posto i playoff dei tre gironi insieme (poGroup), che promuovono una squadra.
     // Scendono in Lega D l'ultima e le perdenti dei playout 16ª-19ª e 17ª-18ª (non si giocano se il distacco supera gli 8 punti).
-    id:'it-cc', name:'LEGA C', group:'C', nation:'it', level:3, bench:12, promote:1, playoff:9, poGroup:'it-c', poCup:'coppa-c', wageCap:{share:[[2026,0.5],[2027,0.45]], player:0.114, total:0.162}, relegate:1, playout:[[16,19],[17,18]], playoutGap:9,
+    id:'it-cc', name:'LEGA C', group:'C', nation:'it', tiebreak:'h2h', level:3, bench:12, promote:1, playoff:9, poGroup:'it-c', poCup:'coppa-c', wageCap:{share:[[2026,0.5],[2027,0.45]], player:0.114, total:0.162}, relegate:1, playout:[[16,19],[17,18]], playoutGap:9,
     teams:[
       {id:'bisciolini', reserveOf:'biscione', name:'Bisciolini', abbr:'BSL', sym:'🐉', home:['stripes','#1d4ea3','#111111','#111111','#111111','#1d4ea3'], away:['plain','#f4f4f4','#1d4ea3','#f4f4f4','#f4f4f4','#1d4ea3'], third:['plain','#1b1b22','#1d4ea3','#1b1b22','#1b1b22','#1d4ea3']},
       {id:'elefanti', name:'Elefanti', abbr:'ELE', sym:'🐘', home:['stripes','#c8102e','#7ec8f0','#1d3f8f','#c8102e','#7ec8f0'], away:['plain','#f4f4f4','#c8102e','#f4f4f4','#f4f4f4','#c8102e'], third:['plain','#1b1b22','#c8102e','#1b1b22','#1b1b22','#c8102e']},
@@ -1504,7 +1504,7 @@ registerPack({
   },{
     // LIGA IBERICA (Spagna, 1° livello): 20 squadre, 38 giornate da metà agosto a fine maggio con la pausa di Natale, 12 in panchina.
     // Retrocedono le ultime 3. Rose in dati/rose-es.js.
-    id:'es-a', name:'LIGA IBERICA', nation:'es', level:1, bench:12, promote:0, relegate:3, season:[[8,14],[5,30]], europe:[5,2,1], prizePool:130,
+    id:'es-a', name:'LIGA IBERICA', nation:'es', tiebreak:'h2h', level:1, bench:12, promote:0, relegate:3, season:[[8,14],[5,30]], europe:[5,2,1], prizePool:130,
     teams:[
       {id:'meringhe', name:'Meringhe', abbr:'MGH', sym:'👑', home:['plain','#fbfbfb','#1b2a6b','#fbfbfb','#fbfbfb','#d8b24a'], away:['plain','#1b2a6b','#f4f4f4','#1b2a6b','#1b2a6b','#f4f4f4'], third:['plain','#1b1b22','#ffcd00','#1b1b22','#1b1b22','#ffcd00']},
       {id:'granablu', name:'Granablù', abbr:'GBL', sym:'🎨', home:['stripes','#a50044','#004d98','#004d98','#004d98','#edbb00'], away:['plain','#f4f4f4','#a50044','#f4f4f4','#f4f4f4','#a50044'], third:['plain','#1b1b22','#a50044','#1b1b22','#1b1b22','#a50044']},
@@ -1579,7 +1579,7 @@ registerPack({
     // LIGA IBERICA 2 (Spagna, 2° livello): 22 squadre, 42 giornate da metà agosto a fine maggio. Salgono le prime 2 e la vincente dei playoff (3ª-6ª:
     // andata e ritorno, a totale pari supplementari e poi passa la meglio piazzata, playoffStyle:'es'). Le seconde squadre (reserveOf) non possono salire
     // nella serie della prima squadra. Retrocessioni: 4, spente finché non c'è il campionato sotto. Rose in dati/rose-es-b.js.
-    id:'es-b', name:'LIGA IBERICA 2', nation:'es', level:2, bench:12, promote:2, playoff:4, playoffStyle:'es', relegate:4, season:[[8,14],[5,30]], prizePool:30,
+    id:'es-b', name:'LIGA IBERICA 2', nation:'es', tiebreak:'h2h', level:2, bench:12, promote:2, playoff:4, playoffStyle:'es', relegate:4, season:[[8,14],[5,30]], prizePool:30,
     teams:[
       {id:'indali', name:'Indali', abbr:'IND', sym:'🌈', home:['stripes','#e2001a','#f4f4f4','#f4f4f4','#e2001a','#f4c300'], away:['plain','#f4f4f4','#e2001a','#f4f4f4','#f4f4f4','#e2001a'], third:['plain','#1b1b22','#e2001a','#1b1b22','#1b1b22','#e2001a']},
       {id:'mosche', name:'Mosche', abbr:'MSH', sym:'🦟', home:['stripes','#d4001f','#f4f4f4','#d4001f','#d4001f','#ffd100'], away:['plain','#f4f4f4','#d4001f','#f4f4f4','#f4f4f4','#d4001f'], third:['plain','#1b1b22','#d4001f','#1b1b22','#1b1b22','#d4001f']},
@@ -1657,7 +1657,7 @@ registerPack({
   },{
     // LIGA LUSITANA (Portogallo, 1° livello): 18 squadre, 34 giornate da inizio agosto a metà maggio, si gioca anche a Natale; fermo nei fine settimana della coppa vera (rest). Retrocedono le ultime 2 e la 16ª fa lo
     // spareggio con la 3ª della Liga Lusitana 2 (andata in casa della 16ª, come nel calendario 2026-27). Rose in dati/rose-pt.js.
-    id:'pt-a', name:'LIGA LUSITANA', nation:'pt', level:1, bench:9, promote:0, relegate:2, relegPlayoff:1, season:[[8,7],[5,16]], winterBreak:false, rest:[[10,18],[11,22],[12,20]], europe:[3,2,1], prizePool:60,
+    id:'pt-a', name:'LIGA LUSITANA', nation:'pt', tiebreak:'h2h', level:1, bench:9, promote:0, relegate:2, relegPlayoff:1, season:[[8,7],[5,16]], winterBreak:false, rest:[[10,18],[11,22],[12,20]], europe:[3,2,1], prizePool:60,
     teams:[
       {id:'cantinieri', name:'Cantinieri', abbr:'CNI', sym:'🍷', home:['stripes','#1a4fa3','#f4f4f4','#1a4fa3','#f4f4f4','#f4f4f4'], away:['plain','#f4f4f4','#1a4fa3','#f4f4f4','#f4f4f4','#1a4fa3'], third:['plain','#1b1b22','#1a4fa3','#1b1b22','#1b1b22','#1a4fa3']},
       {id:'falconieri', name:'Falconieri', abbr:'FLN', sym:'🦅', home:['plain','#e0101f','#f4f4f4','#f4f4f4','#e0101f','#f4f4f4'], away:['plain','#f4f4f4','#e0101f','#f4f4f4','#f4f4f4','#e0101f'], third:['plain','#1b1b22','#e0101f','#1b1b22','#1b1b22','#e0101f']},
@@ -1682,7 +1682,7 @@ registerPack({
     // LIGA LUSITANA 2 (Portogallo, 2° livello): 18 squadre, 34 giornate da inizio agosto a metà maggio. Salgono le prime 2, la 3ª fa lo spareggio con la 16ª della massima
     // serie; le seconde squadre (reserveOf) non salgono e lasciano il posto a chi segue. Retrocedono le ultime 2 e la 16ª fa lo spareggio: spenti finché non c'è la
     // terza serie. Rose in dati/rose-pt-b.js.
-    id:'pt-b', name:'LIGA LUSITANA 2', nation:'pt', level:2, bench:9, promote:2, relegate:2, relegPlayoff:1, season:[[8,7],[5,16]], winterBreak:false, rest:[[10,18],[11,22],[12,20]], prizePool:12,
+    id:'pt-b', name:'LIGA LUSITANA 2', nation:'pt', tiebreak:'h2h', level:2, bench:9, promote:2, relegate:2, relegPlayoff:1, season:[[8,7],[5,16]], winterBreak:false, rest:[[10,18],[11,22],[12,20]], prizePool:12,
     teams:[
       {id:'falconcelli', reserveOf:'falconieri', name:'Falconcelli', abbr:'FCL', sym:'🐣', home:['plain','#e0101f','#f4f4f4','#f4f4f4','#e0101f','#f4f4f4'], away:['plain','#f4f4f4','#e0101f','#f4f4f4','#f4f4f4','#e0101f'], third:['plain','#1b1b22','#e0101f','#1b1b22','#1b1b22','#e0101f']},
       {id:'leoncini-verdi', reserveOf:'leoni-verdi', name:'Leoncini Verdi', abbr:'LCV', sym:'🐾', home:['stripes','#00804a','#f4f4f4','#111111','#00804a','#f4f4f4'], away:['plain','#f4f4f4','#00804a','#f4f4f4','#f4f4f4','#00804a'], third:['plain','#1b1b22','#00804a','#1b1b22','#1b1b22','#00804a']},
@@ -2292,7 +2292,7 @@ registerPack({
     // PORTOGALLO: coppa nazionale tutta in gara secca, supplementari e rigori, semifinali (dal 2026-27 in gara secca) e finale in campo neutro. 33 squadre (le prime due
     // serie senza le seconde squadre): le ultime 2 della seconda serie al turno preliminare, poi si è in 32. Al turno in cui entra la massima serie si gioca in casa della
     // squadra di serie inferiore. Nella realtà le squadre sono 146 e semifinali e finale si giocano dopo la fine del campionato.
-    {id:'coppa-lusitana', name:'Coppa Lusitana', short:'Coppa', kind:'cup', nation:'pt', drawRule:'et', start:[8,25], dates:[[9,15],[10,6],[12,1],[2,9],[4,27],[5,11]], noReserve:true,
+    {id:'coppa-lusitana', name:'Coppa Lusitana', short:'Coppa', kind:'cup', nation:'pt', drawRule:'et', start:[8,25], dates:[[9,15],[10,6],[12,1],[2,9],[4,27]], finalDate:[5,30], finalDay:0, noReserve:true,
       entrants:[{league:'pt-b', pos:[14,15]}],
       phases:[
         {id:'prel', name:'Turno preliminare', type:'knockout', legs:1, draw:'random', rounds:1, to:'primo'},
@@ -2334,7 +2334,7 @@ registerPack({
     // TURCHIA: dal 2026-27 la coppa nazionale non ha più i gironi: tutta gara secca con teste di serie a ogni sorteggio e campo a sorte, semifinali andata e ritorno, finale in
     // campo neutro; pari: supplementari e rigori. Dai sedicesimi in poi è come quella vera (stessi turni e stesse date); prima, nella realtà, ci sono 4 turni con le serie sotto
     // (146 squadre), da noi uno solo tra le ultime 12 della seconda serie.
-    {id:'coppa-anatolica', name:'Coppa Anatolica', short:'Coppa', kind:'cup', nation:'tr', drawRule:'et', start:[11,30], inBreak:true, dates:[[12,1],[12,22],[1,12],[2,9],[3,2],[4,20],[5,18]],
+    {id:'coppa-anatolica', name:'Coppa Anatolica', short:'Coppa', kind:'cup', nation:'tr', drawRule:'et', start:[11,30], inBreak:true, dates:[[12,1],[12,22],[1,12],[2,9],[3,2],[4,20]], finalDate:[5,29],
       entrants:[{league:'tr-b', pos:[9,20]}],
       phases:[
         {id:'quarto', name:'Quarto turno', type:'knockout', legs:1, draw:'seeded', home:'draw', rounds:1, to:'tabellone'},
@@ -2347,7 +2347,7 @@ registerPack({
     // GRECIA: coppa nazionale come quella vera del 2026-27. Primo turno in gara secca tra le squadre di Liga Ellenica 2 (senza le seconde squadre) e quelle della prima serie che
     // non giocano in Europa; poi girone unico a 16 con 4 partite a testa (2 in casa), in cui entrano le prime 5: le prime 4 ai quarti, 5ª–12ª agli spareggi. Gara secca, semifinali
     // andata e ritorno, finale in campo neutro. Pari: subito i rigori, supplementari solo in finale. (Nella realtà c'è anche la vincitrice della coppa dei dilettanti.)
-    {id:'coppa-ellenica', name:'Coppa Ellenica', short:'Coppa', kind:'cup', nation:'gr', drawRule:'pens', start:[8,18], early:true, inBreak:true, dates:[[8,19],[9,2],[9,23],[10,28],[12,2],[12,22],[1,13],[2,3],[2,10],[5,12]], noReserve:true,
+    {id:'coppa-ellenica', name:'Coppa Ellenica', short:'Coppa', kind:'cup', nation:'gr', drawRule:'pens', start:[8,18], early:true, inBreak:true, dates:[[8,19],[9,2],[9,23],[10,28],[12,2],[12,22],[1,13],[2,3],[2,10]], finalDate:[5,27], finalDay:3, noReserve:true,
       entrants:[{league:'gr-a', pos:[6,14]}, {league:'gr-b', pos:[1,13]}],
       phases:[
         {id:'primo', name:'Primo turno', type:'knockout', legs:1, draw:'random', rounds:1, to:'girone'},
@@ -2388,7 +2388,7 @@ registerPack({
         {id:'tabellone', name:'Tabellone', type:'knockout', legs:1, home:'low', legsFrom:8, finalLegs:1, neutral:true, draw:'random', entrants:[{league:'dk-a', pos:[1,8]}]}]},
     // SVIZZERA: coppa nazionale tutta in gara secca, in casa della squadra di serie inferiore, supplementari e rigori, finale in campo neutro. 21 squadre (senza i Principini, che sono
     // del Liechtenstein): le 10 di Liga Elvetica 2 al secondo turno, le 11 di prima serie dagli ottavi. Nella realtà sono 64, con le serie sotto, e cominciano tutte insieme ad agosto.
-    {id:'coppa-elvetica', name:'Coppa Elvetica', short:'Coppa', kind:'cup', nation:'ch', drawRule:'et', start:[9,8], inBreak:true, dates:[[10,21],[12,2],[2,3],[4,28],[5,19]], noReserve:true,
+    {id:'coppa-elvetica', name:'Coppa Elvetica', short:'Coppa', kind:'cup', nation:'ch', drawRule:'et', start:[9,8], inBreak:true, dates:[[10,21],[12,2],[2,3],[4,28]], finalDate:[6,6], finalDay:0, noReserve:true,
       entrants:[{league:['ch-a','ch-b'], pos:[12,21]}],
       phases:[
         {id:'secondo', name:'Secondo turno', type:'knockout', legs:1, draw:'random', rounds:1, to:'tabellone'},
@@ -2403,7 +2403,7 @@ registerPack({
         {id:'finali', name:'Fase finale', type:'knockout', legs:1, finalLegs:1, neutral:true, draw:'random'}]},
     // SCOZIA: coppa nazionale (gara secca, supplementari e rigori, semifinali e finale in campo neutro). Nella realtà 137 squadre: la seconda serie entra al terzo turno
     // (fine novembre), la prima al quarto (gennaio). Da noi 22: terzo turno con le ultime 12 (le due più deboli della prima serie e tutta la seconda), poi le altre 10.
-    {id:'coppa-scozzese', name:'Coppa di Caledonia', short:'Coppa', kind:'cup', nation:'sc', drawRule:'et', start:[11,20], inBreak:true, dates:[[11,25],[1,13],[3,3],[4,14],[5,12]],
+    {id:'coppa-scozzese', name:'Coppa di Caledonia', short:'Coppa', kind:'cup', nation:'sc', drawRule:'et', start:[11,20], inBreak:true, dates:[[11,25],[1,13],[3,3],[4,14]], finalDate:[5,22],
       entrants:[{league:['sc-a','sc-b'], pos:[11,22]}],
       phases:[
         {id:'terzo', name:'Terzo turno', type:'knockout', legs:1, draw:'random', rounds:1, to:'quarto'},
@@ -38055,10 +38055,23 @@ function carPromotions(rep){
       for(;k>0&&R.length&&C.length;k--){ const u=R.shift(), d=C.splice(Math.floor(Math.random()*C.length),1)[0];
         moves.push({id:u.id,from:u.from,to:d.from},{id:d.id,from:d.from,to:u.from}); rep.promo.push({id:u.id,from:u.from,to:d.from,po:3}); rep.rele.push({id:d.id,from:d.from,to:u.from,po:3}); } }
   } }
+  carResDown(lgs,tabs,moves,rep,lv);   // seconde squadre che devono scendere perché la prima squadra è scesa nella loro serie
   const myL=LEAGUES.find(l=>l.id===SN.league)||{};
   lhRecord(tabs,rep);   // storia dei campionati (32l), prima che le squadre cambino campionato
   if(!moves.some(m=>m.from===SN.league||m.to===SN.league)&&(myL.relegate||0)>0&&!lgs.some(L=>L.nation===myL.nation&&lv(L)>lv(myL))) rep.off=`Retrocessioni spente: in ${(NATIONS.find(x=>x.id===W.nation)||{name:'questa nazione'}).name} non c'è un campionato sotto ${myL.name||''}${extLeagues().some(L=>L.nation===myL.nation&&lv(L)>lv(myL))?' tra quelli scelti per la carriera':''}.`;
   return moves;
+}
+// 15/12/2026: una seconda squadra (reserveOf) non può giocare nella serie della prima squadra o sopra. Se la prima squadra ci scende, la seconda
+// scende di una serie (se la serie sotto c'è) e al suo posto sale la meglio piazzata della serie sotto che non è già salita (po:4)
+function carResDown(lgs,tabs,moves,rep,lv){
+  const W=SN.world, fin=id=>{ let l=null; for(const [lid,ids] of Object.entries(W.lg)) if(ids.includes(id)) l=lid; for(const m of moves) if(m.id===id) l=m.to; return l; };
+  for(const ids of Object.values(W.lg)) for(const id of ids.slice()){ const T=snT(id); if(!T||!T.reserveOf) continue;
+    const lr=LEAGUES.find(l=>l.id===fin(id)), lp=LEAGUES.find(l=>l.id===fin(T.reserveOf)); if(!lr||!lp||lv(lr)>lv(lp)) continue;
+    const below=lgs.filter(L=>L.nation===lr.nation&&lv(L)===lv(lp)+1); let best=null;
+    for(const B of below){ const c=(tabs[B.id]||[]).map((x,i)=>[x,i]).find(([x])=>fin(x)===B.id&&!(snT(x)||{}).reserveOf&&x!==SN.team); if(c&&(!best||c[1]<best[1])) best=[c[0],c[1],B.id]; }
+    if(!best) continue;   // la serie sotto non c'è: restano tutte e due
+    const from=lr.id; moves.push({id,from,to:best[2]},{id:best[0],from:best[2],to:from});
+    rep.rele.push({id,from,to:best[2],po:4}); rep.promo.push({id:best[0],from:best[2],to:from,po:4}); }
 }
 function carApplyMoves(moves){
   const W=SN.world;
@@ -38440,8 +38453,8 @@ function drawCarEstate(){
   if(last) R.push(['Stagione appena finita',`Campione: ${nm(last.champ)}${OT.length?' · '+OT.map(([l,t])=>`${l}: ${nm(t)}`).join(' · '):''}`,'#ffc93c']);
   if(last&&last.cups&&last.cups.length) R.push(['Coppe',last.cups.filter(x=>x[2]!==0).map(([n,t])=>`${n}: ${t?nm(t):'–'}`).join(' · ')+(last.mycups&&last.mycups.length?` · la tua squadra: ${last.mycups.map(([n,r])=>`${n} ${r==='Vinta'?'vinta!':r.toLowerCase()}`).join(', ')}`:''),'#c9a7ff']);
   if(E.rk) R.push(['Ranking europeo',`${(nationById(E.rk.n)||{name:''}).name} ${E.rk.pos}ª (${E.rk.pts.toFixed(3)} punti nella stagione) · posto in più a ${E.rk.eps.map(n=>(nationById(n)||{name:n}).name).join(' e ')}`,'#9ecbff']);
-  if(PR.length) R.push(['Promosse',PR.map(p=>`${nm(p.id)}${p.po===3?' (ripescata)':p.po===2?' (spareggio)':p.po?' (playoff)':''} → ${lgN(p.to)}`).join(' · '),'#7ee081']);
-  if(RL.length) R.push(['Retrocesse',RL.map(p=>`${nm(p.id)} → ${lgN(p.to)}`).join(' · '),'#ff8a8a']);
+  if(PR.length) R.push(['Promosse',PR.map(p=>`${nm(p.id)}${p.po===3||p.po===4?' (ripescata)':p.po===2?' (spareggio)':p.po?' (playoff)':''} → ${lgN(p.to)}`).join(' · '),'#7ee081']);
+  if(RL.length) R.push(['Retrocesse',RL.map(p=>`${nm(p.id)}${p.po===4?' (seconda squadra: scende con la prima)':''} → ${lgN(p.to)}`).join(' · '),'#ff8a8a']);
   // playoff e playout in breve (la finale e chi sale o retrocede): le righe intere, con i playoff a gironi della Lega C, non stavano più
   if(PO.length) R.push([PO.some(([l])=>/\(spareggio\)/.test(l))&&!PO.some(([l])=>!/\(spareggio\)/.test(l))?'Spareggio':'Playoff e playout',PO.map(([ln,s])=>{ const p=s.split(' · '), fin=p.filter(x=>/^(Finale|Playout|Spareggio)/.test(x)).pop(); return `${ln.replace(/ \((playoff dei gironi|spareggio)\)/,'')}: ${fin?fin+' · ':''}${p[p.length-1]}`; }).join(' · '),'#9fd3ff']);
   if(E.off) R.push(['Promozioni e retrocessioni',E.off,SNC.dim]);
@@ -41156,7 +41169,7 @@ function drawLeagueHist(){
   snPanel(lx-6,y0,lw+12,hh);
   const R=[], nm=id=>(snT(id)||{name:id}).name, P=E.t[0];
   R.push(['Campione',P?`${nm(P[0])} · ${P[7]} punti`:'–','#7ee081']);
-  if(E.up.length) R.push(['Promosse',E.up.map(([id,po])=>nm(id)+(po===3?' (ripescata)':po===2?' (spareggio)':po?' (playoff)':'')).join(', '),'#7ee081']);
+  if(E.up.length) R.push(['Promosse',E.up.map(([id,po])=>nm(id)+(po===3||po===4?' (ripescata)':po===2?' (spareggio)':po?' (playoff)':'')).join(', '),'#7ee081']);
   if(E.dn.length) R.push(['Retrocesse',E.dn.map(nm).join(', '),'#ff8a8a']);
   const fmtP=l=>l.length?l.map(r=>`${r[0]} (${nm(r[1])}) ${r[2]}`).join(' · '):'–';
   R.push(['Marcatori',fmtP(E.top),'#ffffff']); R.push(['Assistman',fmtP(E.ast),'#ffffff']);
