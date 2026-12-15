@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='180';</script>
+<script>window.SL_WEB='181';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -27608,8 +27608,9 @@ function fitCheck(now){
 }
 let pitchHome=0;   // squadra di casa mostrata sui cartelloni (si ridisegna il campo a ogni partita)
 let PITCH=null, PS=2, MENU_BG=null;
-function resize(){
-  DPR=Math.min(devicePixelRatio||1,settings.eco?ECO.dpr:3);   // risparmio energetico: meno pixel da disegnare (03-impostazioni.js)
+const MENU_DPR=2; let dprMenu=null;   // in frame (33-avvio.js): entrando o uscendo dai menu si rifà la misura
+function resize(){ dprMenu=typeof state!=='undefined'&&state==='menu';
+  DPR=Math.min(devicePixelRatio||1,settings.eco?ECO.dpr:typeof state!=='undefined'&&state==='menu'?MENU_DPR:3);   // menu: al massimo 2 punti per pixel (16/12/2026: sull'iPhone 3 → 2, meno della metà dei pixel da disegnare)   // risparmio energetico: meno pixel da disegnare (03-impostazioni.js)
   topPadApply();   // iPhone in orizzontale dall'icona: il gioco comincia sotto la fascia che non sente i tocchi
   { const r=window.SL_WEB?cv.getBoundingClientRect():null; W=Math.round(r&&r.width||innerWidth); H=Math.round(r&&r.height||innerHeight); }
   cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
@@ -36809,12 +36810,30 @@ let snSv=null;   // {k, S, t timer, job lavoro in corso, again}
 function snSaveSync(S,k){ try{ const s=rnOut(JSON.stringify(S)); stSet(k,snZip(s)); snSumPut(k,S,null); }catch(e){ stWarn(); try{ console.warn('Salvataggio non riuscito',e); }catch(_){} } }
 function snSave(){ const S=snHostSN(); if(!S) return; const k=snKey(S.slot,snKind(S));
   if(snSv&&snSv.k!==k) snSavePend(snSv.k);
-  if(snSv&&snSv.job){ snSv.S=S; snSv.again=true; return; }
+  if(snSv&&snSv.job){ snSv.S=S; snSv.again=true; snSv.dirty=true; return; }
   if(snSv) clearTimeout(snSv.t); snSv={k,S,t:setTimeout(snSaveStart,SNSV.wait)}; }
-function snSaveStart(){ const P=snSv; if(!P||P.job) return; let s;
-  try{ s=rnOut(JSON.stringify(P.S)); }catch(e){ snSv=null; stWarn(); return; }
+function snSaveStart(){ const P=snSv; if(!P||P.job) return; P.dirty=false; P.again=false;
+  P.job=snJsonJob(P.S,()=>P.dirty,s=>{ if(snSv!==P) return; if(s==null){ P.job=null; P.t=setTimeout(snSaveStart,SNSV.wait); return; }   // cambiato mentre lo si scriveva: si ricomincia
   P.job=snZipJob(s,out=>{ if(snSv!==P) return; try{ stSet(P.k,out); snSumPut(P.k,P.S,out.length); }catch(e){ stWarn(); }
-    if(P.again){ P.again=false; P.job=null; P.t=setTimeout(snSaveStart,SNSV.wait); } else snSv=null; }); }
+    if(P.again){ P.again=false; P.job=null; P.t=setTimeout(snSaveStart,SNSV.wait); } else snSv=null; }); }); }
+// testo del salvataggio a pezzi: stesso risultato di rnOut(JSON.stringify(S)); le parti grandi (mercato, giocatori congelati) si scrivono
+// un pezzo per volta. Se nel frattempo la carriera cambia (stop() vero) si lascia perdere: niente salvataggi fatti di pezzi di momenti diversi.
+function snJsonJob(S,stop,done){
+  const parts=[], tasks=[]; let i=0, tm=null, dead=false;
+  const obj=(o,big)=>{ tasks.push(()=>parts.push('{')); let first=true;
+    for(const k of Object.keys(o)){ const v=o[k]; if(v===undefined||typeof v==='function') continue; const pre=(first?'':',')+JSON.stringify(k)+':'; first=false;
+      if(big&&big[k]&&v&&typeof v==='object'&&!Array.isArray(v)){ tasks.push(()=>parts.push(pre)); if(typeof big[k]==='object') obj(v,big[k]); else ent(v); }
+      else tasks.push(()=>parts.push(pre+rnOut(JSON.stringify(v)))); }
+    tasks.push(()=>parts.push('}')); };
+  const ent=o=>{ const ks=Object.keys(o); tasks.push(()=>parts.push('{')); let first=true;
+    for(let a=0;a<ks.length;a+=1500){ const sl=ks.slice(a,a+1500); tasks.push(()=>{ let s=''; for(const k of sl){ const v=o[k]; if(v===undefined) continue; s+=(first?'':',')+JSON.stringify(k)+':'+JSON.stringify(v); first=false; } parts.push(rnOut(s)); }); }
+    tasks.push(()=>parts.push('}')); };
+  obj(S,{mk:{pq:1,ct:1},pl:1});   // SN.mk chiave per chiave; giocatori congelati, contratti e numeri dei giocatori a gruppi di voci
+  const step=()=>{ if(dead) return; if(stop()){ dead=true; done(null); return; } const end=performance.now()+SNSV.slice;
+    while(i<tasks.length){ tasks[i++](); if(performance.now()>end&&i<tasks.length){ tm=setTimeout(step,0); return; } }
+    done(parts.join('')); };
+  tm=setTimeout(step,0); return {stop(){ dead=true; clearTimeout(tm); }};
+}
 // salvataggio prenotato di quella chiave (o di tutte): lo fa subito, intero
 function snSavePend(k){ const P=snSv; if(!P||(k&&k!==P.k)) return; clearTimeout(P.t); if(P.job) P.job.stop(); snSv=null; snSaveSync(P.S,P.k); }
 addEventListener('pagehide',()=>snSavePend()); document.addEventListener('visibilitychange',()=>{ if(document.hidden) snSavePend(); });
@@ -37676,7 +37695,7 @@ function mkOrigMap(){
 function mkFreeze(q,lvl,idx,hard){
   const base=attrsFor(q,lvl,idx), c=careerFor(q,base), tr=traitsFor(q,base), ch=charsFor(q,base,SEASON-c.born,c.pot,hard||0);
   const o={...q,attrs:{...base},born:c.born,pot:c.pot,traits:tr.slice(),chars:ch.slice()}; delete o._fz;
-  if(q.value!=null&&o.vr==null){ const ov=Math.round(overallOf(traitAttrs({...base},tr),q.role)); o.vr=q.value/Math.max(0.01,mkValF(ov,SEASON-c.born,c.pot,roleGroup(q.role))); }   // valore che poi segue il giocatore (mkBaseVal)
+  if(q.value!=null&&o.vr==null){ const ov=Math.round(overallOf(traitAttrs({...base},tr),q.role)); o.vr=+(q.value/Math.max(0.01,mkValF(ov,SEASON-c.born,c.pot,roleGroup(q.role)))).toPrecision(4); }   // 4 cifre bastano (salvataggio più piccolo)   // valore che poi segue il giocatore (mkBaseVal)
   return o;
 }
 function mkQ(n){
@@ -37739,7 +37758,7 @@ function mkBaseVal(i){
   if(q.vr==null){   // carriere salvate prima: rapporto calcolato con la forza del pacchetto e l'età dell'inizio della carriera
     const H=carHost(), y0=(H&&H.car&&H.car.y0)||2026, o=mkOrigMap()[q.name], oq=o&&o.q;
     const ovr0=oq&&typeof oq.ovr==='number'?oq.ovr:i.ovr;
-    q.vr=q.value/Math.max(0.01,mkValF(ovr0,y0-(q.born||y0-25),q.pot,i.grp));
+    q.vr=+(q.value/Math.max(0.01,mkValF(ovr0,y0-(q.born||y0-25),q.pot,i.grp))).toPrecision(4);
   }
   return f*q.vr;
 }
@@ -44395,6 +44414,7 @@ for(const ev of ['pointerdown','pointermove','pointerup','pointercancel','wheel'
 const menuCalm=now=>state==='menu'&&menuScreen==='season'&&snView!=='draw'&&now-inputT>MENU_IDLE.after&&now-lastDraw<MENU_IDLE.every;
 function frame(now){
   fitCheck(now);   // misure dello schermo (05-schermo.js)
+  if((state==='menu')!==dprMenu&&(devicePixelRatio||1)>MENU_DPR&&!settings.eco) resize();   // risoluzione dei menu (05-schermo.js)
   tNow=now;
   const dt=Math.min(0.033,(now-last)/1000); last=now;
   if(state==='play'&&!paused&&!simAll) checkLongPress(now);
