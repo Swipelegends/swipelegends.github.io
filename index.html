@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='176';</script>
+<script>window.SL_WEB='177';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -35392,7 +35392,7 @@ function snBtn(r,label,id,o={}){
 function snPanel(x,y,w,h){ ctx.fillStyle=SNC.card; rrect(ctx,x,y,w,h,12); ctx.fill(); ctx.strokeStyle=SNC.line; ctx.lineWidth=1; rrect(ctx,x+0.5,y+0.5,w-1,h-1,12); ctx.stroke(); }
 function drawSeason(){
   snBtns=[]; if(SN&&SN.cc) SN=snHostSN();   // (una partita di coppa lasciata dal prepartita: si torna alla carriera)
-  if(SN&&SN.kind==='career'){ if(snView==='coppe') return drawCarCups(); if(snView==='rank') return drawRank(); if(snView==='cbk') return drawCarCupView('bk'); if(snView==='cgrp') return drawCarCupView('grp');
+  if(SN&&SN.kind==='career'){ if(snView==='coppe') return drawCarCups(); if(snView==='rank') return drawRank(); if(snView==='euqv') return drawEuq(); if(snView==='cbk') return drawCarCupView('bk'); if(snView==='cgrp') return drawCarCupView('grp');
     if(snView==='naz') return drawNatPage(); if(snView==='ntc') return drawNatCalls(); if(snView==='ntt') return drawNatTour(); if(snView==='cround') return drawCarCupRound(); if(snView==='nround') return drawNatRound(); if(snView==='ntb') return drawNatTourView('bk'); if(snView==='ntg') return drawNatTourView('grp'); }   // nazionali (32h)   // coppe della carriera (32g)
   if(snView==='slots') return drawSnSlots();
   if(snView==='cnew') return drawCupNew();   // coppa (32e-coppa.js)
@@ -35747,7 +35747,7 @@ function seasonTap(x,y){
   if(SN&&SN.cc) SN=snHostSN();
   if(inRect(x,y,backBtn)){
     sfxUI(); snAsk=null;
-    if(snView==='cbk'||snView==='cgrp'||snView==='rank'){ snView='coppe'; return; }   // coppe della carriera (32g)
+    if(snView==='cbk'||snView==='cgrp'||snView==='rank'||snView==='euqv'){ snView='coppe'; return; }   // coppe della carriera (32g)
     if(snView==='ntc'){ NTU.sel=null; snView='naz'; return; } if(snView==='ntb'||snView==='ntg'){ snView='ntt'; return; } if(snView==='ntt'){ snView='final'; return; }   // nazionali (32h)
     if(snView==='po'){ snView='final'; return; }   // playoff (32k)
     if(snView==='aft'){ snView='final'; return; }   // coppa di fine stagione (32n)
@@ -38870,13 +38870,13 @@ function carResolve(list,used){
   return out;
 }
 function carCupMake(c0){
-  const C=JSON.parse(JSON.stringify(c0)), used=new Set(), inc=C.phases.map(()=>[]), pe=C.phases.map(()=>[]), P0=SN.car.prev||{}; cpNoRes=!!C.noReserve; euQ0(c0.id); euBlock(c0); const ac=euEntr(c0);   // ingressi secondo il ranking delle nazioni (32t)
+  const C=JSON.parse(JSON.stringify(c0)), used=new Set(), inc=C.phases.map(()=>[]), pe=C.phases.map(()=>[]), P0=SN.car.prev||{}; cpNoRes=!!C.noReserve; euQ0(c0.id); euBlock(c0); euqLostMap(c0); const ac=euEntr(c0);   // ingressi secondo il ranking delle nazioni (32t)
   for(let i=C.phases.length-1;i>=0;i--) pe[i]=carResolve(C.phases[i].entrants,used);   // prima chi entra dopo (teste di serie)
   for(const id of C.first&&!P0.tabs?C.first:carResolve(ac||C.entrants,used)){ used.add(id); inc[0].push({id,s:!C.nation&&P0.cups&&P0.cups[c0.id]===id?1900:1000+cpLvl(id)}); }   // prima stagione: le partecipanti vere; la campionessa in carica è la prima testa di serie
   if(ac){ const n0=new Set(used); euFill(used); for(const id of used) if(!n0.has(id)) inc[0].push({id,s:1000+cpLvl(id)}); }
   const teams=[...used]; if(teams.length<2) return null;
   return {kind:'cup', cc:1, id:c0.id, comp:C, cname:C.name, lname:C.name, teams, rounds:[], round:0, pl:{}, done:false, ph:-1,
-    P:C.phases.map(()=>({})), inc, pe, elim:{}, champ:null, lastDate:null, drawPend:null, seed:((Date.now()&0xffffff)^0xc0c0^teams.length), qOut:EUQ.out.length?EUQ.out:undefined, qIn:EUQ.in.length?EUQ.in:undefined, qm:EUQ.me||undefined, qp:EUQ.pool.length?EUQ.pool:undefined};
+    P:C.phases.map(()=>({})), inc, pe, elim:{}, champ:null, lastDate:null, drawPend:null, seed:((Date.now()&0xffffff)^0xc0c0^teams.length), qOut:EUQ.out.length?cpByLvl([...new Set(EUQ.out)]).sort((a,b)=>(EUQ.lv[a]||9)-(EUQ.lv[b]||9)):undefined, qLv:Object.keys(EUQ.lv).length?EUQ.lv:undefined, qb:EUQ.qb.length?EUQ.qb:undefined, qPend:EUQ.pend||undefined, qIn:EUQ.in.length?EUQ.in:undefined, qm:EUQ.me||undefined, qp:EUQ.pool.length?EUQ.pool:undefined};
 }
 
 // ---------- calendario ----------
@@ -39104,7 +39104,7 @@ function carCupTap(b){
   const H=carHost();
   if(b.id==='k:cplay'){ carCupPlay(); return true; }
   if(b.id==='k:csim'){ if(snAsk&&snAsk.id==='csim'){ snAsk=null; const C=carCupNowObj(); if(!C) return true; clearSeasonMatch(); const ri=C.round; carIn(C,carCupSimMine); H.cupRes={ci:H.cups.indexOf(C),ri}; H.cupNow=null; carCupStep(); snSave(); snView='cround'; } else snAsk={id:'csim'}; return true; }
-  if(rkTap(b)) return true;
+  if(rkTap(b)||euqvTap(b)) return true;
   if(b.id==='k:cpg-'||b.id==='k:cpg+'){ carCupPg+=b.id==='k:cpg+'?1:-1; return true; }
   if(b.id==='k:csel'){ H.csel=b.ci; return true; }
   if(b.id==='k:cbk'||b.id==='k:cgr'){ H.csel=b.ci; cupBk=0; cupGr=0; snView=b.id==='k:cbk'?'cbk':'cgrp'; return true; }
@@ -39148,7 +39148,9 @@ function drawCarCups(){
   snPanel(pad,y0,lw,h);
   if(!cups.length){ fitText('Quest’anno non ci sono coppe per la tua nazione.',pad+12,y0+fs*2,lw-24,fs,SNC.dim,700,true); }
   const rkH=Math.round(clamp(30*u,26,44)); const ha=h-20-rkH, per=Math.max(3,Math.floor(ha/(fs*4))), pages=Math.max(1,Math.ceil(cups.length/per)), pw=pages>1?Math.round(rkH*1.3):0; carCupPg=clamp(carCupPg,0,pages-1);
-  snBtn({x:pad+8,y:y0+h-rkH-8,w:lw-16-(pw?pw*2+12:0),h:rkH},'Ranking europeo delle nazioni ›','k:rank');   // 32t
+  { const bw0=lw-16-(pw?pw*2+12:0), hq=euqBoards(S).B.length, b1=hq?Math.round(bw0*0.5)-4:bw0;
+    snBtn({x:pad+8,y:y0+h-rkH-8,w:b1,h:rkH},hq?'Ranking europeo ›':'Ranking europeo delle nazioni ›','k:rank');   // 32t
+    if(hq) snBtn({x:pad+8+b1+8,y:y0+h-rkH-8,w:bw0-b1-8,h:rkH},'Qualificazioni ›','k:euqv'); }   // 32x
   snBtn({x:W-pad-Math.round(150*u+20),y:Math.max(6,y0-rkH-4),w:Math.round(150*u+20),h:rkH-4},'Albo d’oro ›','k:alO',{});
   if(pw){ snBtn({x:pad+lw-8-pw*2-6,y:y0+h-rkH-8,w:pw,h:rkH},'◀','k:cpg-'); snBtn({x:pad+lw-8-pw,y:y0+h-rkH-8,w:pw,h:rkH},'▶','k:cpg+'); }
   const inC=C=>C.teams.includes(S.team)?(C.done||C.elim[S.team]?1:0):2, ord=cups.map((C,i)=>i).sort((a,b)=>inC(cups[a])-inC(cups[b])||a-b).slice(carCupPg*per,carCupPg*per+per);   // prima quelle in cui sei in corsa
@@ -41874,8 +41876,10 @@ function euGuests(n){
   const H=carHost()||{}, r0=id=>{ let k=Math.imul(H.seed|0,31)^Math.imul(H.year||0,7919); for(const c of id) k=(Math.imul(k,31)+c.charCodeAt(0))|0; const r=prng(k>>>0); r(); return r(); };
   return GUESTS.filter(t=>t.nation===n).map(t=>({id:t.id,s:(t.level||60)+(r0(t.id)*2-1)*EU.home})).sort((a,b)=>b.s-a.s).map(x=>x.id);
 }
-function euQ0(id){ let k=0; for(const c of id) k=(k*31+c.charCodeAt(0))|0; EUQ={in:[],out:[],k,id,d:0,pool:[],me:false}; }
-function euQualify(ids,n){
+function euQ0(id){ let k=0; for(const c of id) k=(k*31+c.charCodeAt(0))|0; EUQ={in:[],out:[],k,id,d:0,pool:[],me:false,lv:{},qb:[],lost:new Set(),pend:null}; }
+// dal 15/12/2026 le qualificazioni di primo livello sono tabelloni veri (32x); qui restano quelle dentro un'altra (playoff nazionali simulati) e le carriere con le qualificazioni a metà fatte prima
+function euQualify(ids,n){ const H=carHost()||{}; return EUQ.d||H.kind!=='career'||(H.euq&&!H.euq.v)?euQualifyOld(ids,n):euQualifyNew(ids,n); }
+function euQualifyOld(ids,n){
   const H=carHost()||{}, r=prng(((H.seed|0)^Math.imul(H.year||0,7919)^(EUQ.k=(EUQ.k+977)|0))>>>0);   // stesso risultato se si rifà il calendario
   const top=!EUQ.d, f=id=>{ const w=top?euqForce(EUQ.id,id):undefined; return w===undefined?0:w?1e6:-1e6; };   // esiti delle qualificazioni giocate (32t)
   if(top&&!EUQ.me){ if(ids.includes(H.team)){ EUQ.me=true; EUQ.pool=ids; } else if(ids.length>EUQ.pool.length) EUQ.pool=ids; }
@@ -42058,7 +42062,7 @@ function euEntr(c0){
     out.push({competition:M.id,winner:true,orElse:{qualify:[{out:'corona'}],n:1}},{qualify:[{out:'corona'}],n:11},{qualify:Q,n:12});
   } else {
     const Q=[{out:'scettro'}], W=H.car.prev.euw||{};   // W: chi ha vinto i playoff per la Conference (32w); senza (carriere di prima, campionati fuori) si simula qui
-    R.forEach((n,i)=>{ const L=rkLeague(n), y=cl(n,i)+(i<12?2:1); Q.push(i<5?cup(n,y,M):L&&L.euPlayoff?W[L.id]?{team:W[L.id]}:{qualify:[src(n,y,y+L.euPlayoff-1)],n:1}:L?src(n,y,y):{guests:n,pos:[1,5]});
+    R.forEach((n,i)=>{ const L=rkLeague(n), y=cl(n,i)+(i<12?2:1); Q.push(i<5?cup(n,y,M):L&&L.euPlayoff?W[L.id]?{team:W[L.id]}:{qualify:[src(n,y,y+L.euPlayoff-1)],n:1}:L?src(n,y,y+(euqV2(H)||!H.euq?1:0)):{guests:n,pos:[1,5]});   // dal 15/12/2026 una squadra in più per nazione: nella realtà ci sono anche quelle dei paesi che nel gioco non ci sono, e chi perde resta fuori (32x)
       if(L&&L.euPlayoffVs) Q.push(W[L.id]?{team:W[L.id]}:{qualify:[src(n,y+1,y+(L.euPlayoffN||1)),src(n,L.euPlayoffVs,L.euPlayoffVs)],n:1}); });   // spareggio alla danese: la prima senza posto contro la 7ª
     for(const T of TEAMS) if(T.cupNation&&!T.guest) Q.push({team:T.id});   // squadre di un paese senza campionato: ci provano ogni anno dalle qualificazioni
     out.push({qualify:[{out:'scettro'}],n:12},{qualify:Q,n:24});
@@ -42080,7 +42084,10 @@ function euHold(H,t,id){ for(const s of H.cslot.d) if(Math.abs(carDt(s)-t)<4*864
 // inizio stagione (carCupsNew): prova a vuoto; se la tua squadra passa dalle qualificazioni le coppe europee aspettano
 function euqStart(){
   const H=SN; delete H.euq; if(!(H.car.prev||{}).tabs) return;
-  const K=euqComps(); if(K.length<3) return; const pool={}; let at=null; H.cups=[];
+  if(euqComps().length<3) return; return euqStart2(H);   // dal 15/12/2026 tabelloni veri (32x); sotto: il sistema di prima, per le carriere con le qualificazioni a metà
+}
+function euqStart1(){
+  const H=SN; const K=euqComps(); const pool={}; let at=null; H.cups=[];
   for(const c of K){ const O=carCupMake(c); if(!O) continue; pool[c.id]=O.qp||[]; if(O.qm&&!at) at=c; H.cups.push(O); }
   H.cups=[]; if(!at) return;
   const r=rkR(euNat(H.team),H.year), n=at.access===1?(r<=9?2:3):at.access===2?2:r&&r<=5?1:2;
@@ -42104,6 +42111,7 @@ function euqTie(H){
 }
 // turno finito (carCupEnded, dentro la piccola coppa)
 function euqDone(C,H){
+  if(euqV2(H)) return euqDone2(C,H);
   const S0=SN; SN=H; try{
     const z=H.euq; if(!z||z.end) return; const K=euqComps(), c=K[z.k], opp=C.teams.find(t=>t!==z.me), won=!C.elim[z.me], last=z.i===z.n-1, d=K[z.k+1], mine=H.team===z.me, say=(t,g)=>{ if(mine){ mkAlert(t); carLog(t,g?'#7ee081':'#ff8a8a'); } };
     if(won){ (z.no[c.id]||(z.no[c.id]=[])).push(opp);
@@ -42376,6 +42384,174 @@ function euPoAll(P0,rep){
     poStep(P,true); if(!P.win) continue; out[lid]=P.win;
     if(rep){ rep.po=rep.po||[]; rep.po.push([`${L.name} (playoff ${P.cupn})`,`${P.lines.join(' · ')} · ${poNm(P.win)} alle qualificazioni della ${P.cupl}`]); } }
   return out;
+}
+</script>
+<script>
+'use strict';
+// Swipe Legends · TURNI DI QUALIFICAZIONE EUROPEI VERI (15/12/2026, richiesta dell'utente: "turni di qualificazione europei veri, con tutte le partite")
+// (parte del gioco: i file in js/ si caricano in ordine di numero, vedi index.html)
+//
+// Prima (32s, euQualify) le qualificazioni estive delle tre coppe europee erano un'estrazione: passava chi era più forte con un po' di fortuna, e la
+// tua squadra giocava solo le sue sfide contro avversarie prese a caso. Ora ogni gruppo di qualificazione ("qualify" negli ingressi della coppa,
+// es. il percorso campioni e quello delle piazzate della Corona) è un tabellone vero (euqRun):
+//  - turni andata e ritorno nelle settimane vere (EUQD: 1º turno 7 e 14 luglio, 2º 21 e 28, 3º 4 e 11 agosto, spareggi 18 e 25 agosto);
+//  - le squadre più forti entrano nei turni dopo, le più deboli dal primo (euqPlan); chi è troppo debole per stare in quattro turni non gioca;
+//  - sorteggio con teste di serie (metà più forte contro metà più debole), mai due squadre della stessa nazione se si può;
+//  - ogni sfida ha i suoi risultati (simulati con le medie della Stagione, SNSIM; a totale pari supplementari e rigori);
+//  - chi perde scende nella coppa dopo al turno giusto, come nella realtà: chi perde gli spareggi della Corona entra direttamente nello Scettro,
+//    chi perde il 3º turno entra negli spareggi dello Scettro, e così via (EUQL: turno in cui è uscita → turno da cui riparte);
+//  - le tue sfide si giocano: la coppa nasce solo quando la tua squadra ha finito (H.euq con v:2; le carriere con le qualificazioni a metà
+//    fatte prima della versione 177 continuano col vecchio sistema).
+//  H.euq (v:2) = {v, me, br:{"coppa|gruppo|turno": {w vincitrice, ms partite}}, qb ultima prova, cur turno in corso, end}
+//  O.qb (coppa europea) = [{lab, n, rounds:[{L, ties:[{a,b,l1,l2,et,pk,w,pend}], byes:[]}]}]   (L = turni dalla fine: 1 = spareggi)
+// Pagina "Qualificazioni europee" (snView 'euqv', dal tasto nella pagina Coppe).
+const EUQD=[[[7,7],[7,14]],[[7,21],[7,28]],[[8,4],[8,11]],[[8,18],[8,25]]];   // EUQD[4-L]
+const EUQB={cap:4, pkK:0.01};
+let EUQL={};   // squadra → turno (L) in cui è uscita nelle coppe prima
+const euqName=L=>L===1?'Spareggi':L===2?'Terzo turno':L===3?'Secondo turno':'Primo turno';
+const euqDays=(L,y)=>EUQD[4-L].map(d=>snDate(carIsoD(euTue(euDay(d,y)))));
+const euqV2=H=>!!(H&&H.euq&&H.euq.v===2);
+
+function euqRng(cid,k,ids,n){ const H=carHost()||{}; let s=(H.seed|0)^Math.imul(H.year|0,7919)^Math.imul(n+1,977)^Math.imul(k+1,131); for(const c of cid+'#'+ids.join(',')) s=(Math.imul(s,31)+c.charCodeAt(0))|0; const r=prng(s>>>0); r(); return r; }
+function euqPois(r,m){ const L=Math.exp(-m); let k=0, p=r(); while(p>L&&k<9){ k++; p*=r(); } return k; }
+// una sfida andata e ritorno simulata: a gioca l'andata in casa
+function euqSim(r,a,b){
+  const la=cpLvl(a), lb=cpLvl(b), K=SNSIM.k, mh=(x,y)=>SNSIM.home*Math.exp(K*(x-y)), ma=(x,y)=>SNSIM.away*Math.exp(K*(x-y));
+  const l1=[euqPois(r,mh(la,lb)),euqPois(r,ma(lb,la))], l2=[euqPois(r,mh(lb,la)),euqPois(r,ma(la,lb))];   // l2 = [b, a]
+  let ta=l1[0]+l2[1], tb=l1[1]+l2[0], et=false, pk=null;
+  if(ta===tb){ et=true; const e=[euqPois(r,mh(lb,la)/3),euqPois(r,ma(la,lb)/3)]; l2[0]+=e[0]; l2[1]+=e[1]; ta+=e[1]; tb+=e[0];
+    if(ta===tb){ const wa=r()<0.5+(la-lb)*EUQB.pkK; pk=wa?[5,4]:[4,5]; } }   // pk = [a, b]
+  return {a,b,l1,l2,et,pk,w:pk?(pk[0]>pk[1]?a:b):ta>tb?a:b};
+}
+// chi entra in quale turno. pri[id]: turno obbligato (0 = passa direttamente, 1 = spareggi …), per chi scende da un'altra coppa
+function euqPlan(ids,n,pri){
+  const str=cpByLvl(ids), o=id=>str.indexOf(id), by=(x,y)=>o(x)-o(y), P={...pri};
+  const dir=ids.filter(id=>P[id]===0).sort(by).slice(0,n);
+  let rest=ids.filter(id=>!dir.includes(id)), w=n-dir.length, L=1; const lv=[], cut=[];
+  while(w>0&&rest.length){
+    const s=2*w; let F=rest.filter(id=>P[id]===L).sort(by);
+    if(F.length>s){ for(const id of F.slice(s)) P[id]=L+1; F=F.slice(0,s); }
+    const A=rest.filter(id=>!F.includes(id)).sort(by), slots=s-F.length;
+    if(A.length<=slots||L>=EUQB.cap){ const E=F.concat(A), keep=E.slice(0,s); cut.push(...E.slice(s)); lv.push({L,enter:keep,w}); rest=[]; break; }
+    const free=A.filter(id=>!(P[id]>L)); let x=Math.min(slots,A.length-slots), d=slots-x; if(d>free.length){ d=free.length; x=slots-d; }
+    const D=free.slice(0,d); lv.push({L,enter:F.concat(D),w}); rest=A.filter(id=>!D.includes(id)); w=x; L++; if(w<=0) break;
+  }
+  cut.push(...rest.filter(id=>!lv.some(x=>x.enter.includes(id))&&!cut.includes(id)));
+  return {dir,lv,cut};
+}
+// un tabellone intero: restituisce chi passa, chi è uscita (e dove), e i turni giocati
+function euqRun(cid,k,ids,n,pri){
+  const H=carHost()||{}, z=euqV2(H)?H.euq:null, me=z?z.me:null, r=euqRng(cid,k,ids,n), plan=euqPlan(ids,n,pri), out={win:[...plan.dir],lv:{},pend:null};
+  const qb={lab:'',n,dir:plan.dir.slice(),rounds:[]}; let up=[];
+  for(const id of plan.cut) out.lv[id]=EUQB.cap+1;
+  for(let i=plan.lv.length-1;i>=0;i--){
+    const {L,enter,w}=plan.lv[i], T=cpByLvl(enter.concat(up)), c=T.length, nt=Math.max(0,Math.min(Math.floor(c/2),c-w)), byes=T.slice(0,c-2*nt), play=T.slice(c-2*nt);
+    const h=play.length/2, S=play.slice(0,h), U=play.slice(h); for(let j=U.length-1;j>0;j--){ const q=Math.floor(r()*(j+1)); [U[j],U[q]]=[U[q],U[j]]; }
+    const R={L,ties:[],byes:byes.slice()}; const next=byes.slice();
+    for(const s of S){ let j=U.findIndex(u=>euNat(u)!==euNat(s)); if(j<0) j=0; const u=U.splice(j,1)[0]; const first=r()<0.5;   // teste di serie: andata in casa della non testa di serie, quasi sempre
+      const a=first?s:u, b=first?u:s; let t=euqSim(r,a,b);
+      if(me&&(a===me||b===me)){ const rec=z.br[`${cid}|${k}|${L}`]; if(rec&&(rec.w===a||rec.w===b)) t={a,b,ms:rec.ms,w:rec.w,u:1}; else { t.pend=1; if(!out.pend) out.pend={k,L,a,b}; } }
+      R.ties.push(t); next.push(t.w); out.lv[t.w===a?b:a]=L; }
+    if(R.ties.length) qb.rounds.push(R); up=next;
+  }
+  out.win.push(...up); qb.win=out.win.slice(); out.qb=qb; return out;
+}
+// qualificazioni di una coppa, chiamata per ogni "qualify" di primo livello (32s euQualify)
+function euQualifyNew(ids,n){
+  const H=carHost()||{}, k=EUQ.qb.length;
+  ids=ids.filter(id=>!EUQ.lost.has(id)); if(!ids.length) return [];
+  if(n===1){ const id=ids[0]; EUQ.in.push(id); return [id]; }   // posto riassegnato (la vincitrice è già dentro): alla prima in ordine, come nella realtà
+  const pri={}; for(const id of ids) if(EUQL[id]!=null) pri[id]=Math.max(0,EUQL[id]-1);
+  const R=euqRun(EUQ.id,k,ids,n,pri), P=H.car&&H.car.prev||{}, ch=id=>Object.values(P.tabs||{}).some(t=>t[0]===id)||GUESTS.some(g=>g.id===id&&euGuests(g.nation)[0]===id);
+  R.qb.lab=ids.filter(id=>EUQL[id]!=null).length*2>ids.length?'Scese dalla coppa sopra':ids.filter(ch).length*2>ids.length?'Percorso campioni':'Percorso piazzate';
+  EUQ.qb.push(R.qb); EUQ.in.push(...R.win);
+  for(const id in R.lv){ EUQ.out.push(id); EUQ.lv[id]=R.lv[id]; EUQ.lost.add(id); }
+  if(ids.includes(H.team)){ EUQ.me=true; EUQ.pool=ids; }
+  if(R.pend&&!EUQ.pend) EUQ.pend=R.pend;
+  return R.win;
+}
+// turno in cui è uscita chi gioca le coppe dopo (si legge dalle coppe europee già create)
+function euqLostMap(c0){ EUQL={}; const k=COMPETITIONS.findIndex(c=>c.id===c0.id); for(const O of (carHost()||{}).cups||[]){ const j=COMPETITIONS.findIndex(c=>c.id===O.id); if(j>=0&&j<k&&O.qLv) Object.assign(EUQL,O.qLv); } }
+
+// ---------- le tue sfide ----------
+// prova a vuoto di tutte e tre le coppe: tabelloni con le sfide già giocate, e la prossima tua
+function euqProva(H){
+  const keep=H.cups, z=H.euq; H.cups=[]; let t=null; const qb={};
+  try{ for(const c of euqComps()){ const O=carCupMake(c); if(!O) continue; H.cups.push(O); qb[c.id]=O.qb||[]; if(!t&&O.qPend) t={...O.qPend,cid:c.id,cname:c.name,short:c.short||c.name}; } }
+  finally{ H.cups=keep; }
+  z.qb=qb; z.cur=t?{cid:t.cid,L:t.L}:null; return t;
+}
+function euqStart2(H){
+  const K=euqComps(); H.euq={v:2,me:H.team,br:{}};
+  const t=euqProva(H); if(!t){ delete H.euq; return; }
+  for(const c of K) for(const x of [...c.dates,c.finalDate]){ if(!x) continue; const tt=euTue(euDay(x,H.year)), s=H.cslot.d.find(d=>Math.abs(carDt(d)-tt)<4*864e5&&!H.cslot.u[d]); if(s) H.cslot.u[s]='euq'; }
+  for(const D of EUQD.slice(4-t.L)) for(const x of D) euHold(H,euTue(euDay(x,H.year)),'euq');   // niente altre coppe nelle settimane delle qualificazioni
+  euqTie2(H,t);
+  mkNews(`${t.cname}: la tua squadra parte dalle qualificazioni, ${euqName(t.L).toLowerCase()} (andata e ritorno). Si gioca già in estate.`,true);
+}
+function euqTie2(H,t){
+  const z=H.euq, me=z.me, opp=t.a===me?t.b:t.a, c=COMPETITIONS.find(x=>x.id===t.cid)||{}, nm=euqName(t.L);
+  const O={kind:'cup',cc:1,q:1,q2:1,qc:t.cid,qk:t.k,qL:t.L,id:`q${t.k}-${t.L}-${t.cid}`,cname:`Qualificazioni ${t.short}`,lname:t.cname,
+    comp:{id:`q-${t.cid}`,name:`Qualificazioni ${t.short}`,kind:'cup',drawRule:'et',days:c.days,dates:EUQD[4-t.L],phases:[{id:'q',name:nm,type:'knockout',legs:2,rounds:1,to:'-',draw:'random',home:'seed'}]},
+    teams:[t.b,t.a],rounds:[],round:0,pl:{},done:false,ph:-1,P:[{}],inc:[[{id:t.b,s:1001},{id:t.a,s:1000}]],pe:[[]],elim:{},champ:null,lastDate:null,drawPend:null,seed:((Date.now()&0xffffff)^0x7a3b)};
+  H.cups.push(O); carIn(O,()=>{ cupStartPhase(0); SN.drawPend=null; });
+  if(H.team===me) mkNews(`${O.cname} · ${nm}: contro ${cpName(opp)} (andata ${t.a===me?'in casa':'in trasferta'}).`,true);
+}
+// una tua sfida finita (dentro la piccola coppa): si segna, si rifà la prova e si passa alla prossima o si chiude
+function euqDone2(C,H){
+  const z=H.euq; if(!z||z.end) return; const me=z.me, opp=C.teams.find(t=>t!==me), won=!C.elim[me], mine=H.team===me, c=COMPETITIONS.find(x=>x.id===C.qc)||{name:''};
+  const say=(t,g)=>{ if(mine){ mkAlert(t); carLog(t,g?'#7ee081':'#ff8a8a'); } };
+  z.br[`${C.qc}|${C.qk}|${C.qL}`]={w:won?me:opp,ms:C.rounds.flatMap(R=>R.m).map(m=>({h:m.h,a:m.a,r:m.r,et:m.et?1:0,p:m.p||null}))};
+  const t=euqProva(H);
+  if(t){ const nc=t.cid!==C.qc;
+    say(won?`${C.cname}: turno superato contro ${cpName(opp)}! Ora ${euqName(t.L).toLowerCase()}.`:`${C.cname}: eliminati da ${cpName(opp)}. Si riparte dalla ${t.cname}, ${euqName(t.L).toLowerCase()}.`,won||nc);
+    return euqTie2(H,t); }
+  euqEnd(H);
+  const O=H.cups.find(x=>euIs(x.comp)&&x.teams.includes(me));
+  if(O) say(won?`Qualificati! Quest’anno giocate la ${O.cname}.`:`${C.cname}: eliminati da ${cpName(opp)}, ma scendete nella ${O.cname}.`,true);
+  else say(`${C.cname}: eliminati da ${cpName(opp)}. Niente coppe europee quest’anno.`);
+}
+
+// ---------- pagina ----------
+let EUQV={c:0,pg:0};
+function euqBoards(H){   // [{cid,name,list:[qb]}], e il turno in corso (per non mostrare risultati non ancora giocati)
+  const z=euqOpen(H)&&euqV2(H)?H.euq:null, out=[];
+  for(const c of euqComps()){ const O=(H.cups||[]).find(x=>x.id===c.id&&!x.q), L=z?(z.qb||{})[c.id]:O&&O.qb; if(L&&L.some(b=>b.rounds.length)) out.push({cid:c.id,name:c.name,list:L}); }
+  return {B:out,cur:z&&z.cur?z.cur.L:0};
+}
+function drawEuq(){
+  const H=carHost(), top=snPageHead('Qualificazioni europee'), u=Math.min(W/844,H_()/390), pad=16, fs=Math.round(clamp(11*u,9,16)), y0=top-6, h=H_()-y0-pad, w=W-pad*2;
+  snPanel(pad,y0,w,h); const {B,cur}=euqBoards(H);
+  if(!B.length){ fitText('Quest’anno non ci sono turni di qualificazione da mostrare.',pad+12,y0+fs*2,w-24,fs,SNC.dim,700,true); return; }
+  EUQV.c=clamp(EUQV.c,0,B.length-1); const b=B[EUQV.c], me=H.team, bh=Math.round(clamp(26*u,22,38)), bw=Math.round(fs*3);
+  snBtn({x:pad+8,y:y0+8,w:bw,h:bh},'◀','k:eq-'); snBtn({x:pad+w-bw-8,y:y0+8,w:bw,h:bh},'▶','k:eq+');
+  text(b.name,W/2,y0+8+bh/2,Math.round(fs*1.15),'#ffffff',{weight:900});
+  const rows=[], nm=id=>cpName(id), sc=(t,show)=>{ if(!show) return ['–','–']; if(t.ms){ const m=t.ms; return m.map(x=>x.r?`${x.r[0]}-${x.r[1]}${x.et?' dts':''}${x.p?` (${x.p[0]}-${x.p[1]} rig.)`:''}`:'–'); }
+    return [`${t.l1[0]}-${t.l1[1]}`,`${t.l2[0]}-${t.l2[1]}${t.et?' dts':''}${t.pk?` (${t.pk[1]}-${t.pk[0]} rig.)`:''}`]; };
+  for(const q of b.list){ if(!q.rounds.length) continue;
+    rows.push({hd:`${q.lab} · passano ${q.n}${q.dir&&q.dir.length?` (${q.dir.length} senza giocare)`:''}`});
+    for(const R of q.rounds){ if(cur&&R.L<cur) continue; const show=!cur||R.L>cur;
+      rows.push({sub:`${euqName(R.L)} · ${euqDays(R.L,H.year).join(' e ')}${R.byes.length?` · aspettano: ${R.byes.length}`:''}`});
+      for(const t of R.ties) rows.push({t,s:sc(t,show),show}); } }
+  const rh=Math.max(fs*1.55,bh*0.8), per=Math.max(3,Math.floor((h-bh-24)/rh)), pages=Math.max(1,Math.ceil(rows.length/per)); EUQV.pg=clamp(EUQV.pg,0,pages-1);
+  const yb=y0+bh+16;
+  rows.slice(EUQV.pg*per,EUQV.pg*per+per).forEach((x,j)=>{ const y=yb+rh*(j+0.5);
+    if(x.hd){ fitText(x.hd,pad+12,y,w-24,fs,SNC.me,900); return; }
+    if(x.sub){ fitText(x.sub,pad+12,y,w-24,Math.round(fs*0.92),SNC.dim,800); return; }
+    const t=x.t, mine=t.a===me||t.b===me, wa=x.show&&t.w===t.a, wb=x.show&&t.w===t.b;
+    if(mine){ ctx.fillStyle='rgba(255,201,60,.14)'; rrect(ctx,pad+4,y-rh/2,w-8,rh,5); ctx.fill(); }
+    const cx=pad+w*0.5, cw=w*0.16;
+    fitText(nm(t.a),pad+18,y,cx-cw-pad-30,fs,wa?'#7ee081':mine&&t.a===me?SNC.me:'#ffffff',wa?900:700);
+    text(`${x.s[0]}  ·  ${x.s[1]}`,cx,y,fs,'rgba(230,236,248,.9)',{weight:800});
+    fitText(nm(t.b),cx+cw+12,y,pad+w-cx-cw-30,fs,wb?'#7ee081':mine&&t.b===me?SNC.me:'#ffffff',wb?900:700); });
+  if(pages>1){ snBtn({x:pad+w-bw*2-16,y:y0+h-bh-8,w:bw,h:bh},'▲','k:eqp-'); snBtn({x:pad+w-bw-8,y:y0+h-bh-8,w:bw,h:bh},'▼','k:eqp+'); }
+  if(cur) fitText('I turni non ancora giocati si vedono quando tocca a loro.',pad+12,y0+h-fs,w-bw*2-40,Math.round(fs*0.85),SNC.dim,700,true);
+}
+function euqvTap(b){
+  if(b.id==='k:euqv'){ EUQV={c:0,pg:0}; snView='euqv'; return true; }
+  if(b.id==='k:eq-'){ EUQV.c--; EUQV.pg=0; return true; } if(b.id==='k:eq+'){ EUQV.c++; EUQV.pg=0; return true; }
+  if(b.id==='k:eqp-'){ EUQV.pg--; return true; } if(b.id==='k:eqp+'){ EUQV.pg++; return true; }
+  return false;
 }
 </script>
 <script>
