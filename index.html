@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='184';</script>
+<script>window.SL_WEB='185';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -2203,7 +2203,7 @@ registerPack({
     ],
   },{
     // LIGA SVEA (Svezia, 1° livello): 16 squadre, 30 giornate, da agosto a fine novembre e da marzo a fine maggio (nella realtà aprile–novembre).
-    // Retrocedono 15ª e 16ª; la 14ª fa lo spareggio andata e ritorno con la 3ª della serie sotto. Due squadre erano ospiti delle coppe europee.
+    // Retrocedono 15ª e 16ª; la 14ª fa lo spareggio andata e ritorno con la vincente di 3ª–4ª della serie sotto. Due squadre erano ospiti delle coppe europee.
     id:'se-a', name:'LIGA SVEA', nation:'se', level:1, bench:9, relegate:2, relegPlayoff:1, europe:[1,1,2], season:[[8,1],[5,29]], winterBreak:[[11,30],[3,19]], prizePool:35,
     teams:[
       {id:'celestiali', name:'Celestiali', abbr:'CLE', sym:'🌤️', home:['plain','#69b3e7','#f4f4f4','#f4f4f4','#69b3e7','#f4f4f4'], away:['plain','#f4f4f4','#69b3e7','#f4f4f4','#f4f4f4','#69b3e7'], third:['plain','#1b1b22','#69b3e7','#1b1b22','#1b1b22','#69b3e7']},
@@ -2224,9 +2224,9 @@ registerPack({
       {id:'bracieri', name:'Bracieri', abbr:'BRA', sym:'🔥', home:['plain','#c8102e','#f4f4f4','#f4f4f4','#c8102e','#f4f4f4'], away:['plain','#f4f4f4','#c8102e','#f4f4f4','#f4f4f4','#c8102e'], third:['plain','#1b1b22','#c8102e','#1b1b22','#1b1b22','#c8102e']},
     ],
   },{
-    // LIGA SVEA 2 (Svezia, 2° livello): 16 squadre, 30 giornate. Salgono le prime due, la 3ª fa lo spareggio con la 14ª della Liga Svea.
+    // LIGA SVEA 2 (Svezia, 2° livello): 16 squadre, 30 giornate. Salgono le prime due; 3ª e 4ª si sfidano andata e ritorno e la vincente fa lo spareggio andata e ritorno con la 14ª della Liga Svea (andata in casa della squadra di sotto), come nella realtà.
     // Retrocedono 15ª e 16ª e 13ª e 14ª fanno i playoff con la terza serie: spento finché non c'è.
-    id:'se-b', name:'LIGA SVEA 2', nation:'se', level:2, bench:9, promote:2, relegate:2, season:[[8,1],[5,29]], winterBreak:[[11,30],[3,19]], prizePool:3,
+    id:'se-b', name:'LIGA SVEA 2', nation:'se', level:2, bench:9, promote:2, playoff:2, playoffStyle:'sc', relegate:2, season:[[8,1],[5,29]], winterBreak:[[11,30],[3,19]], prizePool:3,
     teams:[
       {id:'pechinesi', name:'Pechinesi', abbr:'PCH', sym:'🐶', home:['plain','#f4f4f4','#1d4f9c','#1d4f9c','#f4f4f4','#1d4f9c'], away:['plain','#1d4f9c','#f4f4f4','#1d4f9c','#1d4f9c','#f4f4f4'], third:['plain','#1b1b22','#ffcd00','#1b1b22','#1b1b22','#ffcd00']},
       {id:'salmerini', name:'Salmerini', abbr:'SLR', sym:'🐠', home:['plain','#f6d200','#111111','#111111','#f6d200','#111111'], away:['plain','#f4f4f4','#f6d200','#f4f4f4','#f4f4f4','#f6d200'], third:['plain','#1b1b22','#f6d200','#1b1b22','#1b1b22','#f6d200']},
@@ -2246,10 +2246,10 @@ registerPack({
       {id:'borgatari', name:'Borgatari', abbr:'BOG', sym:'🏘️', home:['plain','#f6d200','#1d4f9c','#1d4f9c','#f6d200','#1d4f9c'], away:['plain','#f4f4f4','#f6d200','#f4f4f4','#f4f4f4','#f6d200'], third:['plain','#1b1b22','#f6d200','#1b1b22','#1b1b22','#f6d200']},
     ],
   },{
-    // LIGA ADRIATICA (Croazia, 1° livello): 10 squadre, quattro giri (turns:4) = 36 giornate, da fine luglio a fine maggio con la pausa d'inverno.
+    // LIGA ADRIATICA (Croazia, 1° livello): 10 squadre, quattro giri (turns:4) = 36 giornate, dal 31 luglio al 22 maggio (date vere) con la pausa d'inverno.
     // Nel 2026-27 retrocede solo l'ultima e sale solo la prima della serie sotto (niente spareggio: torna dal 2027-28). Pari: scontri diretti.
     // Due squadre erano ospiti delle coppe europee: rose in dati/rose-ospiti*.js.
-    id:'hr-a', name:'LIGA ADRIATICA', nation:'hr', level:1, bench:9, turns:4, relegate:1, europe:[1,1,2], season:[[7,24],[5,23]], winterBreak:[[12,21],[1,24]], tiebreak:'h2h', prizePool:15,
+    id:'hr-a', name:'LIGA ADRIATICA', nation:'hr', level:1, bench:9, turns:4, relegate:1, europe:[1,1,2], season:[[7,31],[5,22]], winterBreak:[[12,21],[1,24]], tiebreak:'h2h', prizePool:15,
     teams:[
       {id:'scacchisti', name:'Scacchisti', abbr:'SCC', sym:'♟️', home:['plain','#1a56a8','#f4f4f4','#1a56a8','#1a56a8','#f4f4f4'], away:['plain','#f4f4f4','#1a56a8','#f4f4f4','#f4f4f4','#1a56a8'], third:['plain','#1b1b22','#1a56a8','#1b1b22','#1b1b22','#1a56a8']},
       {id:'bucanieri', name:'Bucanieri', abbr:'BUC', sym:'🏴‍☠️', home:['plain','#f4f4f4','#1a56a8','#1a56a8','#f4f4f4','#d8141e'], away:['plain','#1a56a8','#f4f4f4','#1a56a8','#1a56a8','#f4f4f4'], third:['plain','#1b1b22','#ffcd00','#1b1b22','#1b1b22','#ffcd00']},
@@ -2286,10 +2286,10 @@ registerPack({
     ],
   },{
     // LIGA MORAVA (Serbia, 1° livello): 14 squadre, 26 giornate, poi due gironi di sola andata con tutti i punti (split, js/32v):
-    // 1ª–8ª girone per il titolo (7 partite), 9ª–14ª girone per la salvezza (5 partite). Retrocedono le ultime 2 e salgono le prime 2 della serie sotto
+    // 1ª–6ª girone per il titolo (5 partite), 7ª–14ª girone per la salvezza (7 partite), come nella pagina serba della stagione 2026-27. Retrocedono le ultime 2 e salgono le prime 2 della serie sotto
     // (nella realtà nel 2026-27 ne retrocedono 4 perché dal 2027-28 la serie scende a 12: formato futuro, non fatto). Pari: scontri diretti. Una squadra era ospite delle coppe europee.
     id:'rs-a', name:'LIGA MORAVA', nation:'rs', level:1, bench:9, relegate:2, europe:[1,1,2], season:[[7,17],[5,23]], winterBreak:[[12,21],[2,7]], tiebreak:'h2h', prizePool:15,
-    split:[{name:'Girone per il titolo', pos:[1,8], carry:1, legs:1}, {name:'Girone salvezza', pos:[9,14], carry:1, legs:1}],
+    split:[{name:'Girone per il titolo', pos:[1,6], carry:1, legs:1}, {name:'Girone salvezza', pos:[7,14], carry:1, legs:1}],
     teams:[
       {id:'comete', name:'Comete', abbr:'CMT', sym:'☄️', home:['stripes','#d8141e','#f4f4f4','#d8141e','#f4f4f4','#d8141e'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
       {id:'guerriglieri', name:'Guerriglieri', abbr:'GRG', sym:'⚫', home:['stripes','#111111','#f4f4f4','#111111','#111111','#f4f4f4'], away:['plain','#f4f4f4','#111111','#f4f4f4','#f4f4f4','#111111'], third:['plain','#f2c230','#111111','#111111','#f2c230','#111111']},
