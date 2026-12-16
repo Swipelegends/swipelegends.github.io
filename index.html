@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='188';</script>
+<script>window.SL_WEB='189';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -225,7 +225,7 @@ function validatePack(p){
       for(const k of ['promote','relegate','playoff']) if(L[k]!==undefined&&!(Number.isInteger(L[k])&&L[k]>=0&&L[k]<=12)) e.push(`campionato ${L.id}: "${k}" da 0 a 12 squadre`);
       if(L.poGroup!==undefined&&!(typeof L.poGroup==='string'&&L.poGroup)) e.push(`campionato ${L.id}: "poGroup" è il nome del gruppo di gironi che fanno i playoff insieme`);
       if(L.playoffStyle!==undefined&&!['en','es','fr','nl','be','tr','pl','d','sc','no','ie'].includes(L.playoffStyle)) e.push(`campionato ${L.id}: "playoffStyle" può essere "en" (all'inglese) , "es" (alla spagnola) , "fr" (alla francese), "nl" (all'olandese), "be" (alla belga), "tr" (alla turca) "pl" (alla polacca) o "sc" (alla scozzese)`);
-      if(L.split!==undefined){ const n=Array.isArray(L.teams)?L.teams.length:0, S=L.split, ok=Array.isArray(S)&&S.length>1&&S.length<=6&&S.every((g,i)=>g&&typeof g.name==='string'&&g.name.length<=30&&Array.isArray(g.pos)&&g.pos.length===2&&g.pos.every(Number.isInteger)&&g.pos[1]>g.pos[0]&&g.pos[0]===(i?(g.places&&S[i-1].places&&S[i-1].pos[0]===g.pos[0]&&S[i-1].pos[1]===g.pos[1]?g.pos[0]:S[i-1].pos[1]+1):1)&&(g.places===undefined||(Array.isArray(g.places)&&g.places.length>1&&g.places.every(p=>Number.isInteger(p)&&p>=g.pos[0]&&p<=g.pos[1])))&&(g.carry===undefined||(g.carry>=0&&g.carry<=1))&&(g.carryH2H===undefined||(typeof g.carryH2H==='number'&&g.carryH2H>=0&&g.carryH2H<=1))&&(g.legs===undefined||g.legs===1||g.legs===2)&&(!g.ko||g.pos[1]-g.pos[0]===3))&&(!n||S[S.length-1].pos[1]>=n);
+      if(L.split!==undefined){ const n=Array.isArray(L.teams)?L.teams.length:0, S=L.split, ok=Array.isArray(S)&&S.length>1&&S.length<=6&&S.every((g,i)=>g&&typeof g.name==='string'&&g.name.length<=30&&Array.isArray(g.pos)&&g.pos.length===2&&g.pos.every(Number.isInteger)&&g.pos[1]>g.pos[0]&&g.pos[0]===(i?(g.places&&S[i-1].places&&S[i-1].pos[0]===g.pos[0]&&S[i-1].pos[1]===g.pos[1]?g.pos[0]:S[i-1].pos[1]+1):1)&&(g.places===undefined||(Array.isArray(g.places)&&g.places.length>1&&g.places.every(p=>Number.isInteger(p)&&p>=g.pos[0]&&p<=g.pos[1])))&&(g.carry===undefined||(g.carry>=0&&g.carry<=1))&&(g.carryH2H===undefined||(typeof g.carryH2H==='number'&&g.carryH2H>=0&&g.carryH2H<=1))&&(g.legs===undefined||g.legs===1||g.legs===2)&&(g.idle===undefined||typeof g.idle==='boolean')&&(!g.ko||g.pos[1]-g.pos[0]===3))&&(!n||S[S.length-1].pos[1]>=n);
         if(!ok) e.push(`campionato ${L.id}: "split" (gironi finali) deve essere un elenco come [{name, pos:[1,4], carry:1}, {name, pos:[5,8], carry:0.5}, …]: posizioni di fila dalla prima all'ultima, carry tra 0 e 1, legs 1 o 2, ko solo per gruppi di 4 squadre; places (posizioni alternate) solo con gruppi dello stesso intervallo pos`); }
       if(L.tiebreak!==undefined&&!['gd','wins','h2h'].includes(L.tiebreak)) e.push(`campionato ${L.id}: "tiebreak" a pari punti può essere "gd" (differenza reti), "wins" (prima le vittorie) o "h2h" (prima gli scontri diretti)`);
       if(L.periods!==undefined&&!(Array.isArray(L.periods)&&L.periods.length<=6&&L.periods.every(p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isInteger(x)&&x>=1&&x<=80)&&p[0]<=p[1]))) e.push(`campionato ${L.id}: "periods" è un elenco di blocchi di giornate, es. [[1,10],[11,19]] (al massimo 6)`);
@@ -2634,9 +2634,10 @@ registerPack({
   },{
     // LIGA DEL NISTRO (Moldavia, 1° livello): 8 squadre, tre giri (21 giornate) dal 27 giugno al 5 dicembre, poi pausa e due gironi andata e ritorno
     // che partono dai punti fatti negli scontri diretti tra le squadre del gruppo, dimezzati e arrotondati per difetto (carryH2H, come nella realtà):
-    // 1ª–6ª per il titolo, 7ª–8ª tra loro (nella realtà le ultime due giocano con la seconda serie, che nel gioco non c'è).
-    id:'md-a', name:'LIGA DEL NISTRO', nation:'md', level:1, bench:9, turns:3, relegate:1, europe:[1,1,2], season:[[6,27],[5,22]], winterBreak:[[12,6],[3,4]], prizePool:1,
-    split:[{name:'Girone per il titolo', pos:[1,6], carryH2H:0.5}, {name:'Girone delle ultime', pos:[7,8], carryH2H:0.5}],
+    // solo 1ª–6ª per il titolo. 7ª e 8ª non giocano la seconda fase: a fine stagione spareggio andata e ritorno con la 2ª e la 1ª della seconda serie
+    // (nella realtà entrano in un girone di 6 con le prime due di ciascun girone della seconda serie e ne sale una, più una dai playoff). Pari: scontri diretti.
+    id:'md-a', name:'LIGA DEL NISTRO', nation:'md', level:1, bench:9, turns:3, relegate:0, relegPlayoff:2, europe:[1,1,2], season:[[6,27],[5,22]], winterBreak:[[12,6],[3,4]], tiebreak:'h2h', prizePool:1,
+    split:[{name:'Girone per il titolo', pos:[1,6], carryH2H:0.5}, {name:'Spareggio con la Liga 2', pos:[7,8], idle:true}],
     teams:[
       {id:'sceriffi', name:'Sceriffi', abbr:'SCF', sym:'🤠', home:['plain','#f6d200','#111111','#111111','#f6d200','#111111'], away:['plain','#f4f4f4','#f6d200','#f4f4f4','#f4f4f4','#f6d200'], third:['plain','#1b1b22','#f6d200','#1b1b22','#1b1b22','#f6d200']},
       {id:'cubetti', name:'Cubetti', abbr:'CUB', sym:'🧊', home:['plain','#d8141e','#f4f4f4','#f4f4f4','#d8141e','#f4f4f4'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
@@ -2646,6 +2647,26 @@ registerPack({
       {id:'politecnici', name:'Politecnici', abbr:'POI', sym:'📐', home:['plain','#1a56a8','#f4f4f4','#f4f4f4','#1a56a8','#f4f4f4'], away:['plain','#f4f4f4','#1a56a8','#f4f4f4','#f4f4f4','#1a56a8'], third:['plain','#1b1b22','#1a56a8','#1b1b22','#1b1b22','#1a56a8']},
       {id:'reali', name:'Reali', abbr:'REA', sym:'♛', home:['plain','#f4f4f4','#6a2c91','#f4f4f4','#f4f4f4','#6a2c91'], away:['plain','#6a2c91','#f4f4f4','#6a2c91','#6a2c91','#f4f4f4'], third:['plain','#1b1b22','#ffcd00','#1b1b22','#1b1b22','#ffcd00']},
       {id:'steppe', name:'Steppe', abbr:'STP', sym:'🌾', home:['plain','#d8141e','#f4f4f4','#f4f4f4','#d8141e','#f4f4f4'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
+    ],
+  },{
+    // LIGA DEL NISTRO 2 (Moldavia, 2° livello, "Liga 1"): 11 squadre in un girone unico, andata e ritorno dal 31 luglio (una squadra riposa a ogni giornata),
+    // pausa da inizio dicembre al 6 marzo, poi 1ª–6ª e 7ª–11ª di sola andata con tutti i punti. Fine il 15 maggio. Nessuna promozione diretta:
+    // la 1ª e la 2ª fanno lo spareggio con l'8ª e la 7ª della prima serie. La seconda squadra (Piccoli Uri) non sale: lascia il posto a chi la segue.
+    // Nella realtà: due gironi (6 e 5 squadre, tre giri), poi girone promozione con le ultime due della prima serie e playoff; retrocessioni spente (manca la terza serie).
+    id:'md-b', name:'LIGA DEL NISTRO 2', nation:'md', level:2, bench:9, promote:0, relegate:0, season:[[7,31],[5,15]], winterBreak:[[12,6],[3,4]], tiebreak:'h2h', prizePool:0.2,
+    split:[{name:'Girone promozione', pos:[1,6], carry:1, legs:1}, {name:'Girone 2', pos:[7,11], carry:1, legs:1}],
+    teams:[
+      {id:'piccoli-uri', reserveOf:'uri', name:'Piccoli Uri', abbr:'PUR', sym:'🐃', home:['plain','#f6d200','#0a7a3a','#0a7a3a','#f6d200','#0a7a3a'], away:['plain','#f4f4f4','#f6d200','#f4f4f4','#f4f4f4','#f6d200'], third:['plain','#1b1b22','#f6d200','#1b1b22','#1b1b22','#f6d200']},
+      {id:'scudieri', name:'Scudieri', abbr:'SCU', sym:'🛡️', home:['plain','#d8141e','#111111','#111111','#d8141e','#111111'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
+      {id:'faville', name:'Faville', abbr:'FAV', sym:'✨', home:['plain','#1a56a8','#f6d200','#1a56a8','#1a56a8','#f6d200'], away:['plain','#f4f4f4','#1a56a8','#f4f4f4','#f4f4f4','#1a56a8'], third:['plain','#1b1b22','#1a56a8','#1b1b22','#1b1b22','#1a56a8']},
+      {id:'confinari', name:'Confinari', abbr:'CNF', sym:'🚧', home:['plain','#0a7a3a','#f4f4f4','#f4f4f4','#0a7a3a','#f4f4f4'], away:['plain','#f4f4f4','#0a7a3a','#f4f4f4','#f4f4f4','#0a7a3a'], third:['plain','#1b1b22','#0a7a3a','#1b1b22','#1b1b22','#0a7a3a']},
+      {id:'rettori', name:'Rettori', abbr:'RET', sym:'🎓', home:['plain','#1a56a8','#f4f4f4','#f4f4f4','#1a56a8','#f4f4f4'], away:['plain','#f4f4f4','#1a56a8','#f4f4f4','#f4f4f4','#1a56a8'], third:['plain','#1b1b22','#1a56a8','#1b1b22','#1b1b22','#1a56a8']},
+      {id:'avvoltoi', name:'Avvoltoi', abbr:'AVV', sym:'🦅', home:['plain','#111111','#f6d200','#111111','#111111','#f6d200'], away:['plain','#f4f4f4','#111111','#f4f4f4','#f4f4f4','#111111'], third:['plain','#f2c230','#111111','#111111','#f2c230','#111111']},
+      {id:'vittoriosi', name:'Vittoriosi', abbr:'VIT', sym:'🏅', home:['plain','#6a2c91','#f4f4f4','#f4f4f4','#6a2c91','#f4f4f4'], away:['plain','#f4f4f4','#6a2c91','#f4f4f4','#f4f4f4','#6a2c91'], third:['plain','#1b1b22','#6a2c91','#1b1b22','#1b1b22','#6a2c91']},
+      {id:'noccioli', name:'Noccioli', abbr:'NCC', sym:'🌰', home:['plain','#8a4b16','#f4f4f4','#f4f4f4','#8a4b16','#f4f4f4'], away:['plain','#f4f4f4','#8a4b16','#f4f4f4','#f4f4f4','#8a4b16'], third:['plain','#1b1b22','#8a4b16','#1b1b22','#1b1b22','#8a4b16']},
+      {id:'salici', name:'Salici', abbr:'SLC', sym:'🌿', home:['plain','#2e9e4a','#111111','#111111','#2e9e4a','#111111'], away:['plain','#f4f4f4','#2e9e4a','#f4f4f4','#f4f4f4','#2e9e4a'], third:['plain','#1b1b22','#2e9e4a','#1b1b22','#1b1b22','#2e9e4a']},
+      {id:'nomadi', name:'Nomadi', abbr:'NOM', sym:'🐎', home:['plain','#e8742a','#111111','#111111','#e8742a','#111111'], away:['plain','#f4f4f4','#e8742a','#f4f4f4','#f4f4f4','#e8742a'], third:['plain','#1b1b22','#e8742a','#1b1b22','#1b1b22','#e8742a']},
+      {id:'patrioti', name:'Patrioti', abbr:'PTT', sym:'🎖️', home:['plain','#1a56a8','#d8141e','#1a56a8','#1a56a8','#d8141e'], away:['plain','#f4f4f4','#1a56a8','#f4f4f4','#f4f4f4','#1a56a8'], third:['plain','#1b1b22','#1a56a8','#1b1b22','#1b1b22','#1a56a8']},
     ],
   },{
     // LIGA DEI MILLE LAGHI (Finlandia, 1° livello): 12 squadre, 22 giornate poi con tutti i punti 1ª–6ª andata e ritorno e 7ª–12ª di sola andata.
@@ -3058,12 +3079,14 @@ registerPack({
       phases:[
         {id:'primo', name:'Ottavi di finale', type:'knockout', legs:1, draw:'random', rounds:1, to:'finali'},
         {id:'finali', name:'Fase finale', type:'knockout', legs:1, finalLegs:1, neutral:true, draw:'random', entrants:[{league:'am-a', pos:[1,4]}]}]},
-    // MOLDAVIA: coppa nazionale (la prima serie entra negli ottavi il 27–28 ottobre con le serie sotto; quarti su due date a marzo e aprile).
-    // Da noi le 8 della prima serie dai quarti: quarti e semifinali andata e ritorno, finale secca in campo neutro.
-    {id:'coppa-nistro', name:'Coppa del Nistro', short:'Coppa', kind:'cup', nation:'md', drawRule:'et', start:[3,15], dates:[[3,18],[4,14],[4,21],[5,5],[5,19]],
-      entrants:[{league:'md-a'}],
+    // MOLDAVIA: coppa nazionale come la vera dagli ottavi: la seconda serie entra al 3° turno preliminare (1–2 settembre), la prima negli ottavi (27–28 ottobre),
+    // gara secca in casa della squadra di serie superiore; quarti (marzo–aprile) e semifinali (28 aprile e 12 maggio) andata e ritorno; finale secca il 29 maggio
+    // in campo neutro (sede non trovata), supplementari e rigori. Da noi 18 squadre (senza la seconda squadra): turno preliminare con le ultime 4 della seconda serie.
+    {id:'coppa-nistro', name:'Coppa del Nistro', short:'Coppa', kind:'cup', nation:'md', drawRule:'et', start:[8,25], dates:[[9,2],[10,28],[3,18],[4,14],[4,28],[5,12]], finalDate:[5,29], noReserve:true,
+      entrants:[{league:['md-a','md-b'], pos:[15,18]}],
       phases:[
-        {id:'finali', name:'Fase finale', type:'knockout', legs:1, legsFrom:8, finalLegs:1, neutral:true, draw:'random'}]},
+        {id:'primo', name:'Turno preliminare', type:'knockout', legs:1, draw:'random', rounds:1, to:'finali'},
+        {id:'finali', name:'Tabellone', type:'knockout', legs:1, home:'seed', legsFrom:8, finalLegs:1, neutral:true, draw:'random', entrants:[{league:['md-a','md-b'], pos:[1,14]}]}]},
     // FINLANDIA: coppa nazionale (415 squadre, gara secca; finale a settembre). Da noi le 12 della prima serie, nella primavera dopo la pausa:
     // primo turno con le 8 più in basso, poi quarti con le prime 4, finale in campo neutro. La coppa di lega invernale non c'è.
     {id:'coppa-laghi', name:'Coppa dei Mille Laghi', short:'Coppa', kind:'cup', nation:'fi', drawRule:'et', start:[3,28], dates:[[3,31],[4,21],[5,5],[5,19]],
@@ -3107,7 +3130,7 @@ registerPack({
         {competition:'medaglione', winner:true, orElse:{qualify:[{out:'corona'}], n:1}},
         {qualify:[{out:'corona'}], n:11},
         {qualify:[{out:'corona'},{competition:'pt-a', pos:[4,4]},{competition:'nl-a', pos:[3,3]},{competition:'coppa-belgica', winner:true, orElse:{competition:'be-a', pos:[3,3]}},{competition:'be-a', pos:[3,3]},
-          {competition:'coppa-anatolica', winner:true, orElse:{competition:'tr-a', pos:[3,3]}},{competition:'tr-a', pos:[3,3]},{guests:'*', pos:[2,2]},{competition:'cz-a', pos:[3,3]},{competition:'gr-a', pos:[3,3]},{competition:'coppa-sarmata', winner:true, orElse:{competition:'pl-a', pos:[3,3]}},{competition:'coppa-norrena', winner:true, orElse:{competition:'no-a', pos:[2,2]}},{competition:'coppa-alpina', winner:true, orElse:{competition:'at-a', pos:[2,2]}},{competition:'coppa-scozzese', winner:true, orElse:{competition:'sc-a', pos:[3,3]}},{competition:'coppa-danica', winner:true, orElse:{competition:'dk-a', pos:[3,3]}},{competition:'coppa-elvetica', winner:true, orElse:{competition:'ch-a', pos:[2,2]}},{competition:'coppa-ellenica', winner:true, orElse:{competition:'gr-a', pos:[2,2]}},{competition:'coppa-boema', winner:true, orElse:{competition:'cz-a', pos:[2,2]}},{competition:'coppa-svea', winner:true, orElse:{competition:'se-a', pos:[2,2]}},{competition:'coppa-adriatica', winner:true, orElse:{competition:'hr-a', pos:[2,2]}},{competition:'coppa-morava', winner:true, orElse:{competition:'rs-a', pos:[2,2]}},{competition:'coppa-magiara', winner:true, orElse:{competition:'hu-a', pos:[2,2]}},{competition:'coppa-dacica', winner:true, orElse:{competition:'ro-a', pos:[2,2]}},{competition:'coppa-cosacca', winner:true, orElse:{competition:'ua-a', pos:[2,2]}},{competition:'coppa-balcanica', winner:true, orElse:{competition:'bg-a', pos:[2,2]}},{competition:'coppa-afrodite', winner:true, orElse:{competition:'cy-a', pos:[2,2]}},{competition:'coppa-giordano', winner:true, orElse:{competition:'il-a', pos:[2,2]}},{competition:'coppa-carniola', winner:true, orElse:{competition:'si-a', pos:[2,2]}},{competition:'coppa-caspio', winner:true, orElse:{competition:'az-a', pos:[2,2]}},{competition:'coppa-tatra', winner:true, orElse:{competition:'sk-a', pos:[2,2]}},{competition:'coppa-smeraldo', winner:true, orElse:{competition:'ie-a', pos:[2,2]}},{competition:'coppa-ghiacci', winner:true, orElse:{competition:'is-a', pos:[2,2]}},{competition:'coppa-araxe', winner:true, orElse:{competition:'am-a', pos:[2,2]}},{competition:'coppa-nistro', winner:true, orElse:{competition:'md-a', pos:[2,2]}}], n:12}],
+          {competition:'coppa-anatolica', winner:true, orElse:{competition:'tr-a', pos:[3,3]}},{competition:'tr-a', pos:[3,3]},{guests:'*', pos:[2,2]},{competition:'cz-a', pos:[3,3]},{competition:'gr-a', pos:[3,3]},{competition:'coppa-sarmata', winner:true, orElse:{competition:'pl-a', pos:[3,3]}},{competition:'coppa-norrena', winner:true, orElse:{competition:'no-a', pos:[2,2]}},{competition:'coppa-alpina', winner:true, orElse:{competition:'at-a', pos:[2,2]}},{competition:'coppa-scozzese', winner:true, orElse:{competition:'sc-a', pos:[3,3]}},{competition:'coppa-danica', winner:true, orElse:{competition:'dk-a', pos:[3,3]}},{competition:'coppa-elvetica', winner:true, orElse:{competition:'ch-a', pos:[2,2]}},{competition:'coppa-ellenica', winner:true, orElse:{competition:'gr-a', pos:[2,2]}},{competition:'coppa-boema', winner:true, orElse:{competition:'cz-a', pos:[2,2]}},{competition:'coppa-svea', winner:true, orElse:{competition:'se-a', pos:[2,2]}},{competition:'coppa-adriatica', winner:true, orElse:{competition:'hr-a', pos:[2,2]}},{competition:'coppa-morava', winner:true, orElse:{competition:'rs-a', pos:[2,2]}},{competition:'coppa-magiara', winner:true, orElse:{competition:'hu-a', pos:[2,2]}},{competition:'coppa-dacica', winner:true, orElse:{competition:'ro-a', pos:[2,2]}},{competition:'coppa-cosacca', winner:true, orElse:{competition:'ua-a', pos:[2,2]}},{competition:'coppa-balcanica', winner:true, orElse:{competition:'bg-a', pos:[2,2]}},{competition:'coppa-afrodite', winner:true, orElse:{competition:'cy-a', pos:[2,2]}},{competition:'coppa-giordano', winner:true, orElse:{competition:'il-a', pos:[2,2]}},{competition:'coppa-carniola', winner:true, orElse:{competition:'si-a', pos:[2,2]}},{competition:'coppa-caspio', winner:true, orElse:{competition:'az-a', pos:[2,2]}},{competition:'coppa-tatra', winner:true, orElse:{competition:'sk-a', pos:[2,2]}},{competition:'coppa-smeraldo', winner:true, orElse:{competition:'ie-a', pos:[2,2]}},{competition:'coppa-ghiacci', winner:true, orElse:{competition:'is-a', pos:[2,2]}},{competition:'coppa-nistro', winner:true, orElse:{competition:'md-a', pos:[2,2]}}], n:12}],
       phases:[
         {id:'girone', name:'Fase campionato', type:'league', matches:8, pots:4, legs:1, tiebreak:['points','gd','gf','away','wins'],
           advance:[{pos:[1,8], to:'ottavi'}, {pos:[9,24], to:'spareggi'}, {pos:[25,36], to:'out'}]},
@@ -3117,7 +3140,7 @@ registerPack({
       first:['rocca','frutteti','tempesta','foresta-nera','albatros','dea','lancieri','filatoi','bisonti','arcivescovi','azzurroni','fisarmoniche','lacustri','fiordi','colonne','biscottieri','vele-bianche','sirenette','comete','via-antica','merluzzi','brughiere','bucanieri','perline','mele-doro','armigeri','calici','cuori','afroditi','lottatori','marmotte','stambecchi','ambra','bertucce','cestisti','saune'],
       entrants:[{qualify:[{out:'scettro'}], n:12},
         {qualify:[{out:'scettro'},{competition:'coppa-lega-en', winner:true, orElse:{competition:'en-a', pos:[7,7]}},{competition:'it-a', pos:[6,6]},{competition:'es-a', pos:[7,7]},{competition:'de-a', pos:[6,6]},{competition:'fr-a', pos:[6,6]},{competition:'pt-a', pos:[5,5]},
-          {qualify:[{competition:'nl-a', pos:[4,7]}], n:1},{competition:'be-a', pos:[4,4]},{competition:'tr-a', pos:[4,4]},{competition:'gr-a', pos:[4,4]},{competition:'cz-a', pos:[4,4]},{competition:'pl-a', pos:[4,4]},{competition:'dk-a', pos:[3,3]},{qualify:[{competition:'dk-a', pos:[4,4]},{competition:'dk-a', pos:[7,7]}], n:1},{competition:'ch-a', pos:[3,3]},{team:'principini'},{competition:'at-a', pos:[3,3]},{qualify:[{competition:'at-a', pos:[4,5]},{competition:'at-a', pos:[7,7]}], n:1},{competition:'coppa-laghi', winner:true, orElse:{competition:'fi-a', pos:[4,4]}},{guests:'*', pos:[1,5]}], n:24}],
+          {qualify:[{competition:'nl-a', pos:[4,7]}], n:1},{competition:'be-a', pos:[4,4]},{competition:'tr-a', pos:[4,4]},{competition:'gr-a', pos:[4,4]},{competition:'cz-a', pos:[4,4]},{competition:'pl-a', pos:[4,4]},{competition:'dk-a', pos:[3,3]},{qualify:[{competition:'dk-a', pos:[4,4]},{competition:'dk-a', pos:[7,7]}], n:1},{competition:'ch-a', pos:[3,3]},{team:'principini'},{competition:'at-a', pos:[3,3]},{qualify:[{competition:'at-a', pos:[4,5]},{competition:'at-a', pos:[7,7]}], n:1},{competition:'coppa-laghi', winner:true, orElse:{competition:'fi-a', pos:[4,4]}},{competition:'coppa-araxe', winner:true, orElse:{competition:'am-a', pos:[4,4]}},{guests:'*', pos:[1,5]}], n:24}],
       phases:[
         {id:'girone', name:'Fase campionato', type:'league', matches:6, pots:6, legs:1, tiebreak:['points','gd','gf','away','wins'],
           advance:[{pos:[1,8], to:'ottavi'}, {pos:[9,24], to:'spareggi'}, {pos:[25,36], to:'out'}]},
@@ -32460,6 +32483,286 @@ registerPack({
 </script>
 <script>
 'use strict';
+// Swipe Legends · ROSE della LIGA DEL NISTRO 2 (Moldavia, 2° livello, stagione 2026), pacchetto di modifica come dati/rose-b.js.
+// Nomi dei giocatori STORPIATI; squadre con nomi inventati (dati/base.js, campionato md-b).
+// Dati reali dalle rose pubbliche: ruolo, anno di nascita, altezza, nazionalita', numero, valore di mercato ("value", milioni) e scadenza.
+// ovr = forza stimata da valore ed eta'; aspetto dei piu' noti scritto a mano.
+registerPack({
+  format:1, id:'base-rose-md-b', name:'Swipe Legends · Rose Liga del nistro 2 2026', version:'1.0', author:'Swipe Legends',
+  teams:[
+    {id:'piccoli-uri', level:44, formation:'4-4-2', style:'equilibrato', players:[
+      {role:'POR',name:'Mihail Guzon',short:'Guzon',nation:'md',pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Alexandr Robo',short:'Robo',nation:'md',number:77,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'DC',name:'Artemiy Muro',short:'Muro',nation:'md',number:5,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'DC',name:'Daniel Popesco',short:'Popesco',nation:'md',pot:57,born:2009,ovr:44,value:0.025},
+      {role:'TRQ',name:'Alexandru Comen',short:'Comen',nation:'md',number:9,pot:57,born:2009,ovr:44,value:0.025},
+      {role:'CC',name:'Andrei Stoico',short:'Stoico',nation:'md',pot:57,born:2009,ovr:44,value:0.025},
+      {role:'CC',name:'Arsenii Dașcenci',short:'Dașcenci',nation:'md',number:20,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'CC',name:'Bogdan Butucal',short:'Butucal',nation:'md',number:17,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'AD',name:'Nichita Caragheorgho',short:'Caragheorgho',nation:'md',look:{height:184},pot:54,born:2007,ovr:44,value:0.01},
+      {role:'ATT',name:'Daniil Prohnițcho',short:'Prohnițcho',nation:'md',number:11,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'ATT',name:'Maxim Spîno',short:'Spîno',nation:'md',number:29,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'DC',name:'Ion Cierbă',short:'Cierbă',nation:'md',number:33,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'CC',name:'Ion Prisacaro',short:'Prisacaro',nation:'md',number:14,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'DC',name:'Matei Percion',short:'Percion',nation:'md',number:44,pot:57,born:2009,ovr:44,value:0.025},
+      {role:'POR',name:'Nichita Lebedav',short:'Lebedav',nation:'md',number:12,look:{height:189},pot:55,born:2008,ovr:44,value:0.025},
+      {role:'ATT',name:'Nicolae Gumeno',short:'Gumeno',nation:'md',number:19,look:{height:178},pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Ratmir Nichito',short:'Nichito',nation:'md',pot:57,born:2009,ovr:44,value:0.025},
+      {role:'CC',name:'Sebastian Suruceano',short:'Suruceano',nation:'md',number:25,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'CC',name:'Sergiu Lungo',short:'Lungo',nation:'md',number:15,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'AD',name:'Wati Tamar',short:'Tamar',nation:'md',number:8,look:{height:174},pot:55,born:2008,ovr:44,value:0.025}]},
+    {id:'scudieri', level:45, formation:'4-4-2', style:'contropiede', players:[
+      {role:'POR',name:'Daniel Virlen',short:'Virlen',nation:'md',number:1,look:{height:188},pot:51,born:2005,ovr:45,value:0.025},
+      {role:'TS',name:'Zachary Applewhiti',short:'Applewhiti',nation:'bb',number:47,look:{height:182},pot:52,born:2004,ovr:44,value:0.025},
+      {role:'DC',name:'Cristian Doden',short:'Doden',nation:'md',number:5,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'DC',name:'Ghenadie Urso',short:'Urso',nation:'md',number:77,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'ED',name:'Pavel Secriar',short:'Secriar',nation:'md',look:{height:177},born:1991,ovr:53,value:0.025},
+      {role:'AS',name:'Nicholas Menseh',short:'Menseh',nation:'gh',number:10,pot:51,born:2003,ovr:45,value:0.025},
+      {role:'CC',name:'Adelin Pisico',short:'Pisico',nation:'md',number:23,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Alexei Pasecinec',short:'Pasecinec',nation:'md',number:8,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Andrei Nicolaenci',short:'Nicolaenci',nation:'md',number:15,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'ATT',name:'Devonte Richerds',short:'Richerds',nation:'bb',number:9,look:{height:188},pot:50,born:2002,ovr:46,value:0.025},
+      {role:'ATT',name:'Lucian Paset',short:'Paset',nation:'md',number:18,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Andrei Timoș',short:'Timoș',nation:'md',number:14,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Catalin Cebano',short:'Cebano',nation:'md',number:29,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'CC',name:'Cristian Roșco',short:'Roșco',nation:'md',pot:55,born:2008,ovr:44,value:0.025},
+      {role:'CC',name:'Cristian Stanco',short:'Stanco',nation:'md',number:19,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'David Răileano',short:'Răileano',nation:'md',number:2,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'DC',name:'Gheorghe Urso',short:'Urso',nation:'md',number:4,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Ion Botnaro',short:'Botnaro',nation:'md',number:24,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'POR',name:'Marian Babaro',short:'Babaro',nation:'md',number:16,pot:58,born:2010,ovr:44,value:0.025},
+      {role:'DC',name:'Mihail Coedă',short:'Coedă',nation:'md',pot:54,born:2007,ovr:44,value:0.025},
+      {role:'ATT',name:'Nicolae Telec',short:'Telec',nation:'md',look:{height:180},pot:52,born:2004,ovr:44,value:0.025},
+      {role:'CC',name:'Razvan Chitec',short:'Chitec',nation:'md',number:6,pot:57,born:2009,ovr:44,value:0.025},
+      {role:'ATT',name:'Vasile Caramen',short:'Caramen',nation:'md',number:30,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'DC',name:'Vladimir Andronec',short:'Andronec',nation:'md',pot:58,born:2010,ovr:44,value:0.025}]},
+    {id:'faville', level:48, formation:'4-4-2', style:'catenaccio', players:[
+      {role:'POR',name:'Roman Grygoryen',short:'Grygoryen',nation:'md',number:12,look:{height:192},pot:51,born:2005,ovr:45,value:0.025},
+      {role:'TRQ',name:'Maxim Mihaliev',short:'Mihaliev',nation:'md',number:10,look:{height:174},born:1986,ovr:59,value:0.025},
+      {role:'DC',name:'Mihail Tiscol',short:'Tiscol',nation:'md',number:19,look:{height:188},born:1997,ovr:47,value:0.025},
+      {role:'CC',name:'Artur Patres',short:'Patres',nation:'md',number:8,look:{height:175},born:1988,ovr:57,value:0.025},
+      {role:'TD',name:'Dominic Moroa',short:'Moroa',nation:'md',number:2,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'AS',name:'Alexandru Osipev',short:'Osipev',nation:'md',number:7,look:{height:165},born:2000,ovr:47,value:0.025},
+      {role:'CC',name:'Wendal',short:'Wendal',nation:'br',look:{height:178},born:2001,ovr:47,value:0.025},
+      {role:'TRQ',name:'Nicolae Roizmen',short:'Roizmen',nation:'md',number:11,born:2000,ovr:47,value:0.025},
+      {role:'CC',name:'Nichita Sandetcho',short:'Sandetcho',nation:'md',number:18,look:{height:186},pot:51,born:2005,ovr:45,value:0.025},
+      {role:'ATT',name:'Laur Chitano',short:'Chitano',nation:'md',number:23,look:{height:187},born:2000,ovr:47,value:0.025},
+      {role:'ATT',name:'Daniel Munteen',short:'Munteen',nation:'md',number:20,look:{height:184},pot:51,born:2003,ovr:45,value:0.025},
+      {role:'CC',name:'Pavel Guruleo',short:'Guruleo',nation:'md',number:4,look:{height:178},pot:51,born:2005,ovr:45,value:0.025},
+      {role:'CC',name:'Ryan Matheos',short:'Matheos',nation:'br',look:{height:181},pot:51,born:2003,ovr:45,value:0.025,contract:2028},
+      {role:'DC',name:'David Golben',short:'Golben',nation:'md',number:5,pot:52,born:2004,ovr:44,value:0.025},
+      {role:'ATT',name:'Dumitru Galusco',short:'Galusco',nation:'md',number:3,pot:52,born:2004,ovr:44,value:0.025},
+      {role:'CC',name:'Gabriel Bujer',short:'Bujer',nation:'md',pot:52,born:2006,ovr:44,value:0.025},
+      {role:'TS',name:'Gabriel Urse',short:'Urse',nation:'md',number:17,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'CC',name:'Gleb Pavlev',short:'Pavlev',nation:'md',pot:54,born:2007,ovr:44,value:0.025},
+      {role:'DC',name:'Marius Carchilen',short:'Carchilen',nation:'md',number:14,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Mihail Baden',short:'Baden',nation:'md',number:15,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Ruslan Herb',short:'Herb',nation:'md',number:6,look:{height:180},pot:52,born:2006,ovr:44,value:0.025},
+      {role:'ATT',name:'Thiago Lacerdo',short:'Lacerdo',nation:'br',number:9,look:{height:183},pot:52,born:2004,ovr:44,value:0.025,contract:2028}]},
+    {id:'confinari', level:48, formation:'4-4-2', style:'equilibrato', players:[
+      {role:'POR',name:'Lucian Cebotaro',short:'Cebotaro',nation:'md',number:1,born:1998,ovr:47,value:0.025},
+      {role:'TS',name:'Stanislav Saraen',short:'Saraen',nation:'md',number:11,look:{height:184},pot:51,born:2005,ovr:45,value:0.025},
+      {role:'DC',name:'Octavian Vatavo',short:'Vatavo',nation:'md',number:77,born:1991,ovr:53,value:0.025},
+      {role:'DC',name:'Ilia Pavlev',short:'Pavlev',nation:'md',number:8,born:2001,ovr:47,value:0.025},
+      {role:'TD',name:'David Cemscho',short:'Cemscho',nation:'md',number:27,look:{height:179},born:1995,ovr:48,value:0.025},
+      {role:'AS',name:'Dmitri Maneacev',short:'Maneacev',nation:'md',number:7,look:{height:182},born:1992,ovr:52,value:0.025},
+      {role:'TRQ',name:'Florin Cojocaro',short:'Cojocaro',nation:'md',number:10,born:1997,ovr:47,value:0.025},
+      {role:'CC',name:'Adrian Enachi',short:'Enachi',nation:'md',number:24,pot:51,born:2005,ovr:45,value:0.025},
+      {role:'TD',name:'Alexandru Urso',short:'Urso',nation:'md',number:6,look:{height:178},pot:54,born:2007,ovr:44,value:0.025},
+      {role:'ATT',name:'Nicolai Porojnioc',short:'Porojnioc',nation:'md',number:9,born:1995,ovr:48,value:0.025},
+      {role:'ATT',name:'Denis Vatavo',short:'Vatavo',nation:'md',number:5,born:1996,ovr:47,value:0.025},
+      {role:'DC',name:'Vasile Marjen',short:'Marjen',nation:'md',number:4,born:1997,ovr:47,value:0.025},
+      {role:'ES',name:'Andrei Straten',short:'Straten',nation:'md',number:80,look:{height:170},pot:50,born:2002,ovr:46,value:0.025},
+      {role:'CC',name:'Artiom Sigel',short:'Sigel',nation:'md',pot:51,born:2005,ovr:45,value:0.025},
+      {role:'ATT',name:'Artiom Zvezdenci',short:'Zvezdenci',nation:'md',number:17,pot:57,born:2009,ovr:44,value:0.025},
+      {role:'ATT',name:'Bogdan Placinto',short:'Placinto',nation:'md',number:30,pot:58,born:2010,ovr:44,value:0.025},
+      {role:'POR',name:'Cristian Cebotaro',short:'Cebotaro',nation:'md',number:25,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'DC',name:'Nicu Gritunec',short:'Gritunec',nation:'md',number:3,pot:57,born:2009,ovr:44,value:0.025},
+      {role:'CC',name:'Sergiu Baben',short:'Baben',nation:'md',number:2,pot:54,born:2007,ovr:44,value:0.025}]},
+    {id:'rettori', level:50, formation:'4-4-2', style:'palla-lunga', players:[
+      {role:'POR',name:'Dmitri Cilcec',short:'Cilcec',nation:'md',number:12,look:{height:188},born:1987,ovr:58,value:0.025},
+      {role:'ES',name:'Veaceslav Dobriogli',short:'Dobriogli',nation:'md',number:17,look:{height:177},born:1990,ovr:54,value:0.025},
+      {role:'DC',name:'Dmitriy Gaydarzho',short:'Gaydarzho',nation:'md',number:3,born:1995,ovr:48,value:0.025},
+      {role:'DC',name:'Alexandr Cah',short:'Cah',nation:'md',number:5,born:1997,ovr:47,value:0.025},
+      {role:'ED',name:'Sergiu Gheorghiav',short:'Gheorghiav',nation:'md',number:21,look:{height:176},born:1991,ovr:53,value:0.025},
+      {role:'TS',name:'Pavel Puluccio',short:'Puluccio',nation:'md',number:2,look:{height:177},born:1994,ovr:49,value:0.025},
+      {role:'CC',name:'Maxim Uzon',short:'Uzon',nation:'md',number:7,look:{height:174},born:2001,ovr:47,value:0.025},
+      {role:'CC',name:'Mihail Botnarenci',short:'Botnarenci',nation:'md',number:10,born:1998,ovr:47,value:0.025},
+      {role:'ED',name:'Veaceslav Gheorghito',short:'Gheorghito',nation:'md',number:18,born:1995,ovr:48,value:0.025},
+      {role:'ATT',name:'Vladimir Haritev',short:'Haritev',nation:'md',number:23,look:{height:178},born:1995,ovr:48,value:0.025},
+      {role:'ATT',name:'Iurie Stancav',short:'Stancav',nation:'md',number:16,born:2001,ovr:47,value:0.025},
+      {role:'POR',name:'Anton Covel',short:'Covel',nation:'md',number:1,look:{height:188},born:1996,ovr:47,value:0.025},
+      {role:'MED',name:'Artiom Zelenioc',short:'Zelenioc',nation:'md',number:4,born:1997,ovr:47,value:0.025},
+      {role:'TS',name:'Chiril Bargen',short:'Bargen',nation:'md',number:8,look:{height:175},born:2001,ovr:47,value:0.025},
+      {role:'CC',name:'Alexandr Gheorghiav',short:'Gheorghiav',nation:'md',number:15,pot:51,born:2005,ovr:45,value:0.025},
+      {role:'CC',name:'Dmitri Dragno',short:'Dragno',nation:'md',number:25,pot:51,born:2005,ovr:45,value:0.025},
+      {role:'CC',name:'Gleb Bucicev',short:'Bucicev',nation:'md',number:24,pot:51,born:2005,ovr:45,value:0.025},
+      {role:'TD',name:'Ivan Caro',short:'Caro',nation:'md',number:13,look:{height:178},pot:51,born:2005,ovr:45,value:0.025},
+      {role:'CC',name:'Adrian Joso',short:'Joso',nation:'md',number:20,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'CC',name:'Alexandr Radev',short:'Radev',nation:'md',number:22,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'CC',name:'Catalin Achiros',short:'Achiros',nation:'md',number:11,pot:52,born:2004,ovr:44,value:0.025},
+      {role:'DC',name:'Maxim Manastirlo',short:'Manastirlo',nation:'md',look:{height:187},pot:52,born:2004,ovr:44,value:0.025},
+      {role:'ATT',name:'Roman Iavien',short:'Iavien',nation:'md',number:14,look:{height:185},pot:52,born:2006,ovr:44,value:0.025},
+      {role:'DC',name:'Stanislav Cavlec',short:'Cavlec',nation:'md',number:6,pot:52,born:2006,ovr:44,value:0.025}]},
+    {id:'avvoltoi', level:51, formation:'4-4-2', style:'contropiede', players:[
+      {role:'POR',name:'Pavel Galec',short:'Galec',nation:'md',number:1,look:{height:195},born:1995,ovr:48,value:0.025},
+      {role:'TS',name:'Dumitru Mago',short:'Mago',nation:'md',number:7,born:1993,ovr:51,value:0.025},
+      {role:'DC',name:'Constantin Burdujal',short:'Burdujal',nation:'md',number:21,born:1986,ovr:59,value:0.025},
+      {role:'DC',name:'Grigore Cojocaro',short:'Cojocaro',nation:'md',born:1991,ovr:53,value:0.025},
+      {role:'TRQ',name:'Dan Pislo',short:'Pislo',nation:'md',number:24,look:{height:181},born:1986,ovr:59,value:0.025},
+      {role:'CC',name:'Andrian Lasco',short:'Lasco',nation:'md',number:16,born:1987,ovr:58,value:0.025},
+      {role:'CC',name:'Cristian Obado',short:'Obado',nation:'md',number:10,look:{height:176},born:1992,ovr:52,value:0.025},
+      {role:'CC',name:'Ivan Urvantav',short:'Urvantav',nation:'md',number:8,look:{height:170},born:1997,ovr:47,value:0.025},
+      {role:'AD',name:'Marin Sten',short:'Sten',nation:'md',number:17,born:1997,ovr:47,value:0.025},
+      {role:'ATT',name:'Vadim Gulceec',short:'Gulceec',nation:'md',number:11,look:{height:184},born:1998,ovr:47,value:0.025},
+      {role:'ATT',name:'Dionisie Lencauten',short:'Lencauten',nation:'md',number:4,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'TS',name:'Nicolae Ignet',short:'Ignet',nation:'md',born:1993,ovr:51,value:0.025},
+      {role:'DC',name:'Daniel Cares',short:'Cares',nation:'md',number:5,born:1998,ovr:47,value:0.025},
+      {role:'CC',name:'Serghei Ivanev',short:'Ivanev',nation:'md',born:1997,ovr:47,value:0.025},
+      {role:'MED',name:'Valerii Macritchio',short:'Macritchio',nation:'md',number:13,look:{height:186},born:1996,ovr:47,value:0.025},
+      {role:'CC',name:'Vladimir Vasilevscho',short:'Vasilevscho',nation:'md',number:20,born:2000,ovr:47,value:0.025},
+      {role:'TD',name:'Vladislav Satalchen',short:'Satalchen',nation:'md',number:3,born:1996,ovr:47,value:0.025},
+      {role:'MED',name:'Alexandru Gao',short:'Gao',nation:'md',number:19,look:{height:178},pot:52,born:2004,ovr:44,value:0.025},
+      {role:'POR',name:'Cristian Leo',short:'Leo',nation:'md',number:12,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'CC',name:'Denis Secureano',short:'Secureano',nation:'md',number:9,pot:52,born:2004,ovr:44,value:0.025},
+      {role:'CC',name:'Florin Floreo',short:'Floreo',nation:'md',number:23,pot:57,born:2009,ovr:44,value:0.025},
+      {role:'ATT',name:'Veaceslav Bestanci',short:'Bestanci',nation:'md',number:18,pot:52,born:2004,ovr:44,value:0.025}]},
+    {id:'vittoriosi', level:48, formation:'4-4-2', style:'possesso', players:[
+      {role:'POR',name:'Adrian Bivel',short:'Bivel',nation:'md',number:12,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'ATT',name:'Eugen Sidorenci',short:'Sidorenci',nation:'md',number:11,look:{height:180},born:1989,ovr:55,value:0.025},
+      {role:'MED',name:'Toma Girbo',short:'Girbo',nation:'md',number:92,look:{height:178},born:1993,ovr:51,value:0.025},
+      {role:'DC',name:'Daniil Sevcenci',short:'Sevcenci',nation:'md',number:4,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'TRQ',name:'Andrei Birco',short:'Birco',nation:'md',number:91,born:1994,ovr:49,value:0.025},
+      {role:'CC',name:'Nicolae Chiriec',short:'Chiriec',nation:'md',number:20,born:1995,ovr:48,value:0.025},
+      {role:'CC',name:'Dumitru Renito',short:'Renito',nation:'md',number:27,born:1999,ovr:47,value:0.025},
+      {role:'CC',name:'Vasile Sulo',short:'Sulo',nation:'md',number:94,born:1997,ovr:47,value:0.025},
+      {role:'AD',name:'Ion Veverito',short:'Veverito',nation:'md',number:97,pot:51,born:2005,ovr:45,value:0.025},
+      {role:'ATT',name:'Oleg Cretol',short:'Cretol',nation:'md',number:8,look:{height:184},born:2000,ovr:47,value:0.025},
+      {role:'ATT',name:'Oleg Marten',short:'Marten',nation:'md',number:17,look:{height:185},born:1999,ovr:47,value:0.025},
+      {role:'CC',name:'Sergiu Budeano',short:'Budeano',nation:'md',number:19,pot:50,born:2002,ovr:46,value:0.025},
+      {role:'CC',name:'Artiom Nigao',short:'Nigao',nation:'md',number:13,pot:51,born:2005,ovr:45,value:0.025},
+      {role:'CC',name:'Ion Pahomeo',short:'Pahomeo',nation:'md',number:10,pot:51,born:2003,ovr:45,value:0.025},
+      {role:'CC',name:'Nicolae Stegoresco',short:'Stegoresco',nation:'md',number:77,look:{height:178},pot:51,born:2003,ovr:45,value:0.025},
+      {role:'CC',name:'Aureliu Cojocaro',short:'Cojocaro',nation:'md',number:30,pot:57,born:2009,ovr:44,value:0.025},
+      {role:'POR',name:'Gheorghe Bivel',short:'Bivel',nation:'md',pot:58,born:2010,ovr:44,value:0.025},
+      {role:'ATT',name:'Ion Frinioc',short:'Frinioc',nation:'md',pot:58,born:2010,ovr:44,value:0.025},
+      {role:'AD',name:'Luigi Ciobano',short:'Ciobano',nation:'md',number:9,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'CC',name:'Mihail Brinzo',short:'Brinzo',nation:'md',number:7,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'POR',name:'Pavel Blagho',short:'Blagho',nation:'md',number:1,look:{height:195},pot:52,born:2004,ovr:44,value:0.025},
+      {role:'CC',name:'Vasile Luchien',short:'Luchien',nation:'md',number:5,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'DC',name:'Victor Buruiano',short:'Buruiano',nation:'md',number:3,look:{height:182},pot:55,born:2008,ovr:44,value:0.025},
+      {role:'DC',name:'Vlad Dombrovscho',short:'Dombrovscho',nation:'md',number:18,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Vladislav Cuto',short:'Cuto',nation:'md',number:25,pot:55,born:2008,ovr:44,value:0.025}]},
+    {id:'noccioli', level:51, formation:'4-3-3', style:'catenaccio', players:[
+      {role:'POR',name:'Victor Bugo',short:'Bugo',nation:'md',number:35,look:{height:180},born:1994,ovr:49,value:0.025},
+      {role:'ES',name:'Petru Postoronco',short:'Postoronco',nation:'md',number:19,look:{height:178},born:1991,ovr:53,value:0.025},
+      {role:'DC',name:'Ion Besareb',short:'Besareb',nation:'md',number:17,born:1983,ovr:63,value:0.025},
+      {role:'ATT',name:'Robert Turavo',short:'Turavo',nation:'md',number:3,born:1985,ovr:60,value:0.025},
+      {role:'CC',name:'Anatol Simo',short:'Simo',nation:'md',number:22,born:1986,ovr:59,value:0.025},
+      {role:'CC',name:'Iurie Norec',short:'Norec',nation:'md',born:1994,ovr:49,value:0.025},
+      {role:'CC',name:'Denis Dumenici',short:'Dumenici',nation:'md',number:21,born:1996,ovr:47,value:0.025},
+      {role:'CC',name:'Cristian Mileo',short:'Mileo',nation:'md',pot:54,born:2007,ovr:44,value:0.025},
+      {role:'AS',name:'Maxim Golovatio',short:'Golovatio',nation:'md',number:20,look:{height:182},pot:50,born:2002,ovr:46,value:0.025},
+      {role:'ATT',name:'Daniel Găenă',short:'Găenă',nation:'md',number:14,pot:51,born:2003,ovr:45,value:0.025},
+      {role:'ED',name:'Alexandru Cralo',short:'Cralo',nation:'md',number:13,pot:51,born:2005,ovr:45,value:0.025},
+      {role:'DC',name:'Dumitru Tonofreo',short:'Tonofreo',nation:'md',number:7,born:1995,ovr:48,value:0.025},
+      {role:'POR',name:'Dmitrii Burec',short:'Burec',nation:'md',number:33,look:{height:180},born:1997,ovr:47,value:0.025},
+      {role:'TD',name:'Vitalie Danilioc',short:'Danilioc',nation:'md',number:15,born:1997,ovr:47,value:0.025},
+      {role:'TD',name:'Vladlen Donio',short:'Donio',nation:'md',number:6,pot:50,born:2002,ovr:46,value:0.025},
+      {role:'DC',name:'Alexandru Vatrico',short:'Vatrico',nation:'md',pot:51,born:2005,ovr:45,value:0.025},
+      {role:'ED',name:'Daniel Juravliev',short:'Juravliev',nation:'md',pot:51,born:2005,ovr:45,value:0.025},
+      {role:'TS',name:'Vasile Raileen',short:'Raileen',nation:'md',pot:51,born:2005,ovr:45,value:0.025},
+      {role:'DC',name:'Constantin Caluger',short:'Caluger',nation:'md',pot:52,born:2006,ovr:44,value:0.025},
+      {role:'TD',name:'Cristian Bologo',short:'Bologo',nation:'md',number:9,look:{height:180},pot:52,born:2006,ovr:44,value:0.025},
+      {role:'CC',name:'Eugen Caraos',short:'Caraos',nation:'md',number:77,pot:52,born:2004,ovr:44,value:0.025},
+      {role:'TRQ',name:'Iulian Bejen',short:'Bejen',nation:'md',number:4,look:{height:192},pot:52,born:2004,ovr:44,value:0.025},
+      {role:'POR',name:'Maxim Chistel',short:'Chistel',nation:'md',number:57,look:{height:186},pot:52,born:2004,ovr:44,value:0.025},
+      {role:'ED',name:'Oleg Platnioc',short:'Platnioc',nation:'md',number:8,pot:52,born:2004,ovr:44,value:0.025},
+      {role:'ATT',name:'Serghei Mazor',short:'Mazor',nation:'md',number:18,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Vladimir Grăchelă',short:'Grăchelă',nation:'md',number:2,pot:55,born:2008,ovr:44,value:0.025}]},
+    {id:'salici', level:46, formation:'4-2-3-1', style:'equilibrato', players:[
+      {role:'POR',name:'Pavel Puscuto',short:'Puscuto',nation:'md',number:1,pot:51,born:2005,ovr:45,value:0.025},
+      {role:'TD',name:'Vadim Zalenscho',short:'Zalenscho',nation:'md',born:1994,ovr:49,value:0.025},
+      {role:'DC',name:'Ion Sando',short:'Sando',nation:'md',number:4,look:{height:186},born:1993,ovr:51,value:0.025},
+      {role:'DC',name:'Dan Proaspet',short:'Proaspet',nation:'md',number:17,pot:51,born:2005,ovr:45,value:0.025},
+      {role:'CC',name:'Victor Beseto',short:'Beseto',nation:'md',number:8,look:{height:170},born:2001,ovr:47,value:0.025},
+      {role:'CC',name:'Gheorghe Platovscho',short:'Platovscho',nation:'md',number:2,pot:50,born:2002,ovr:46,value:0.025},
+      {role:'CC',name:'Ivan Stoyanev',short:'Stoyanev',nation:'md',number:5,look:{height:175},pot:51,born:2005,ovr:45,value:0.025},
+      {role:'TRQ',name:'Ion Opreo',short:'Opreo',nation:'md',number:77,pot:50,born:2002,ovr:46,value:0.025},
+      {role:'CC',name:'Cazimir Dragen',short:'Dragen',nation:'md',number:98,pot:52,born:2004,ovr:44,value:0.025},
+      {role:'AD',name:'Marif Cozmulico',short:'Cozmulico',nation:'md',number:7,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'ATT',name:'Maxim Danilev',short:'Danilev',nation:'md',number:10,look:{height:182},pot:52,born:2004,ovr:44,value:0.025},
+      {role:'DC',name:'Sandu-Savelii Timoș',short:'Timoș',nation:'md',pot:51,born:2005,ovr:45,value:0.025},
+      {role:'CC',name:'Claudiu Maciuro',short:'Maciuro',nation:'md',number:11,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'DC',name:'Dumitru Ciobano',short:'Ciobano',nation:'md',pot:52,born:2004,ovr:44,value:0.025},
+      {role:'DC',name:'Ianus Jamen',short:'Jamen',nation:'md',number:22,pot:52,born:2004,ovr:44,value:0.025},
+      {role:'CC',name:'Ionut Mirzenci',short:'Mirzenci',nation:'md',number:15,pot:55,born:2008,ovr:44,value:0.025},
+      {role:'POR',name:'Ivan Marcev',short:'Marcev',nation:'md',number:25,look:{height:183},pot:52,born:2004,ovr:44,value:0.025},
+      {role:'CC',name:'Marius Mamaligo',short:'Mamaligo',nation:'md',number:9,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'DC',name:'Razvan Cararos',short:'Cararos',nation:'md',number:3,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Stefan Oneo',short:'Oneo',nation:'md',number:23,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Victor Cuzen',short:'Cuzen',nation:'md',number:27,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Vladislav Sopronci',short:'Sopronci',nation:'md',number:20,pot:57,born:2009,ovr:44,value:0.025}]},
+    {id:'nomadi', level:55, formation:'4-3-3', style:'palla-lunga', players:[
+      {role:'POR',name:'Maxim Bardes',short:'Bardes',nation:'md',number:1,look:{height:186},born:1997,ovr:47,value:0.025},
+      {role:'ATT',name:'Alexandru Popovico',short:'Popovico',nation:'md',number:17,look:{height:184},born:1977,ovr:70,value:0.025},
+      {role:'DC',name:'Alexandr Svat',short:'Svat',nation:'md',number:2,born:1982,ovr:64,value:0.025},
+      {role:'DC',name:'Dumitru Popovico',short:'Popovico',nation:'md',number:20,look:{height:191},born:1983,ovr:63,value:0.025},
+      {role:'MED',name:'Igor Costrev',short:'Costrev',nation:'md',number:21,look:{height:176},born:1987,ovr:58,value:0.025},
+      {role:'MED',name:'Aleksey Dizev',short:'Dizev',nation:'md',number:99,born:1988,ovr:57,value:0.025},
+      {role:'CC',name:'Victor Negaro',short:'Negaro',nation:'md',number:3,look:{height:179},born:1991,ovr:53,value:0.025},
+      {role:'CC',name:'Iurie Mirzo',short:'Mirzo',nation:'md',number:22,look:{height:176},born:1993,ovr:51,value:0.025},
+      {role:'TRQ',name:'Vsevolod Nihaav',short:'Nihaav',nation:'md',look:{height:182},born:1999,ovr:47,value:0.025},
+      {role:'ATT',name:'Nikolay Spater',short:'Spater',nation:'md',number:16,look:{height:190},pot:52,born:2004,ovr:44,value:0.025},
+      {role:'AD',name:'Vadim Pairelo',short:'Pairelo',nation:'md',number:11,look:{height:180},born:1995,ovr:48,value:0.025},
+      {role:'DC',name:'Artem Turto',short:'Turto',nation:'md',number:23,look:{height:182},born:1999,ovr:47,value:0.025},
+      {role:'CC',name:'Valentin Ceavdaro',short:'Ceavdaro',nation:'md',number:77,born:2001,ovr:47,value:0.025},
+      {role:'TS',name:'Vladimir Covcenci',short:'Covcenci',nation:'md',number:5,look:{height:176},born:2000,ovr:47,value:0.025},
+      {role:'CC',name:'Daniil Poien',short:'Poien',nation:'md',number:9,look:{height:176},pot:50,born:2002,ovr:46,value:0.025},
+      {role:'CC',name:'Adrian Mirzo',short:'Mirzo',nation:'md',number:7,pot:51,born:2005,ovr:45,value:0.025},
+      {role:'DC',name:'Artiom Eltev',short:'Eltev',nation:'md',number:25,pot:51,born:2003,ovr:45,value:0.025},
+      {role:'TRQ',name:'Denis Guspet',short:'Guspet',nation:'md',pot:51,born:2005,ovr:45,value:0.025},
+      {role:'TD',name:'Egor Bulet',short:'Bulet',nation:'md',look:{height:176},pot:51,born:2005,ovr:45,value:0.025},
+      {role:'TD',name:'Timur Terletchio',short:'Terletchio',nation:'md',number:15,look:{height:176},pot:51,born:2003,ovr:45,value:0.025},
+      {role:'POR',name:'Ivan Bulger',short:'Bulger',nation:'md',number:13,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Nikita Cedireen',short:'Cedireen',nation:'md',number:10,pot:52,born:2006,ovr:44,value:0.025}]},
+    {id:'patrioti', level:50, formation:'4-3-3', style:'catenaccio', players:[
+      {role:'POR',name:'Mircea Covalo',short:'Covalo',nation:'md',number:12,born:1995,ovr:48,value:0.025},
+      {role:'DC',name:'Fiodor Trofem',short:'Trofem',nation:'md',number:5,look:{height:188},born:1986,ovr:59,value:0.025},
+      {role:'DC',name:'Andrei Prepelito',short:'Prepelito',nation:'md',number:29,look:{height:192},born:1989,ovr:55,value:0.025},
+      {role:'MED',name:'Alexandru Vremeo',short:'Vremeo',nation:'md',number:6,look:{height:182},born:1991,ovr:53,value:0.025},
+      {role:'CC',name:'Vitalie Tono',short:'Tono',nation:'md',number:8,born:1988,ovr:57,value:0.025},
+      {role:'MED',name:'Adrian Ruso',short:'Ruso',nation:'md',number:20,born:2001,ovr:47,value:0.025},
+      {role:'CC',name:'Gheorghe Vacarcioc',short:'Vacarcioc',nation:'md',number:13,born:1996,ovr:47,value:0.025},
+      {role:'CC',name:'Adrian Romen',short:'Romen',nation:'md',number:19,look:{height:174},pot:52,born:2006,ovr:44,value:0.025},
+      {role:'AS',name:'Constantin Sando',short:'Sando',nation:'md',number:77,look:{height:182},born:1993,ovr:51,value:0.025},
+      {role:'ATT',name:'C. Cebotaro',short:'Cebotaro',nation:'md',number:11,born:1996,ovr:47,value:0.025},
+      {role:'AS',name:'Ruslan Banzaro',short:'Banzaro',nation:'md',number:7,look:{height:175},pot:50,born:2002,ovr:46,value:0.025},
+      {role:'ES',name:'Dan Covalo',short:'Covalo',nation:'md',number:39,look:{height:177},born:2000,ovr:47,value:0.025},
+      {role:'DC',name:'Dorel-Daniel Sulo',short:'Sulo',nation:'md',number:2,pot:50,born:2002,ovr:46,value:0.025},
+      {role:'DC',name:'Iaroslav Strungaro',short:'Strungaro',nation:'md',number:4,pot:51,born:2005,ovr:45,value:0.025},
+      {role:'ES',name:'Vladimir Iones',short:'Iones',nation:'md',number:10,pot:51,born:2003,ovr:45,value:0.025},
+      {role:'ATT',name:'Adrian Pavalacho',short:'Pavalacho',nation:'md',pot:54,born:2007,ovr:44,value:0.025},
+      {role:'CC',name:'Alex Graor',short:'Graor',nation:'md',number:9,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'POR',name:'Alexandru Padurat',short:'Padurat',nation:'md',pot:55,born:2008,ovr:44,value:0.025},
+      {role:'ATT',name:'Andrian Doden',short:'Doden',nation:'md',number:17,pot:54,born:2007,ovr:44,value:0.025},
+      {role:'POR',name:'Damian Balțeen',short:'Balțeen',nation:'md',pot:55,born:2008,ovr:44,value:0.025},
+      {role:'CC',name:'Daniel Blendarenco',short:'Blendarenco',nation:'md',number:27,pot:57,born:2009,ovr:44,value:0.025},
+      {role:'ATT',name:'Daniel Motilecă',short:'Motilecă',nation:'md',number:15,pot:57,born:2009,ovr:44,value:0.025},
+      {role:'AS',name:'Iulian Lungo',short:'Lungo',nation:'md',number:92,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'TRQ',name:'Marius Creto',short:'Creto',nation:'md',number:3,pot:52,born:2006,ovr:44,value:0.025},
+      {role:'CC',name:'Maxim Musteato',short:'Musteato',nation:'md',pot:54,born:2007,ovr:44,value:0.025},
+      {role:'ATT',name:'Maxim Romen',short:'Romen',nation:'md',pot:55,born:2008,ovr:44,value:0.025},
+      {role:'TD',name:'Mihai Morozen',short:'Morozen',nation:'md',number:21,look:{height:176},pot:52,born:2004,ovr:44,value:0.025},
+      {role:'CC',name:'Nicolae Solomen',short:'Solomen',nation:'md',pot:57,born:2009,ovr:44,value:0.025},
+      {role:'CC',name:'Veaceslav Gutano',short:'Gutano',nation:'md',pot:57,born:2009,ovr:44,value:0.025},
+      {role:'POR',name:'Victor Jalbo',short:'Jalbo',nation:'md',number:1,pot:52,born:2004,ovr:44,value:0.025},
+      {role:'ATT',name:'Vladislav Melnicenci',short:'Melnicenci',nation:'md',pot:54,born:2007,ovr:44,value:0.025}]}
+  ]
+});
+</script>
+<script>
+'use strict';
 // Swipe Legends · ROSE della LIGA DEI MILLE LAGHI (Finlandia, 1° livello, stagione 2026), pacchetto di modifica come dati/rose-b.js.
 // Nomi dei giocatori STORPIATI; squadre con nomi inventati (dati/base.js, campionato fi-a).
 // Dati reali dalle rose pubbliche: ruolo, anno di nascita, altezza, nazionalita', numero, valore di mercato ("value", milioni) e scadenza.
@@ -47961,6 +48264,8 @@ function carWorldGrow(){
   const H=carHost(), W=H&&H.world, mk=H&&H.mk; if(!W||!mk||H!==SN) return;
   const have=new Set(snWorld()), add=[];
   const pick=H.car&&H.car.lgs;   // campionati scelti (32r)
+  // serie nuova (non ancora nel gioco quando la carriera è nata) di una nazione che hai scelto: entra anche lei (dal 16/12/2026, carriere nate dalla versione 189)
+  if(pick&&H.car.seen) for(const X of LEAGUES) if(!pick.includes(X.id)&&!H.car.seen.includes(X.id)&&pick.some(id=>{ const Y=LEAGUES.find(l=>l.id===id); return Y&&Y.nation===X.nation; })){ pick.push(X.id); H.car.seen.push(X.id); }
   for(const X of LEAGUES){ if(W.lg[X.id]||X.teams.length<2||(pick&&!pick.includes(X.id))) continue; const ids=X.teams.map(t=>t.id).filter(t=>!have.has(t)&&snT(t)); if(ids.length>=2){ W.lg[X.id]=ids; add.push(...ids); } }
   if(!add.length) return;
   MKO=null; const used=new Set([...carAllNames(),...carPrimAll()]), r=prng((SN.seed|0)^0x7767);
@@ -47983,7 +48288,7 @@ function carInitSN(){
   for(const X of LEAGUES) if(X.teams.length>=2&&(!pick||pick.includes(X.id))) lg[X.id]=X.teams.map(t=>t.id);   // tutti i campionati di tutte le nazioni (mercato tra tutte le squadre, tappa 5)
   lg[SN.league]=SN.teams.slice();
   SN.kind='career'; SN.year=SEASONM.year; SN.world={nation:N,lg};
-  SN.car={y0:SEASONM.year,hist:[],ph:{},ret:[],retY:null,cs:{},cap:{},est:null,lv0:{},av0:{},lv:{},n0:0,prim:{}}; if(pick) SN.car.lgs=pick;
+  SN.car={y0:SEASONM.year,hist:[],ph:{},ret:[],retY:null,cs:{},cap:{},est:null,lv0:{},av0:{},lv:{},n0:0,prim:{}}; if(pick){ SN.car.lgs=pick; SN.car.seen=LEAGUES.map(l=>l.id); }   // seen: campionati che c'erano quando è nata (per accogliere le serie nuove delle nazioni scelte)
 }
 function carAfterCreate(){
   const mk=SN.mk;
@@ -52401,11 +52706,12 @@ function albTap(b){
 // Nel gruppo ko i punti non cambiano: l'ordine lo danno le sfide (vincitrice, finalista, poi le altre due).
 // places:[...] (16/12/2026, seconda serie romena): il gruppo prende proprio quelle posizioni della stagione regolare (es. 7,10,11,14…) invece di pos;
 // pos resta l'intervallo che copre i gruppi. A fine stagione i gruppi a places dello stesso intervallo si mettono alternati: prima di tutti i primi, poi i secondi…
+// idle:true (16/12/2026, Moldavia): il gruppo non gioca la seconda fase; le sue squadre restano in fondo con la classifica della stagione regolare.
 // Per gli altri campionati della Carriera (32q) è tutto uguale: gironi e partite si rifanno dal seme del campionato.
 
 const spIds=(g,T)=>g.places?g.places.map(p=>T[p-1]).filter(x=>x!=null):T.slice(g.pos[0]-1,g.pos[1]);   // squadre del gruppo (T = classifica regolare)
 const spHas=(g,p)=>g.places?g.places.includes(p):p>=g.pos[0]&&p<=g.pos[1];
-const spLen=g=>{ const n=g.places?g.places.length:g.pos[1]-g.pos[0]+1; return g.ko?4:(n-1+n%2)*(g.legs===1?1:2); };
+const spLen=g=>{ if(g.idle) return 0; const n=g.places?g.places.length:g.pos[1]-g.pos[0]+1; return g.ko?4:(n-1+n%2)*(g.legs===1?1:2); };
 const spOf=(L,n)=>L&&Array.isArray(L.split)&&L.split[L.split.length-1].pos[1]===n?L.split:null;
 // aggiunge le giornate vuote (prima di snSchedule, che dà le date)
 function spAdd(rounds,L,n,legs){ const G=legs===2&&spOf(L,n); if(G) for(let k=Math.max(...G.map(spLen));k>0;k--) rounds.push({m:[],sp:1}); return rounds; }
@@ -52416,7 +52722,7 @@ const spOn=S=>{ const k=spAt(S); return k>=0&&S.rounds[k].m.length>0; };   // gi
 function spFill(S,seed){
   const k0=spAt(S); if(k0<0||S.rounds[k0].m.length) return false; const G=spOf(LEAGUES.find(l=>l.id===S.league),S.teams.length); if(!G) return false;
   const T=snTable(S).map(r=>r.id), r=prng((seed^0x5b17)&0xffffff), K=S.rounds.length-k0;
-  for(const g of G){ const ids=spIds(g,T);
+  for(const g of G){ const ids=spIds(g,T); if(g.idle) continue;
     if(g.ko){ for(const [a,b] of [[0,3],[1,2]]){ S.rounds[k0].m.push({h:ids[b],a:ids[a]}); S.rounds[k0+1].m.push({h:ids[a],a:ids[b]}); } continue; }
     const a=snRoundRobin(ids,r), all=g.legs===1?a.map(m=>m.map(([h,w])=>spHome(ids.indexOf(h),ids.indexOf(w),ids.length)?[h,w]:[w,h])):a.concat(a.map(m=>m.map(([h,w])=>[w,h]))), n=all.length;
     all.forEach((ms,j)=>{ const R=S.rounds[k0+K-1-Math.round((n-1-j)*(K-1)/Math.max(1,n-1))]; for(const [h,w] of ms) R.m.push({h,a:w}); }); }
@@ -52464,6 +52770,7 @@ function spTable(S,k){
   const L=LEAGUES.find(l=>l.id===S.league), G=spOf(L,S.teams.length)||[{pos:[1,S.teams.length],carry:1}], R=S.rounds.slice(k), out=[];
   let buf=[]; const flush=()=>{ if(!buf.length) return; const m=Math.max(...buf.map(b=>b.length)); for(let i=0;i<m;i++) for(const b of buf) if(b[i]) out.push(b[i]); buf=[]; };
   G.forEach((g,gi)=>{ if(!g.places) flush(); const own=spIds(g,B.T), ix={}; own.forEach((r,i)=>{ ix[r.id]=i; });
+    if(g.idle){ out.push(...own.map(r=>({...r,grp:gi}))); return; }   // idle (Moldavia): non gioca la seconda fase, resta con la classifica regolare
     if(g.ko){ const ids=own.map(r=>r.id), n=S.rounds.length, v={}; spTies(S,k,k,ids).forEach(([w,l])=>{ v[w]=1; v[l]=3; }); if(S.rounds[k].fin) spTies(S,k,n-2,ids).forEach(([w,l])=>{ v[w]=0; v[l]=1; });
       out.push(...own.map(r=>({...r,grp:gi})).sort((x,y)=>(v[x.id]==null?2:v[x.id])-(v[y.id]==null?2:v[y.id])||ix[x.id]-ix[y.id])); return; }
     const hb=g.carryH2H!=null?spH2HBonus(S,k,own.map(r=>r.id),g.carryH2H):null;   // alla moldava: si parte dai punti negli scontri diretti tra le squadre del gruppo, dimezzati
@@ -52474,7 +52781,7 @@ function spTable(S,k){
 }
 // riga sottile tra un gruppo e l'altro in classifica (anche prima della divisione): true se sopra la posizione i comincia un gruppo
 const spLine=(L,i,n)=>i>0&&!!(spOf(L,n)||[]).some(g=>g.pos[0]===i+1);
-const spTxt=(L,n)=>{ const G=spOf(L,n); return G?`Dopo la stagione regolare: ${G.map(g=>`${g.name} ${g.places?g.places.join(', '):`${g.pos[0]}ª–${g.pos[1]}ª`}${g.carryH2H!=null?' (scontri diretti dimezzati)':g.carry<1?' (punti dimezzati)':''}`).join(', ')}`:''; };
+const spTxt=(L,n)=>{ const G=spOf(L,n); return G?`Dopo la stagione regolare: ${G.map(g=>`${g.name} ${g.places?g.places.join(', '):`${g.pos[0]}ª–${g.pos[1]}ª`}${g.idle?' (non giocano)':g.carryH2H!=null?' (scontri diretti dimezzati)':g.carry<1?' (punti dimezzati)':''}`).join(', ')}`:''; };
 </script>
 <script>
 'use strict';
