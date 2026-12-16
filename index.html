@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='187';</script>
+<script>window.SL_WEB='188';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -225,7 +225,7 @@ function validatePack(p){
       for(const k of ['promote','relegate','playoff']) if(L[k]!==undefined&&!(Number.isInteger(L[k])&&L[k]>=0&&L[k]<=12)) e.push(`campionato ${L.id}: "${k}" da 0 a 12 squadre`);
       if(L.poGroup!==undefined&&!(typeof L.poGroup==='string'&&L.poGroup)) e.push(`campionato ${L.id}: "poGroup" è il nome del gruppo di gironi che fanno i playoff insieme`);
       if(L.playoffStyle!==undefined&&!['en','es','fr','nl','be','tr','pl','d','sc','no','ie'].includes(L.playoffStyle)) e.push(`campionato ${L.id}: "playoffStyle" può essere "en" (all'inglese) , "es" (alla spagnola) , "fr" (alla francese), "nl" (all'olandese), "be" (alla belga), "tr" (alla turca) "pl" (alla polacca) o "sc" (alla scozzese)`);
-      if(L.split!==undefined){ const n=Array.isArray(L.teams)?L.teams.length:0, S=L.split, ok=Array.isArray(S)&&S.length>1&&S.length<=6&&S.every((g,i)=>g&&typeof g.name==='string'&&g.name.length<=30&&Array.isArray(g.pos)&&g.pos.length===2&&g.pos.every(Number.isInteger)&&g.pos[1]>g.pos[0]&&g.pos[0]===(i?(g.places&&S[i-1].places&&S[i-1].pos[0]===g.pos[0]&&S[i-1].pos[1]===g.pos[1]?g.pos[0]:S[i-1].pos[1]+1):1)&&(g.places===undefined||(Array.isArray(g.places)&&g.places.length>1&&g.places.every(p=>Number.isInteger(p)&&p>=g.pos[0]&&p<=g.pos[1])))&&(g.carry===undefined||(g.carry>=0&&g.carry<=1))&&(g.legs===undefined||g.legs===1||g.legs===2)&&(!g.ko||g.pos[1]-g.pos[0]===3))&&(!n||S[S.length-1].pos[1]>=n);
+      if(L.split!==undefined){ const n=Array.isArray(L.teams)?L.teams.length:0, S=L.split, ok=Array.isArray(S)&&S.length>1&&S.length<=6&&S.every((g,i)=>g&&typeof g.name==='string'&&g.name.length<=30&&Array.isArray(g.pos)&&g.pos.length===2&&g.pos.every(Number.isInteger)&&g.pos[1]>g.pos[0]&&g.pos[0]===(i?(g.places&&S[i-1].places&&S[i-1].pos[0]===g.pos[0]&&S[i-1].pos[1]===g.pos[1]?g.pos[0]:S[i-1].pos[1]+1):1)&&(g.places===undefined||(Array.isArray(g.places)&&g.places.length>1&&g.places.every(p=>Number.isInteger(p)&&p>=g.pos[0]&&p<=g.pos[1])))&&(g.carry===undefined||(g.carry>=0&&g.carry<=1))&&(g.carryH2H===undefined||(typeof g.carryH2H==='number'&&g.carryH2H>=0&&g.carryH2H<=1))&&(g.legs===undefined||g.legs===1||g.legs===2)&&(!g.ko||g.pos[1]-g.pos[0]===3))&&(!n||S[S.length-1].pos[1]>=n);
         if(!ok) e.push(`campionato ${L.id}: "split" (gironi finali) deve essere un elenco come [{name, pos:[1,4], carry:1}, {name, pos:[5,8], carry:0.5}, …]: posizioni di fila dalla prima all'ultima, carry tra 0 e 1, legs 1 o 2, ko solo per gruppi di 4 squadre; places (posizioni alternate) solo con gruppi dello stesso intervallo pos`); }
       if(L.tiebreak!==undefined&&!['gd','wins','h2h'].includes(L.tiebreak)) e.push(`campionato ${L.id}: "tiebreak" a pari punti può essere "gd" (differenza reti), "wins" (prima le vittorie) o "h2h" (prima gli scontri diretti)`);
       if(L.periods!==undefined&&!(Array.isArray(L.periods)&&L.periods.length<=6&&L.periods.every(p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isInteger(x)&&x>=1&&x<=80)&&p[0]<=p[1]))) e.push(`campionato ${L.id}: "periods" è un elenco di blocchi di giornate, es. [[1,10],[11,19]] (al massimo 6)`);
@@ -2633,9 +2633,10 @@ registerPack({
     ],
   },{
     // LIGA DEL NISTRO (Moldavia, 1° livello): 8 squadre, tre giri (21 giornate) dal 27 giugno al 5 dicembre, poi pausa e due gironi andata e ritorno
-    // con metà dei punti: 1ª–6ª per il titolo, 7ª–8ª tra loro (nella realtà le ultime due giocano con la seconda serie e i bonus sono gli scontri diretti dimezzati).
+    // che partono dai punti fatti negli scontri diretti tra le squadre del gruppo, dimezzati e arrotondati per difetto (carryH2H, come nella realtà):
+    // 1ª–6ª per il titolo, 7ª–8ª tra loro (nella realtà le ultime due giocano con la seconda serie, che nel gioco non c'è).
     id:'md-a', name:'LIGA DEL NISTRO', nation:'md', level:1, bench:9, turns:3, relegate:1, europe:[1,1,2], season:[[6,27],[5,22]], winterBreak:[[12,6],[3,4]], prizePool:1,
-    split:[{name:'Girone per il titolo', pos:[1,6], carry:0.5}, {name:'Girone delle ultime', pos:[7,8], carry:0.5}],
+    split:[{name:'Girone per il titolo', pos:[1,6], carryH2H:0.5}, {name:'Girone delle ultime', pos:[7,8], carryH2H:0.5}],
     teams:[
       {id:'sceriffi', name:'Sceriffi', abbr:'SCF', sym:'🤠', home:['plain','#f6d200','#111111','#111111','#f6d200','#111111'], away:['plain','#f4f4f4','#f6d200','#f4f4f4','#f4f4f4','#f6d200'], third:['plain','#1b1b22','#f6d200','#1b1b22','#1b1b22','#f6d200']},
       {id:'cubetti', name:'Cubetti', abbr:'CUB', sym:'🧊', home:['plain','#d8141e','#f4f4f4','#f4f4f4','#d8141e','#f4f4f4'], away:['plain','#f4f4f4','#d8141e','#f4f4f4','#f4f4f4','#d8141e'], third:['plain','#1b1b22','#d8141e','#1b1b22','#1b1b22','#d8141e']},
@@ -3043,6 +3044,13 @@ registerPack({
       phases:[
         {id:'primo', name:'Primo turno', type:'knockout', legs:1, draw:'random', rounds:1, to:'finali'},
         {id:'finali', name:'Fase finale', type:'knockout', legs:1, finalLegs:1, neutral:true, draw:'random', entrants:[{league:'is-a', pos:[1,4]}]}]},
+    // ISLANDA: coppa di lega invernale (nella realtà prima e seconda serie, 4 gironi da gennaio a marzo, le prime dei gironi in semifinale e finale
+    // in gara secca). Da noi le 12 della prima serie nella pausa d'inverno: 4 gironi da 3 di sola andata, poi semifinali e finale; pari = subito i rigori. Non dà posti in Europa.
+    {id:'coppa-lega-is', name:'Coppa di Lega dei Ghiacci', short:'Coppa Lega', kind:'cup', nation:'is', drawRule:'pens', start:[1,10], inBreak:true, dates:[[1,17],[1,31],[2,14],[3,7],[3,21]],
+      entrants:[{league:'is-a'}],
+      phases:[
+        {id:'gironi', name:'Gironi', type:'groups', groups:4, legs:1, drawRule:'draw', advance:[{pos:[1,1], to:'finali'}]},
+        {id:'finali', name:'Fase finale', type:'knockout', legs:1, finalLegs:1, draw:'random'}]},
     // ARMENIA: coppa nazionale 2026-27 (turno preliminare ad agosto, ottavi tra ottobre e novembre, quarti 16–17 marzo, semifinali 13–14 aprile,
     // finale 11–12 maggio; tutto gara secca con supplementari e rigori). Da noi le 12 della prima serie: ottavi con le 8 più in basso, poi quarti.
     {id:'coppa-araxe', name:'Coppa Araxe', short:'Coppa', kind:'cup', nation:'am', drawRule:'et', start:[10,27], dates:[[10,28],[3,16],[4,13],[5,12]],
@@ -3063,6 +3071,13 @@ registerPack({
       phases:[
         {id:'primo', name:'Primo turno', type:'knockout', legs:1, draw:'random', rounds:1, to:'finali'},
         {id:'finali', name:'Fase finale', type:'knockout', legs:1, finalLegs:1, neutral:true, draw:'random', entrants:[{league:'fi-a', pos:[1,4]}]}]},
+    // FINLANDIA: coppa di lega invernale (Liigacup: le 12 della prima serie in 2 gironi da 6 di sola andata dal 16 gennaio, poi eliminazione diretta
+    // con subito i rigori, finale a marzo). Da noi passano le prime 2 di ogni girone (semifinali e finale). Non dà posti in Europa.
+    {id:'coppa-lega-fi', name:'Coppa di Lega dei Laghi', short:'Coppa Lega', kind:'cup', nation:'fi', drawRule:'pens', start:[1,10], inBreak:true, dates:[[1,16],[1,23],[1,30],[2,6],[2,13],[3,6],[3,20]],
+      entrants:[{league:'fi-a'}],
+      phases:[
+        {id:'gironi', name:'Gironi', type:'groups', groups:2, legs:1, drawRule:'draw', advance:[{pos:[1,2], to:'finali'}]},
+        {id:'finali', name:'Fase finale', type:'knockout', legs:1, finalLegs:1, draw:'random'}]},
     // CORONA DEI CAMPIONI: la coppa europea piu' importante (formato 2026-27: 36 squadre, girone unico con 8 partite, 2 avversarie per fascia, prime 8 agli
     // ottavi, 9a-24a agli spareggi, finale a giugno in campo neutro). "first" = le 36 vere del 2026-27. Dalla seconda stagione: posti per classifica
     // (gli accessi 2027-28: 4 alle prime quattro nazioni piu' il 5o posto a Inghilterra e Spagna, 3 Francia, 2 Portogallo, 1 Olanda, Belgio e Turchia),
@@ -3092,7 +3107,7 @@ registerPack({
         {competition:'medaglione', winner:true, orElse:{qualify:[{out:'corona'}], n:1}},
         {qualify:[{out:'corona'}], n:11},
         {qualify:[{out:'corona'},{competition:'pt-a', pos:[4,4]},{competition:'nl-a', pos:[3,3]},{competition:'coppa-belgica', winner:true, orElse:{competition:'be-a', pos:[3,3]}},{competition:'be-a', pos:[3,3]},
-          {competition:'coppa-anatolica', winner:true, orElse:{competition:'tr-a', pos:[3,3]}},{competition:'tr-a', pos:[3,3]},{guests:'*', pos:[2,2]},{competition:'cz-a', pos:[3,3]},{competition:'gr-a', pos:[3,3]},{competition:'coppa-sarmata', winner:true, orElse:{competition:'pl-a', pos:[3,3]}},{competition:'coppa-norrena', winner:true, orElse:{competition:'no-a', pos:[2,2]}},{competition:'coppa-alpina', winner:true, orElse:{competition:'at-a', pos:[2,2]}},{competition:'coppa-scozzese', winner:true, orElse:{competition:'sc-a', pos:[3,3]}},{competition:'coppa-danica', winner:true, orElse:{competition:'dk-a', pos:[3,3]}},{competition:'coppa-elvetica', winner:true, orElse:{competition:'ch-a', pos:[2,2]}}], n:12}],
+          {competition:'coppa-anatolica', winner:true, orElse:{competition:'tr-a', pos:[3,3]}},{competition:'tr-a', pos:[3,3]},{guests:'*', pos:[2,2]},{competition:'cz-a', pos:[3,3]},{competition:'gr-a', pos:[3,3]},{competition:'coppa-sarmata', winner:true, orElse:{competition:'pl-a', pos:[3,3]}},{competition:'coppa-norrena', winner:true, orElse:{competition:'no-a', pos:[2,2]}},{competition:'coppa-alpina', winner:true, orElse:{competition:'at-a', pos:[2,2]}},{competition:'coppa-scozzese', winner:true, orElse:{competition:'sc-a', pos:[3,3]}},{competition:'coppa-danica', winner:true, orElse:{competition:'dk-a', pos:[3,3]}},{competition:'coppa-elvetica', winner:true, orElse:{competition:'ch-a', pos:[2,2]}},{competition:'coppa-ellenica', winner:true, orElse:{competition:'gr-a', pos:[2,2]}},{competition:'coppa-boema', winner:true, orElse:{competition:'cz-a', pos:[2,2]}},{competition:'coppa-svea', winner:true, orElse:{competition:'se-a', pos:[2,2]}},{competition:'coppa-adriatica', winner:true, orElse:{competition:'hr-a', pos:[2,2]}},{competition:'coppa-morava', winner:true, orElse:{competition:'rs-a', pos:[2,2]}},{competition:'coppa-magiara', winner:true, orElse:{competition:'hu-a', pos:[2,2]}},{competition:'coppa-dacica', winner:true, orElse:{competition:'ro-a', pos:[2,2]}},{competition:'coppa-cosacca', winner:true, orElse:{competition:'ua-a', pos:[2,2]}},{competition:'coppa-balcanica', winner:true, orElse:{competition:'bg-a', pos:[2,2]}},{competition:'coppa-afrodite', winner:true, orElse:{competition:'cy-a', pos:[2,2]}},{competition:'coppa-giordano', winner:true, orElse:{competition:'il-a', pos:[2,2]}},{competition:'coppa-carniola', winner:true, orElse:{competition:'si-a', pos:[2,2]}},{competition:'coppa-caspio', winner:true, orElse:{competition:'az-a', pos:[2,2]}},{competition:'coppa-tatra', winner:true, orElse:{competition:'sk-a', pos:[2,2]}},{competition:'coppa-smeraldo', winner:true, orElse:{competition:'ie-a', pos:[2,2]}},{competition:'coppa-ghiacci', winner:true, orElse:{competition:'is-a', pos:[2,2]}},{competition:'coppa-araxe', winner:true, orElse:{competition:'am-a', pos:[2,2]}},{competition:'coppa-nistro', winner:true, orElse:{competition:'md-a', pos:[2,2]}}], n:12}],
       phases:[
         {id:'girone', name:'Fase campionato', type:'league', matches:8, pots:4, legs:1, tiebreak:['points','gd','gf','away','wins'],
           advance:[{pos:[1,8], to:'ottavi'}, {pos:[9,24], to:'spareggi'}, {pos:[25,36], to:'out'}]},
@@ -3102,7 +3117,7 @@ registerPack({
       first:['rocca','frutteti','tempesta','foresta-nera','albatros','dea','lancieri','filatoi','bisonti','arcivescovi','azzurroni','fisarmoniche','lacustri','fiordi','colonne','biscottieri','vele-bianche','sirenette','comete','via-antica','merluzzi','brughiere','bucanieri','perline','mele-doro','armigeri','calici','cuori','afroditi','lottatori','marmotte','stambecchi','ambra','bertucce','cestisti','saune'],
       entrants:[{qualify:[{out:'scettro'}], n:12},
         {qualify:[{out:'scettro'},{competition:'coppa-lega-en', winner:true, orElse:{competition:'en-a', pos:[7,7]}},{competition:'it-a', pos:[6,6]},{competition:'es-a', pos:[7,7]},{competition:'de-a', pos:[6,6]},{competition:'fr-a', pos:[6,6]},{competition:'pt-a', pos:[5,5]},
-          {qualify:[{competition:'nl-a', pos:[4,7]}], n:1},{competition:'be-a', pos:[4,4]},{competition:'tr-a', pos:[4,4]},{competition:'coppa-ellenica', winner:true, orElse:{competition:'gr-a', pos:[4,4]}},{competition:'coppa-boema', winner:true, orElse:{competition:'cz-a', pos:[4,4]}},{competition:'pl-a', pos:[4,4]},{competition:'dk-a', pos:[3,3]},{qualify:[{competition:'dk-a', pos:[4,4]},{competition:'dk-a', pos:[7,7]}], n:1},{competition:'ch-a', pos:[3,3]},{team:'principini'},{competition:'at-a', pos:[3,3]},{qualify:[{competition:'at-a', pos:[4,5]},{competition:'at-a', pos:[7,7]}], n:1},{guests:'*', pos:[1,5]}], n:24}],
+          {qualify:[{competition:'nl-a', pos:[4,7]}], n:1},{competition:'be-a', pos:[4,4]},{competition:'tr-a', pos:[4,4]},{competition:'gr-a', pos:[4,4]},{competition:'cz-a', pos:[4,4]},{competition:'pl-a', pos:[4,4]},{competition:'dk-a', pos:[3,3]},{qualify:[{competition:'dk-a', pos:[4,4]},{competition:'dk-a', pos:[7,7]}], n:1},{competition:'ch-a', pos:[3,3]},{team:'principini'},{competition:'at-a', pos:[3,3]},{qualify:[{competition:'at-a', pos:[4,5]},{competition:'at-a', pos:[7,7]}], n:1},{competition:'coppa-laghi', winner:true, orElse:{competition:'fi-a', pos:[4,4]}},{guests:'*', pos:[1,5]}], n:24}],
       phases:[
         {id:'girone', name:'Fase campionato', type:'league', matches:6, pots:6, legs:1, tiebreak:['points','gd','gf','away','wins'],
           advance:[{pos:[1,8], to:'ottavi'}, {pos:[9,24], to:'spareggi'}, {pos:[25,36], to:'out'}]},
@@ -52171,6 +52186,8 @@ function euEntr(c0){
   const src=(n,a,b)=>{ const L=rkLeague(n); return L?{competition:L.id,pos:[a,b]}:{guests:n,pos:[a,b]}; };
   const win=(list,n)=>{ for(const x of list||[]){ if(x.qualify){ const w=win(x.qualify,n); if(w) return w; } else if(x.winner&&(COMPETITIONS.find(c=>c.id===x.competition)||{}).nation===n) return x.competition; } return null; };   // coppa nazionale che dà il posto
   const cup=(n,p,C)=>{ const w=win(C.entrants,n); return w?{competition:w,winner:true,orElse:src(n,p,p)}:src(n,p,p); };
+  const toM=n=>!win(S.entrants,n)&&!!win(M.entrants,n);   // la coppa nazionale dà un posto nel Medaglione invece che nello Scettro (Finlandia)
+  const cupS=(n,x)=>toM(n)?null:cup(n,x,S);
   const e=n=>E.includes(n)?1:0, dir=(n,i)=>(EU_DIR[i]||0)+e(n), cl=(n,i)=>(i<5?4:i===5?3:i<15?2:1)+e(n);
   if(c0.access===1){
     const A=[], B=[];
@@ -52178,11 +52195,12 @@ function euEntr(c0){
     out.push({competition:c0.id,winner:true,orElse:{qualify:A,n:1}},{competition:S.id,winner:true,orElse:{qualify:B,n:1}},{qualify:A,n:5},{qualify:B,n:2});
   } else if(c0.access===2){
     const Q=[{out:'corona'}];
-    R.forEach((n,i)=>{ const x=cl(n,i)+1; if(i<7) out.push(cup(n,x,S)); if(i<5) out.push(src(n,x,x)); else if(i<7) Q.push(src(n,x,x)); else if(i<12) Q.push(cup(n,x,S),src(n,x,x)); else Q.push(cup(n,x,S)); });
+    R.forEach((n,i)=>{ const x=cl(n,i)+1, c=cupS(n,x); if(i<7){ if(c) out.push(c); } if(i<5) out.push(src(n,x,x)); else if(i<7) Q.push(src(n,x,x)); else if(i<12){ if(c) Q.push(c); Q.push(src(n,x,x)); } else if(c) Q.push(c); });
     out.push({competition:M.id,winner:true,orElse:{qualify:[{out:'corona'}],n:1}},{qualify:[{out:'corona'}],n:11},{qualify:Q,n:12});
   } else {
     const Q=[{out:'scettro'}], W=H.car.prev.euw||{};   // W: chi ha vinto i playoff per la Conference (32w); senza (carriere di prima, campionati fuori) si simula qui
     R.forEach((n,i)=>{ const L=rkLeague(n), y=cl(n,i)+(i<12?2:1); Q.push(i<5?cup(n,y,M):L&&L.euPlayoff?W[L.id]?{team:W[L.id]}:{qualify:[src(n,y,y+L.euPlayoff-1)],n:1}:L?src(n,y,y+(euqV2(H)||!H.euq?1:0)):{guests:n,pos:[1,5]});   // dal 15/12/2026 una squadra in più per nazione: nella realtà ci sono anche quelle dei paesi che nel gioco non ci sono, e chi perde resta fuori (32x)
+      if(i>=5&&toM(n)) Q.push(cup(n,y+(euqV2(H)||!H.euq?2:1),M));   // vincitrice della coppa nel Medaglione: se è già dentro, la prossima in classifica
       if(L&&L.euPlayoffVs) Q.push(W[L.id]?{team:W[L.id]}:{qualify:[src(n,y+1,y+(L.euPlayoffN||1)),src(n,L.euPlayoffVs,L.euPlayoffVs+(L.euPlayoffPair?1:0))],n:1}); });   // spareggio alla danese: la prima senza posto contro la 7ª
     for(const T of TEAMS) if(T.cupNation&&!T.guest) Q.push({team:T.id});   // squadre di un paese senza campionato: ci provano ogni anno dalle qualificazioni
     out.push({qualify:[{out:'scettro'}],n:12},{qualify:Q,n:24});
@@ -52433,12 +52451,14 @@ function spStep(){
   const G=spOf(LEAGUES.find(l=>l.id===SN.league),SN.teams.length), T=snTable(), p=T.findIndex(r=>r.id===SN.team)+1, g=G.find(g=>spHas(g,p));
   spGap();
   if(g.ko){ const o=SN.rounds[SN.round].m.find(m=>m.h===SN.team||m.a===SN.team), s=`Stagione regolare finita: ${p}ª. Ora il ${g.name}: andata e ritorno contro ${snT(o.h===SN.team?o.a:o.h).name}, chi passa gioca la finale. A totale pari passa la meglio piazzata.`; if(SN.mk){ mkAlert(s); mkNews(s); } return; }
-  const s=`Stagione regolare finita: ${p}ª. Ora il ${g.name}: ${spLen(g)} partite contro le squadre ${g.places?`di posto ${g.places.join(', ')}`:`dalla ${g.pos[0]}ª alla ${g.pos[1]}ª`}${g.carry<1?', coi punti dimezzati':''}.`;
+  const s=`Stagione regolare finita: ${p}ª. Ora il ${g.name}: ${spLen(g)} partite contro le squadre ${g.places?`di posto ${g.places.join(', ')}`:`dalla ${g.pos[0]}ª alla ${g.pos[1]}ª`}${g.carryH2H!=null?', partendo dai punti degli scontri diretti tra queste squadre, dimezzati':g.carry<1?', coi punti dimezzati':''}.`;
   if(SN.mk){ mkAlert(s); mkNews(s); }
 }
 function spGap(){ if(SN.kind==='career') for(const C of SN.cups||[]) for(const R of C.rounds) for(const m of R.m) if(!m.r&&(m.h===SN.team||m.a===SN.team)) carIn(C,()=>euGap([m])); }   // niente partita di campionato attaccata a una di coppa
 // classifica coi gironi finali: base = classifica della stagione regolare (non cambia più: tenuta da parte)
 const spBase=new WeakMap();
+// punti fatti nella stagione regolare solo contro le squadre di ids, per f e arrotondati per difetto (campo carryH2H del gruppo)
+function spH2HBonus(S,k,ids,f){ const P={}; for(const id of ids) P[id]=0; for(const R of S.rounds.slice(0,k)) for(const m of R.m) if(m.r&&P[m.h]!=null&&P[m.a]!=null){ const [x,y]=m.r; P[m.h]+=x>y?3:x===y?1:0; P[m.a]+=y>x?3:x===y?1:0; } for(const id of ids) P[id]=Math.floor(P[id]*f); return P; }
 function spTable(S,k){
   let B=spBase.get(S.rounds); if(!B||B.k!==k){ B={k,T:snTableOf(S,S.rounds.slice(0,k),S.teams)}; spBase.set(S.rounds,B); }
   const L=LEAGUES.find(l=>l.id===S.league), G=spOf(L,S.teams.length)||[{pos:[1,S.teams.length],carry:1}], R=S.rounds.slice(k), out=[];
@@ -52446,14 +52466,15 @@ function spTable(S,k){
   G.forEach((g,gi)=>{ if(!g.places) flush(); const own=spIds(g,B.T), ix={}; own.forEach((r,i)=>{ ix[r.id]=i; });
     if(g.ko){ const ids=own.map(r=>r.id), n=S.rounds.length, v={}; spTies(S,k,k,ids).forEach(([w,l])=>{ v[w]=1; v[l]=3; }); if(S.rounds[k].fin) spTies(S,k,n-2,ids).forEach(([w,l])=>{ v[w]=0; v[l]=1; });
       out.push(...own.map(r=>({...r,grp:gi})).sort((x,y)=>(v[x.id]==null?2:v[x.id])-(v[y.id]==null?2:v[y.id])||ix[x.id]-ix[y.id])); return; }
-    const X=snTableOf(S,R,own.map(r=>r.id)).map(x=>{ const b=own[ix[x.id]], o={id:x.id,grp:gi,pts:Math.ceil(b.pts*(g.carry==null?1:g.carry))+x.pts,last:b.last.concat(x.last)}; for(const q of ['g','w','d','l','gf','ga']) o[q]=b[q]+x[q]; return o; });
+    const hb=g.carryH2H!=null?spH2HBonus(S,k,own.map(r=>r.id),g.carryH2H):null;   // alla moldava: si parte dai punti negli scontri diretti tra le squadre del gruppo, dimezzati
+    const X=snTableOf(S,R,own.map(r=>r.id)).map(x=>{ const b=own[ix[x.id]], o={id:x.id,grp:gi,pts:(hb?hb[x.id]:Math.ceil(b.pts*(g.carry==null?1:g.carry)))+x.pts,last:b.last.concat(x.last)}; for(const q of ['g','w','d','l','gf','ga']) o[q]=b[q]+x[q]; return o; });
     if(L&&L.tiebreak==='h2h') snH2H({rounds:L.h2hAll?S.rounds:R},X);   // h2hAll (Austria): scontri diretti di tutta la stagione
     (g.places?(buf.push([]),buf[buf.length-1]):out).push(...X.sort((x,y)=>y.pts-x.pts||(L&&L.tiebreak==='h2h'?(g.legs===1?0:(y.hh||0)-(x.hh||0)):(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf)||ix[x.id]-ix[y.id])); });   // pari: scontri diretti dei gironi finali (o, senza h2h, differenza reti e gol di tutta la stagione), poi la stagione regolare
   flush(); return out;
 }
 // riga sottile tra un gruppo e l'altro in classifica (anche prima della divisione): true se sopra la posizione i comincia un gruppo
 const spLine=(L,i,n)=>i>0&&!!(spOf(L,n)||[]).some(g=>g.pos[0]===i+1);
-const spTxt=(L,n)=>{ const G=spOf(L,n); return G?`Dopo la stagione regolare: ${G.map(g=>`${g.name} ${g.places?g.places.join(', '):`${g.pos[0]}ª–${g.pos[1]}ª`}${g.carry<1?' (punti dimezzati)':''}`).join(', ')}`:''; };
+const spTxt=(L,n)=>{ const G=spOf(L,n); return G?`Dopo la stagione regolare: ${G.map(g=>`${g.name} ${g.places?g.places.join(', '):`${g.pos[0]}ª–${g.pos[1]}ª`}${g.carryH2H!=null?' (scontri diretti dimezzati)':g.carry<1?' (punti dimezzati)':''}`).join(', ')}`:''; };
 </script>
 <script>
 'use strict';
