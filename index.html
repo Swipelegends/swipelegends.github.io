@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<script>window.SL_WEB='189';</script>
+<script>window.SL_WEB='190';</script>
 <style>
   html,body{margin:0;height:100%;background:#050a1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
@@ -45224,7 +45224,7 @@ const INFO={
     'Osservatori (Mercato › Osservatori): l\'overall si vede solo per i giocatori del tuo campionato, il potenziale per nessuno (dei tuoi lo staff dà una stima). Ogni osservatore segue pochi giocatori alla volta (3, 5 o 8 secondo il livello); più sono lontani e meno famosi, più tempo serve. Le stime («68–74») si stringono settimana dopo settimana; quando un rapporto è pronto arriva un avviso e lo trovi in Giocatori osservati. Puoi assumerne fino a 6 (si pagano col budget).',
     'Ogni squadra ha la sua Primavera (ragazzi fino a 19 anni, fuori dalla rosa): ogni estate arrivano 2–3 ragazzi di 16–17 anni, a volte un talento. Dalla Rosa › Primavera li promuovi in prima squadra; a 20 anni chi non è promosso va via. Il carattere e gli stili dei giocatori possono cambiare (esempio: dopo 5 stagioni nello stesso club si diventa bandiera).',
     'La forza delle squadre e i budget si ricalcolano dalle rose, dal piazzamento e dai conti (le rate dei riscatti si pagano l’anno dopo).',
-    'Promozioni e retrocessioni ci sono dove nella nazione c’è un campionato sotto. Lega D: 9 gironi, sale in Lega C la prima di ognuno; i playoff (2ª–5ª) non promuovono, ma chi li vince ha la precedenza se in estate una squadra di Lega C non si iscrive. Dalla Lega D non si retrocede.',
+    'Promozioni e retrocessioni ci sono dove nella nazione c’è un campionato sotto. Lega D: 9 gironi, sale in Lega C la prima di ognuno; i playoff (2ª–5ª) non promuovono, ma chi li vince ha la precedenza se in estate una squadra di Lega C non si iscrive (succede a quelle coi conti peggiori). Dalla Lega D non si retrocede.',
     'Nazionali: nelle 4 soste di ogni stagione le nazionali giocano qualificazioni (per continente) o amichevoli; i tuoi giocatori convocati possono tornare stanchi o infortunati. Europeo e Mondiale si giocano a giugno, a turno ogni due anni. Dopo qualche stagione con buoni risultati puoi anche allenare una nazionale (pagina Nazionali): scegli i convocati, giochi tu le sue partite delle soste e del torneo (o le simuli), e se manchi l’obiettivo la federazione ti esonera. Anche i club più grandi ti cercano solo quando ti sei fatto un nome.',
     'Corona dei Campioni: 36 squadre d’Europa. Il primo anno ci sono le partecipanti già decise, poi ci si qualifica col campionato (la zona blu della classifica). Otto partite in un girone unico: le prime 8 vanno agli ottavi, dalla 9ª alla 24ª agli spareggi. La finale è a giugno, dopo il campionato.',
     'Coppa dello Scettro (zona arancione) e Coppa del Medaglione (zona grigia): le altre due coppe d’Europa, 36 squadre ciascuna, di giovedì. Nella prima entrano anche le vincitrici delle coppe nazionali e chi esce dalle qualificazioni della Corona; nella seconda chi esce da quelle dello Scettro (partite del girone: 6). Chi vince lo Scettro va nella Corona dell’anno dopo, chi vince il Medaglione nello Scettro. Ad agosto la Supercoppa d’Europa: campione della Corona contro vincitrice dello Scettro.',
@@ -48215,7 +48215,7 @@ function cupTap(b){
 //   SN.car.lv0/av0/lv  livello e forza delle squadre all'inizio, livello di adesso · n0 giocatori all'inizio · est ultima Estate
 // Tutti i giocatori sono "congelati" in SN.mk.pq dalla prima stagione: dopo, crescono e calano lì (mai nei dati del gioco).
 
-const CAR={rip:[0.35,0.4,0.25],   // ripescaggi in Lega C: probabilità che 0, 1 o 2 squadre non si iscrivano
+const CAR={rip:[0.35,0.4,0.25], ripBad:0.33,   // ripescaggi in Lega C: probabilità che 0, 1 o 2 squadre non si iscrivano; ripBad = quota delle squadre coi conti peggiori tra cui si sceglie
   key:'sl_career_', v:1, y0:2026,
   po:{gap:15},   // playoff: con 15 punti di vantaggio la 3ª sale senza playoff e nel turno preliminare passa la meglio piazzata
   // crescita: fino a young anni verso il potenziale (base + min × quota di minuti giocati), poi più piano; da old cala
@@ -48465,7 +48465,13 @@ function carPromotions(rep){
       const gone=new Set(moves.map(m=>m.id)), pt=x=>x.from===SN.league?((snTable(SN).find(r=>r.id===x.id)||{}).pts||0):(carSimPts[x.id]||0), R=rip.filter(x=>!gone.has(x.id)).sort((a,b)=>pt(b)-pt(a));
       const C=up.flatMap(L=>(W.lg[L.id]||[]).filter(id=>!gone.has(id)&&id!==SN.team&&!(snT(id)||{}).reserveOf).map(id=>({id,from:L.id})));
       let q=Math.random(), k=0; while(k<CAR.rip.length-1&&q>=CAR.rip[k]) q-=CAR.rip[k++];
-      for(;k>0&&R.length&&C.length;k--){ const u=R.shift(), d=C.splice(Math.floor(Math.random()*C.length),1)[0];
+      // non si iscrive chi ha i conti peggiori (16/12/2026, prima a caso: era sceso un 9° in salute): (produzione + budget) / ingaggi,
+      // a sorte tra il terzo più in difficoltà, con più probabilità per i peggiori (CAR.ripBad)
+      const hl=x=>{ const m=mkMoney(x.id), b=Math.max(0.05,mkBill(x.id)); return ((typeof wcProd==='function'?wcProd(x.id):0)+Math.max(0,m.tb||0))/b; };
+      const ps=x=>{ const T=tabs[x.from]||[], i=T.indexOf(x.id); return i<0?0.5:1-i/Math.max(1,T.length-1); };   // 1 = prima, 0 = ultima
+      const H=C.map(hl), hr=C.map((_,i)=>H.filter(v=>v<H[i]).length/Math.max(1,C.length-1));   // 0 = conti peggiori
+      const sc=new Map(C.map((x,i)=>[x,hr[i]+ps(x)])); C.sort((a,b)=>sc.get(a)-sc.get(b)); C.length=Math.max(1,Math.ceil(C.length*CAR.ripBad));   // conti peggiori e classifica bassa insieme
+      for(;k>0&&R.length&&C.length;k--){ const u=R.shift(), d=C.splice(Math.floor(Math.random()**2*C.length),1)[0];
         moves.push({id:u.id,from:u.from,to:d.from},{id:d.id,from:d.from,to:u.from}); rep.promo.push({id:u.id,from:u.from,to:d.from,po:3}); rep.rele.push({id:d.id,from:d.from,to:u.from,po:3}); } }
   } }
   carResDown(lgs,tabs,moves,rep,lv);   // seconde squadre che devono scendere perché la prima squadra è scesa nella loro serie
@@ -48867,7 +48873,7 @@ function drawCarEstate(){
   if(last&&last.cups&&last.cups.length) R.push(['Coppe',last.cups.filter(x=>x[2]!==0).map(([n,t])=>`${n}: ${t?nm(t):'–'}`).join(' · ')+(last.mycups&&last.mycups.length?` · la tua squadra: ${last.mycups.map(([n,r])=>`${n} ${r==='Vinta'?'vinta!':r.toLowerCase()}`).join(', ')}`:''),'#c9a7ff']);
   if(E.rk) R.push(['Ranking europeo',`${(nationById(E.rk.n)||{name:''}).name} ${E.rk.pos}ª (${E.rk.pts.toFixed(3)} punti nella stagione) · posto in più a ${E.rk.eps.map(n=>(nationById(n)||{name:n}).name).join(' e ')}`,'#9ecbff']);
   if(PR.length) R.push(['Promosse',PR.map(p=>`${nm(p.id)}${p.po===3||p.po===4?' (ripescata)':p.po===2?' (spareggio)':p.po?' (playoff)':''} → ${lgN(p.to)}`).join(' · '),'#7ee081']);
-  if(RL.length) R.push(['Retrocesse',RL.map(p=>`${nm(p.id)}${p.po===4?' (seconda squadra: scende con la prima)':''} → ${lgN(p.to)}`).join(' · '),'#ff8a8a']);
+  if(RL.length) R.push(['Retrocesse',RL.map(p=>`${nm(p.id)}${p.po===4?' (seconda squadra: scende con la prima)':p.po===3?' (non iscritta: conti in rosso)':''} → ${lgN(p.to)}`).join(' · '),'#ff8a8a']);
   // playoff e playout in breve (la finale e chi sale o retrocede): le righe intere, con i playoff a gironi della Lega C, non stavano più
   if(PO.length) R.push([PO.some(([l])=>/\(spareggio\)/.test(l))&&!PO.some(([l])=>!/\(spareggio\)/.test(l))?'Spareggio':'Playoff e playout',PO.map(([ln,s])=>{ const p=s.split(' · '), fin=p.filter(x=>/^(Finale|Playout|Spareggio)/.test(x)).pop(); return `${ln.replace(/ \((playoff dei gironi|spareggio)\)/,'')}: ${fin?fin+' · ':''}${p[p.length-1]}`; }).join(' · '),'#9fd3ff']);
   if(E.off) R.push(['Promozioni e retrocessioni',E.off,SNC.dim]);
@@ -51536,8 +51542,8 @@ function lhRecord(tabs,rep){
         if(A.best) best=[A.best.name,A.best.tid,Math.round(A.best.avg*100)]; if(A.gk) gk=[A.gk.name,A.gk.tid,Math.round(A.gk.avg*100)];
       } else { const rows={}; for(const r of R) rows[r.id]=r; st=lhFakeStats(ids,rows); }
     }
-    const up=(rep.promo||[]).filter(p=>lgOf[p.id]===lid).map(p=>[p.id,p.po>1?p.po:p.po?1:0]), dn=(rep.rele||[]).filter(p=>lgOf[p.id]===lid).map(p=>p.id);
-    const E={y:Y,name:L.name+(L.group?` · girone ${L.group}`:``),lv:L.level||1,t,up,dn,top:st.top,ast:st.ast,best,gk,est:mine||olGet(lid)?0:1};
+    const up=(rep.promo||[]).filter(p=>lgOf[p.id]===lid).map(p=>[p.id,p.po>1?p.po:p.po?1:0]), dn=(rep.rele||[]).filter(p=>lgOf[p.id]===lid).map(p=>p.id), ni=(rep.rele||[]).filter(p=>lgOf[p.id]===lid&&p.po===3).map(p=>p.id);
+    const E={y:Y,name:L.name+(L.group?` · girone ${L.group}`:``),lv:L.level||1,t,up,dn,top:st.top,ast:st.ast,best,gk,est:mine||olGet(lid)?0:1}; if(ni.length) E.ni=ni;   // ni = non iscritte (scese per i conti, 16/12/2026)
     const A=C.lh[lid]||(C.lh[lid]=[]); const k=A.findIndex(e=>e.y===Y); if(k>=0) A[k]=E; else A.push(E);
     if(A.length>LH.keep) A.shift();
   }
@@ -51597,7 +51603,7 @@ function drawLeagueHist(){
   const R=[], nm=id=>(snT(id)||{name:id}).name, P=E.t[0];
   R.push(['Campione',P?`${nm(P[0])} · ${P[7]} punti`:'–','#7ee081']);
   if(E.up.length) R.push(['Promosse',E.up.map(([id,po])=>nm(id)+(po===3||po===4?' (ripescata)':po===2?' (spareggio)':po?' (playoff)':'')).join(', '),'#7ee081']);
-  if(E.dn.length) R.push(['Retrocesse',E.dn.map(nm).join(', '),'#ff8a8a']);
+  if(E.dn.length) R.push(['Retrocesse',E.dn.map(id=>nm(id)+(E.ni&&E.ni.includes(id)?' (non iscritta)':'')).join(', '),'#ff8a8a']);
   const fmtP=l=>l.length?l.map(r=>`${r[0]} (${nm(r[1])}) ${r[2]}`).join(' · '):'–';
   R.push(['Marcatori',fmtP(E.top),'#ffffff']); R.push(['Assistman',fmtP(E.ast),'#ffffff']);
   if(E.best) R.push(['Miglior giocatore',`${E.best[0]} (${nm(E.best[1])}) media ${(E.best[2]/100).toFixed(2).replace('.',',')}`,'#ffffff']);
